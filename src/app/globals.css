@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+/*
+ * Bo's design tokens.
+ *
+ * Contrast notes (WCAG 2.2 AA):
+ * - Navy on cream / cream on navy: ~16:1 — primary text pairing.
+ * - Red on cream: ~4.6:1 — OK for text and CTAs; avoid red body copy at small sizes.
+ * - Gold on navy: ~7:1 — OK for text on navy sections.
+ * - Gold or almond on cream: ~2.3:1 — decorative only (rules, ornaments), never text.
+ */
+@theme {
+  /* Official palette */
+  --color-navy: #071628;
+  --color-cream: #fff0cc;
+  --color-red: #d81019;
+  --color-gold: #c99a48;
+  --color-almond: #bd8654;
+
+  /* Supporting tints derived from the palette */
+  --color-navy-soft: #13253b;
+  --color-paper: #fff8e7;
+  --color-cream-deep: #f6e3b4;
+  --color-red-deep: #b00d14;
+  --color-ink-muted: #3d4a5a;
+
+  /* Typography */
+  --font-serif: var(--font-caslon-text), "Libre Caslon Text", Georgia, serif;
+  --font-display: var(--font-caslon-display), var(--font-caslon-text), Georgia, serif;
+  --font-sans: var(--font-source-sans), "Source Sans 3", system-ui, sans-serif;
+
+  --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.75rem);
+  --text-display--line-height: 1.02;
+  --text-headline: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+  --text-headline--line-height: 1.08;
+  --text-title: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
+  --text-title--line-height: 1.15;
+  --text-lede: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+  --text-lede--line-height: 1.6;
+
+  --tracking-label: 0.18em;
+
+  /* Restrained corners — this brand avoids pill-and-card aesthetics */
+  --radius-xs: 2px;
+
+  /* Motion */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.9s var(--ease-soft) both;
+  --animate-fade: fade 1.2s var(--ease-soft) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color: var(--color-navy);
+    background-color: var(--color-cream);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-navy);
+    color: var(--color-cream);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-red);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility label-caps {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
