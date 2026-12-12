@@ -1,0 +1,117 @@
+import "server-only";
+import { z } from "zod";
+import { features } from "@/config/features";
+import { faqs as rawFaqs } from "@/content/faq";
+import { ingredients as rawIngredients } from "@/content/ingredients";
+import { marketEvents as rawEvents, markets as rawMarkets, retailPartners as rawPartners } from "@/content/markets";
+import { products as rawProducts } from "@/content/products";
+import { recipes as rawRecipes } from "@/content/recipes";
+import * as schema from "@/content/schema";
+import { site as rawSite } from "@/content/site";
+import { story as rawStory } from "@/content/story";
+
+/**
+ * The only way pages read content. Content is validated once at load time
+ * (an invalid edit fails the build), and drafts are filtered out unless
+ * PREVIEW_DRAFTS is enabled.
+ */
+export const content = {
+  site: schema.siteSettings.parse(rawSite),
+  ingredients: z.array(schema.ingredient).parse(rawIngredients),
+  products: z.array(schema.product).parse(rawProducts),
+  recipes: z.array(schema.recipe).parse(rawRecipes),
+  markets: z.array(schema.market).parse(rawMarkets),
+  marketEvents: z.array(schema.marketEvent).parse(rawEvents),
+  retailPartners: z.array(schema.retailPartner).parse(rawPartners),
+  faqs: z.array(schema.faq).parse(rawFaqs),
+  story: z.array(schema.storySection).parse(rawStory),
+};
+
+const visible = <T extends { status: "published" | "draft" }>(items: T[]) =>
+  features.previewDrafts ? items : items.filter((i) => i.status === "published");
+
+// --- Site ------------------------------------------------------------------
+
+export const getSite = () => content.site;
+
+/** Business time zone for market dates. */
+export const TIME_ZONE = "America/Chicago";
+
+/** Today's date (YYYY-MM-DD) in Texas. */
+export function todayInTexas(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
+}
+
+export function getActiveAnnouncements(today: string = todayInTexas()) {
+  return content.site.announcements.filter(
+    (a) => a.active && (!a.startsOn || a.startsOn <= today) && (!a.endsOn || a.endsOn >= today),
+  );
+}
+
+// --- Products & ingredients ------------------------------------------------
+
+export const getProducts = () => visible(content.products);
+
+export const getProduct = (slug: string) => getProducts().find((p) => p.slug === slug);
+
+export const getFeaturedProduct = () => getProduct("the-original");
+
+export const getIngredients = () => content.ingredients;
+
+export function getFeaturedIngredients(product: schema.Product) {
+  return product.featuredIngredients
+    .map((id) => content.ingredients.find((i) => i.id === id))
+    .filter((i): i is schema.Ingredient => Boolean(i));
+}
+
+/** True only when a product can actually be bought online. */
+export const isPurchasableOnline = (product: schema.Product) =>
+  features.commerce && product.status === "published" && product.availability === "online";
+
+// --- Recipes ---------------------------------------------------------------
+
+export const getRecipes = () => visible(content.recipes);
+
+export const getRecipe = (slug: string) => getRecipes().find((r) => r.slug === slug);
+
+export const getRecipeCategories = () => [...new Set(getRecipes().flatMap((r) => r.categories))].sort();
+
+export const getRecipesForProduct = (product: schema.Product) =>
+  product.relatedRecipes.map((slug) => getRecipe(slug)).filter((r): r is schema.Recipe => Boolean(r));
+
+/** A recipe is complete once ingredients (with quantities), steps, time and servings are verified. */
+export function isRecipeComplete(recipe: schema.Recipe) {
+  return (
+    recipe.ingredients.status === "verified" &&
+    recipe.ingredients.value.every((i) => i.quantity.status === "verified") &&
+    recipe.instructions.status === "verified" &&
+    recipe.prepTimeMinutes.status === "verified" &&
+    recipe.servings.status === "verified"
+  );
+}
+
+// --- Markets & retail ------------------------------------------------------
+
+export const getMarkets = () => content.markets;
+
+export const getMarket = (id: string) => content.markets.find((m) => m.id === id);
+
+/** Events from today onward (including cancelled ones, so cancellations are announced), soonest first. */
+export function getUpcomingEvents(today: string = todayInTexas()) {
+  return content.marketEvents
+    .filter((e) => e.date >= today)
+    .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
+    .map((event) => ({ ...event, market: getMarket(event.marketId)! }));
+}
+
+export const getRetailPartners = () => content.retailPartners;
+
+// --- FAQ & story -----------------------------------------------------------
+
+/** Only FAQs with verified answers are ever returned. */
+export const getPublishedFaqs = () =>
+  content.faqs.filter((f): f is schema.Faq & { answer: { status: "verified"; value: string } } =>
+    f.answer.status === "verified",
+  );
+
+export const getStory = () => content.story;
