@@ -95,22 +95,25 @@ Requirements: [website-regulations.md](website-regulations.md). Status of each: 
 - **Rehearse against real Stripe test mode, then on a preview deployment, then switch production on:** follow [Launching online ordering](launch-online-ordering.md).
 
 ### Phase 2 options (each behind its flag)
-| Flag | With Stripe |
-| --- | --- |
-| `FEATURE_SHIPPING` | Checkout shipping rates and allowed countries/states |
-| `FEATURE_LOCAL_PICKUP` | A free “Local pickup (Fulshear)” shipping option, with pickup instructions on the confirmation page and email |
-| `FEATURE_DISCOUNT_CODES` | Stripe promotion codes (`allow_promotion_codes`) |
-| `FEATURE_BUNDLES` | A bundle sold as its own Stripe Product (e.g. “3-jar pack”) |
-| `FEATURE_GIFT_PACKAGES` | A gift product, plus a gift message collected at checkout |
-| `FEATURE_ACCOUNTS` | Usually unnecessary. Stripe's customer portal and email receipts cover order history. Revisit with subscriptions. |
-| `FEATURE_SUBSCRIPTIONS` | Stripe Checkout in subscription mode (e.g. a jar every month), plus the Stripe customer portal for skipping or cancelling |
+Under the Texas Cottage Food Law every order is still delivered in person by Bo’s or picked up, so each option below has to work with local delivery and pickup ([Regulatory compliance](regulatory-compliance.md)).
+
+| Flag | Status | With Stripe |
+| --- | --- | --- |
+| `FEATURE_LOCAL_DELIVERY` | ✅ Built (stage 2b) | Personal delivery by Bo’s within the ZIP codes in [`fulfillment.ts`](../src/content/fulfillment.ts). The site collects and checks the address, minimum order and delivery day. The fee is charged as its own line item. Stripe doesn't collect a shipping address. |
+| `FEATURE_LOCAL_PICKUP` | ✅ Built (stage 2b) | Free pickup at a location and time window chosen on the site (locations in [`fulfillment.ts`](../src/content/fulfillment.ts)). The pickup details appear on the Stripe payment page and in the order emails. |
+| `FEATURE_SHIPPING` | ⛔ Refused | The site won't start with it on. Conventional shipping isn't allowed under the cottage food law, and it hasn't been built for commercial mode either. |
+| `FEATURE_DISCOUNT_CODES` | Not built | Stripe promotion codes (`allow_promotion_codes`). The sales-limit total must use the discounted amount, which it already does. |
+| `FEATURE_BUNDLES` | Not built | A bundle sold as its own Stripe Product (e.g. “3-jar pack”), with its own label information shown before purchase. |
+| `FEATURE_GIFT_PACKAGES` | Not built | A gift product, plus a gift message collected at checkout. A gift must still be delivered to an address in the delivery area or picked up. |
+| `FEATURE_ACCOUNTS` | Not built | Usually unnecessary. Stripe's customer portal and email receipts cover order history. Revisit with subscriptions. |
+| `FEATURE_SUBSCRIPTIONS` | Not built | Stripe Checkout in subscription mode (e.g. a jar every month), plus the Stripe customer portal for skipping or cancelling. Each delivery must still be in person or picked up, and renewals count toward the $150,000 annual limit. |
 
 ## Phase 3: expansion
 
 | Flag | Plan |
 | --- | --- |
 | `FEATURE_STORE_LOCATOR` | The `retailPartners` content already exists. Add a list or map of stockists on Find Us. A map embed needs its domain added to the security policy. |
-| `FEATURE_WHOLESALE` | A wholesale inquiry path on Contact (the category already exists), a wholesale price sheet for approved buyers, and invoicing through Stripe Invoices. |
+| `FEATURE_WHOLESALE` | A wholesale inquiry path on Contact (the category already exists), a wholesale price sheet for approved buyers, and invoicing through Stripe Invoices. Cottage food sales go directly to consumers, so wholesale waits for commercial licensing (`REGULATORY_MODE=commercial`); see [Regulatory compliance](regulatory-compliance.md). |
 
 ## Rough effort
 
@@ -118,7 +121,7 @@ Requirements: [website-regulations.md](website-regulations.md). Status of each: 
 | --- | --- |
 | Stripe catalog, cart and checkout | 2–3 days |
 | Webhook, order email, confirmation page | 1–2 days |
-| Shipping, pickup, codes, legal and analytics updates | 1–2 days |
+| Delivery, pickup, legal and analytics updates | 1–2 days |
 | Testing and launch rehearsal | 1 day |
 
 Subscriptions, bundles and gift packages add about 1–2 days each.
