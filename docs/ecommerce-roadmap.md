@@ -39,15 +39,20 @@ Work through **section 10** of [outstanding-information.md](outstanding-informat
 
 Nothing below goes live until those are done.
 
-### Step 1: catalog in Stripe
-- **Create a Stripe Product and Price for each SKU** (e.g. `BOS-ORIGINAL-4OZ`).
-- **Store each Stripe Price ID** alongside the variant in `products.ts`.
-- **Keep the site's own price display in sync** with Stripe. A unit test can compare them.
+### Steps 1–2: catalog and bag ✅ built (Phase 2, stage 1)
+- **What can be sold:** the online catalog ([`src/lib/commerce/catalog.ts`](../src/lib/commerce/catalog.ts)) lists a jar size only when all of these hold:
+  - commerce is on;
+  - the product is published with `availability: "online"`;
+  - its price is `verified`.
 
-### Step 2: cart
-- **Keep the cart on the visitor's device:** a cookie or local storage, holding SKU IDs and quantities only, with no prices.
-- **Look prices up on the server** at checkout. Never trust the browser for a price.
-- **Replace the `/cart` placeholder** with the bag page: quantities, a subtotal and a checkout button.
+  Nothing is ever sold at a pending price.
+- **Stripe link:** each SKU (e.g. `BOS-ORIGINAL-4OZ`) is also the **lookup key** of its Stripe Price. In Stripe, create the product, add a price, and set that price's lookup key to the SKU. Do this in test mode and in live mode. Price IDs differ between the modes, but the lookup key is the same in both, so the content needs no Stripe IDs. Checkout (stage 2) will refuse to charge if Stripe's amount differs from the site's confirmed price.
+- **The bag** lives in the visitor's browser and holds SKUs and quantities only. It has:
+  - a count in the header;
+  - “Add to bag” on product pages, with a spoken confirmation;
+  - a `/cart` page with quantity, remove and subtotal.
+
+  The limits are 12 per item and 20 different items. Prices always come from the server, and checkout re-prices everything server-side.
 
 ### Step 3: checkout
 - **A server action creates a Stripe Checkout Session** from the cart.

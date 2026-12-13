@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/Logo";
-import { BagIcon } from "@/components/ui/icons";
+import { BagLink } from "@/components/commerce/BagLink";
 import { Container } from "@/components/ui/primitives";
 import { features } from "@/config/features";
 import { primaryNav } from "@/config/navigation";
@@ -26,15 +26,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          {features.commerce && (
-            <Link
-              href="/cart"
-              className="inline-flex size-11 items-center justify-center text-navy transition-colors hover:text-red"
-            >
-              <BagIcon className="size-6" />
-              <span className="sr-only">Shopping bag</span>
-            </Link>
-          )}
+          {features.commerce && <BagLink />}
           <Suspense fallback={null}>
             <MobileNav items={primaryNav} tagline={site.tagline} />
           </Suspense>

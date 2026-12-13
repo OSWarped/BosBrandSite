@@ -40,6 +40,14 @@ price: verified({ amountCents: 1200, currency: "USD" }),   // $12.00
 
 The product page shows it, and search results can show it too (the price is added to the page's structured data).
 
+### Sell a product online
+Only once online sales are switched on (see the [E-commerce roadmap](ecommerce-roadmap.md)):
+1. Give the jar size a `verified` price.
+2. Set the product's `availability: "online"`.
+3. In Stripe, set that price's **lookup key** to the variant's `sku` (e.g. `BOS-ORIGINAL-4OZ`).
+
+“Add to bag” appears on the product page by itself. Products sold only at markets stay `"farmers-markets"`.
+
 ### Publish ingredients, allergens or nutrition
 Also in `products.ts`, copied exactly from the final label:
 

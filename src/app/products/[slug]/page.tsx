@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { AddToBag } from "@/components/commerce/AddToBag";
 import { ProductFacts } from "@/components/products/ProductFacts";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { Media } from "@/components/ui/Media";
@@ -8,7 +9,7 @@ import { Breadcrumbs } from "@/components/ui/PageHeader";
 import { Pending } from "@/components/ui/Pending";
 import { ButtonLink, Container, Eyebrow, SectionHeading } from "@/components/ui/primitives";
 import { features } from "@/config/features";
-import { getFeaturedIngredients, getProduct, getProducts, getRecipesForProduct, isPurchasableOnline, toRecipeSummary } from "@/lib/content";
+import { getCatalog, getFeaturedIngredients, getProduct, getProducts, getRecipesForProduct, toRecipeSummary } from "@/lib/content";
 import { pageMetadata, seoContext } from "@/lib/seo";
 import { breadcrumbLd, productLd } from "@/lib/structured-data";
 
@@ -33,6 +34,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
   const ingredients = getFeaturedIngredients(product);
   const recipes = getRecipesForProduct(product).map(toRecipeSummary);
+  // Present only when commerce is on, the product sells online and its price is confirmed.
+  const forSale = getCatalog().find((item) => item.productSlug === product.slug);
   const ctx = seoContext();
 
   return (
@@ -83,21 +86,23 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                 <ProductFacts product={product} ingredients={ingredients} />
               </div>
 
-              <div className="mt-10 flex flex-wrap gap-4">
-                {isPurchasableOnline(product) ? (
-                  // Phase 2: replaced by an add-to-bag control backed by Stripe Checkout.
-                  <ButtonLink href="/cart" arrow>
-                    Add to bag
+              {forSale ? (
+                <div className="mt-10 space-y-6">
+                  <AddToBag item={forSale} />
+                  <ButtonLink href="/contact" variant="secondary">
+                    Ask a question
                   </ButtonLink>
-                ) : (
+                </div>
+              ) : (
+                <div className="mt-10 flex flex-wrap gap-4">
                   <ButtonLink href="/find-us" arrow>
                     Find Us Locally
                   </ButtonLink>
-                )}
-                <ButtonLink href="/contact" variant="secondary">
-                  Ask a question
-                </ButtonLink>
-              </div>
+                  <ButtonLink href="/contact" variant="secondary">
+                    Ask a question
+                  </ButtonLink>
+                </div>
+              )}
 
               <section aria-labelledby="nutrition-title" className="mt-16">
                 <h2 id="nutrition-title" className="font-serif text-title">

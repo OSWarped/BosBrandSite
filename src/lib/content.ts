@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { features } from "@/config/features";
+import { buildCatalog } from "@/lib/commerce/catalog";
 import { faqs as rawFaqs } from "@/content/faq";
 import { ingredients as rawIngredients } from "@/content/ingredients";
 import { media as rawMedia } from "@/content/media";
@@ -68,9 +69,8 @@ export function getFeaturedIngredients(product: schema.Product) {
     .filter((i): i is schema.Ingredient => Boolean(i));
 }
 
-/** True only when a product can actually be bought online. */
-export const isPurchasableOnline = (product: schema.Product) =>
-  features.commerce && product.status === "published" && product.availability === "online";
+/** Variants that can be bought online right now (empty while commerce is off). */
+export const getCatalog = () => buildCatalog(getProducts(), { commerceEnabled: features.commerce });
 
 // --- Recipes ---------------------------------------------------------------
 

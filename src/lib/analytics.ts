@@ -6,7 +6,8 @@
  */
 export type AnalyticsEvent =
   | { name: "newsletter_signup"; props: { placement: "section" | "footer" } }
-  | { name: "contact_submitted"; props: { category: string } };
+  | { name: "contact_submitted"; props: { category: string } }
+  | { name: "add_to_bag"; props: { sku: string } };
 
 type Props = Record<string, string>;
 

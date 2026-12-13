@@ -1,0 +1,132 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useId } from "react";
+import { ButtonLink, buttonClass } from "@/components/ui/primitives";
+import { bag, useBag, useHydrated } from "@/lib/commerce/bag-store";
+import { type CatalogItem, MAX_QUANTITY, formatCents, priceBag } from "@/lib/commerce/catalog";
+
+const quantities = Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1);
+
+/**
+ * The bag page body. Prices come from the server-built catalog; checkout
+ * (Phase 2, stage 2) re-prices everything on the server again.
+ */
+export function BagView({ catalog }: { catalog: CatalogItem[] }) {
+  const hydrated = useHydrated();
+  const { lines, unavailable, subtotalCents, itemCount } = priceBag(useBag(), catalog);
+  const summaryId = useId();
+
+  if (!hydrated) {
+    return <p className="text-ink-muted">Loading your bag…</p>;
+  }
+
+  if (lines.length === 0 && unavailable.length === 0) {
+    return (
+      <div className="border border-gold/50 bg-paper px-8 py-12 text-center">
+        <h2 className="font-serif text-title">Your bag is empty</h2>
+        <p className="mt-3 text-ink-muted">Have a look at what we make.</p>
+        <ButtonLink href="/products" arrow className="mt-8">
+          Shop our products
+        </ButtonLink>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-12 lg:grid-cols-12">
+      <section aria-labelledby="bag-items" className="lg:col-span-8">
+        <h2 id="bag-items" className="sr-only">
+          Items in your bag
+        </h2>
+        <ul className="divide-y divide-navy/15 border-y border-navy/15">
+          {lines.map((line) => (
+            <li key={line.sku} className="flex gap-5 py-6 sm:gap-8">
+              <div className="w-20 shrink-0 self-start border border-gold/40 bg-paper p-2 sm:w-28">
+                {line.image && (
+                  <Image src={line.image.src} alt="" width={line.image.width} height={line.image.height} sizes="112px" />
+                )}
+              </div>
+              <div className="flex flex-1 flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-serif text-xl">
+                    <Link href={`/products/${line.productSlug}`} className="hover:text-red">
+                      {line.name}
+                    </Link>
+                  </h3>
+                  <p className="text-sm text-ink-muted">
+                    {line.category} · <span className="whitespace-nowrap">{line.sizeLabel}</span> ·{" "}
+                    <span className="whitespace-nowrap">{formatCents(line.unitAmountCents)} each</span>
+                  </p>
+                  <div className="mt-4 flex items-center gap-5">
+                    <label className="flex items-center gap-2 text-sm">
+                      <span aria-hidden="true">Quantity</span>
+                      <select
+                        aria-label={`Quantity for ${line.name} ${line.sizeLabel}`}
+                        value={line.quantity}
+                        onChange={(e) => bag.setQuantity(line.sku, Number(e.target.value))}
+                        className="min-h-11 rounded-xs border border-navy/40 bg-paper px-3"
+                      >
+                        {quantities.map((q) => (
+                          <option key={q} value={q}>
+                            {q}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => bag.remove(line.sku)}
+                      aria-label={`Remove ${line.name} ${line.sizeLabel}`}
+                      className="min-h-11 text-sm underline decoration-red/50 underline-offset-4 hover:text-red"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                <p className="font-serif text-xl">{formatCents(line.lineTotalCents)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        {unavailable.length > 0 && (
+          <div role="note" className="mt-6 border-l-2 border-red bg-paper px-5 py-4">
+            <p className="font-semibold">
+              {unavailable.length === 1 ? "One item in your bag isn’t" : "Some items in your bag aren’t"} available
+              online right now.
+            </p>
+            <button
+              type="button"
+              onClick={() => unavailable.forEach((sku) => bag.remove(sku))}
+              className="mt-2 min-h-11 text-sm underline decoration-red/50 underline-offset-4 hover:text-red"
+            >
+              Remove unavailable {unavailable.length === 1 ? "item" : "items"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <aside aria-labelledby={summaryId} className="lg:col-span-4">
+        <div className="border border-gold/50 bg-paper p-6 lg:sticky lg:top-32">
+          <h2 id={summaryId} className="font-serif text-title">
+            Order summary
+          </h2>
+          <dl className="mt-6 flex items-baseline justify-between border-b border-navy/15 pb-4">
+            <dt>
+              Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})
+            </dt>
+            <dd className="font-serif text-2xl">{formatCents(subtotalCents)}</dd>
+          </dl>
+          <p className="mt-4 text-sm text-ink-muted">Shipping and any sales tax are calculated at checkout.</p>
+          {/* Phase 2, stage 2 replaces this with the Stripe Checkout redirect. */}
+          <button type="button" disabled className={buttonClass("primary", "mt-6 w-full")}>
+            Checkout
+          </button>
+          <p className="mt-3 text-center text-sm text-ink-muted">Secure checkout is being set up.</p>
+        </div>
+      </aside>
+    </div>
+  );
+}

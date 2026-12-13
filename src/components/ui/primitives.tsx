@@ -20,6 +20,16 @@ const buttonStyles = {
   inverse: "border-cream/70 text-cream hover:bg-cream hover:text-navy hover:border-cream",
 } as const;
 
+/** Classes for a button-shaped control, shared by ButtonLink and plain <button>s. */
+export const buttonClass = (variant: keyof typeof buttonStyles = "primary", className?: string) =>
+  cx(
+    "group inline-flex min-h-12 items-center justify-center gap-3 rounded-xs border px-7 py-3",
+    "text-[0.8125rem] font-semibold tracking-[0.14em] uppercase transition-colors duration-300",
+    "disabled:cursor-not-allowed disabled:opacity-60",
+    buttonStyles[variant],
+    className,
+  );
+
 type ButtonLinkProps = ComponentProps<typeof Link> & {
   variant?: keyof typeof buttonStyles;
   arrow?: boolean;
@@ -27,15 +37,7 @@ type ButtonLinkProps = ComponentProps<typeof Link> & {
 
 export function ButtonLink({ variant = "primary", arrow, className, children, ...props }: ButtonLinkProps) {
   return (
-    <Link
-      {...props}
-      className={cx(
-        "group inline-flex min-h-12 items-center justify-center gap-3 rounded-xs border px-7 py-3",
-        "text-[0.8125rem] font-semibold tracking-[0.14em] uppercase transition-colors duration-300",
-        buttonStyles[variant],
-        className,
-      )}
-    >
+    <Link {...props} className={buttonClass(variant, className)}>
       {children}
       {arrow && (
         <ArrowRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
