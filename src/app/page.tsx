@@ -22,7 +22,7 @@ export default function HomePage() {
       <IngredientSpotlight product={product} ingredients={ingredients} />
       <FeaturedProduct product={product} ingredients={ingredients} />
       <Philosophy />
-      <MeetBo photo={media.boPortrait} />
+      <MeetBo photo={media.bo} />
       <RecipeInspiration recipes={getRecipesForProduct(product).map(toRecipeSummary)} />
       <FarmersMarkets boothImage={media.marketBooth} />
       <NewsletterSection />

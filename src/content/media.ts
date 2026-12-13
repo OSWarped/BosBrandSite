@@ -7,11 +7,12 @@ import type { imageAsset } from "./schema";
  * (put the file under public/images/).
  */
 export const media = {
-  boPortrait: {
-    kind: "placeholder",
-    label: "Bo, the dapple dachshund",
-    needed: "Photograph of Bo (the actual dog), portrait orientation",
-    aspect: "portrait",
+  bo: {
+    kind: "image",
+    src: "/images/bo/bo-at-the-lake.jpg",
+    alt: "Bo, our dapple dachshund, relaxing in the grass beside a lake",
+    width: 2400,
+    height: 1800,
   },
   marketBooth: {
     kind: "placeholder",

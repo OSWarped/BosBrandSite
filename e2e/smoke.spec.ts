@@ -60,8 +60,9 @@ test.describe("homepage", () => {
     expect(text).not.toMatch(/Bo[’']s Nut Butter/i);
   });
 
-  test("labels missing photography as placeholders", async ({ page }) => {
+  test("shows the real photo of Bo and labels missing photography as placeholders", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("img", { name: /Placeholder image: Bo, the dapple dachshund/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Bo, our dapple dachshund/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Placeholder image: Bo’s farmers market booth/ })).toBeVisible();
   });
 });

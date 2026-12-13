@@ -24,7 +24,7 @@ export const story = [
       "The company is named after our family’s dapple dachshund, Bo, who serves as its official mascot.",
       "Our tagline, “Short on Ingredients. Long on Flavor.”, does double duty: it describes how we make our nut butter, and it’s a playful nod to Bo’s own famously long-and-low proportions.",
     ]),
-    image: media.boPortrait,
+    image: media.bo,
   },
   {
     id: "the-family",

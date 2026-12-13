@@ -9,12 +9,12 @@ export function MeetBo({ photo }: { photo: ImageAsset }) {
   return (
     <section aria-labelledby="meet-bo-title" className="overflow-hidden bg-navy py-24 text-cream lg:py-32">
       <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-20">
-        <div data-reveal className="relative mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
-          <Media asset={photo} sizes="(min-width: 1024px) 36vw, 90vw" />
+        <div data-reveal className="relative mx-auto w-full max-w-xl lg:col-span-6 lg:max-w-none">
+          <Media asset={photo} sizes="(min-width: 1024px) 45vw, 90vw" />
           <Logo variant="emblem" alt="" className="absolute -right-4 -bottom-8 w-28 sm:w-36" />
         </div>
 
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-6">
           <Eyebrow tone="gold">{meetBo.eyebrow}</Eyebrow>
           <h2 id="meet-bo-title" className="mt-5 text-headline text-cream">
             {meetBo.title}

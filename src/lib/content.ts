@@ -26,7 +26,7 @@ export const content = {
   retailPartners: z.array(schema.retailPartner).parse(rawPartners),
   faqs: z.array(schema.faq).parse(rawFaqs),
   story: z.array(schema.storySection).parse(rawStory),
-  media: z.object({ boPortrait: schema.imageAsset, marketBooth: schema.imageAsset, family: schema.imageAsset }).parse(rawMedia),
+  media: z.object({ bo: schema.imageAsset, marketBooth: schema.imageAsset, family: schema.imageAsset }).parse(rawMedia),
 };
 
 const visible = <T extends { status: "published" | "draft" }>(items: T[]) =>
