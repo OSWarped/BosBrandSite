@@ -1,0 +1,84 @@
+# Implementation roadmap
+
+This is the working order for taking Bo’s from the current tested codebase to a self-hosted site with editable products and, later, online ordering. Finish and verify each stage before starting the next.
+
+## Priority 0: decisions that block implementation
+
+- [ ] Choose how the administrator reaches `/admin`: private network/VPN only (recommended) or public internet.
+- [ ] Record the Linux distribution, server CPU architecture, deployment user, application path and domain name.
+- [ ] Decide whether deployment runs directly under systemd (recommended for one server) or in containers.
+- [ ] Define the backup destination. It must be outside the application directory and ideally outside the server.
+
+## Priority 1: self-hosting foundation
+
+- [x] Replace Vercel-first documentation with the single-server Linux deployment model.
+- [ ] Add production service and reverse-proxy templates after the Priority 0 server details are known.
+- [ ] Add a repeatable deployment script: install locked dependencies, run checks, build, restart and verify health.
+- [ ] Add a health endpoint suitable for local monitoring.
+- [ ] Document secret-file permissions, firewall rules, TLS, logs, graceful shutdown and rollback.
+- [ ] Add automated backups and a tested restore procedure before storing editable content.
+- [ ] Perform a production-like deployment rehearsal with commerce disabled.
+
+Acceptance: the brand site survives a reboot, serves HTTPS through the reverse proxy, can be rolled back, and can be restored from backup.
+
+## Priority 2: product persistence foundation
+
+- [ ] Add SQLite and versioned database migrations. Keep the database in a persistent data directory outside the Git checkout.
+- [ ] Model products, variants, verifiable fields, images and revision history without weakening the existing Zod validation.
+- [ ] Import the current TypeScript product records with stable slugs and SKUs.
+- [ ] Introduce an asynchronous product repository so pages, checkout, sitemap, QR redirects and social images read from one source.
+- [ ] Remove the current module-load product maps from `proxy.ts`; database-backed content cannot be captured at build/startup and remain editable.
+- [ ] Keep a temporary read-only fallback and an export command so migration is reversible.
+- [ ] Add repository, migration and import tests.
+
+Acceptance: public output and commerce safeguards are unchanged when the imported database contains the current products.
+
+## Priority 3: secure product administration
+
+- [ ] Add authenticated `/admin` routes with secure session cookies, login throttling and CSRF protection.
+- [ ] Restrict admin access at the reverse proxy or VPN when private-only access is selected.
+- [ ] Build product list, create, edit, archive, preview and publish workflows.
+- [ ] Support variants, prices, availability, descriptions, ingredients, allergens, storage, recipe versions and review sign-offs.
+- [ ] Preserve explicit `pending` and `verified` states; editing a safety-critical value must clear the relevant approval when appropriate.
+- [ ] Record who changed what and when in an append-only revision history.
+- [ ] Revalidate affected pages, sitemap and social metadata after publication.
+
+Acceptance: an administrator can edit a draft and preview it, but incomplete or unapproved data can never make a product purchasable.
+
+## Priority 4: product image management
+
+- [ ] Store original uploads in a persistent media directory outside the Git checkout.
+- [ ] Validate file type from file contents, enforce size and pixel limits, generate safe filenames and reject executable formats.
+- [ ] Generate display derivatives and record width, height and alt text.
+- [ ] Add image ordering, replacement and removal with protection against deleting files still in use.
+- [ ] Include media in backup and restore tests.
+
+Acceptance: uploaded jar photos render through the public product pages after restart and survive a full restore.
+
+## Priority 5: business and launch content
+
+- [ ] Enter and approve the final product descriptions, price, ingredients, allergens, storage and non-TCS determination.
+- [ ] Add final jar photography and alt text.
+- [ ] Complete story content, contact details, domain email and legal review.
+- [ ] Confirm local delivery and pickup settings.
+- [ ] Complete real-device, screen-reader and live-domain QA.
+
+## Priority 6: commerce compliance closure
+
+- [ ] Replace the hard-coded $150,000 baseline with the confirmed, year-specific inflation-adjusted cottage-food sales limit.
+- [ ] Establish a conservative pause threshold or serialized reservation mechanism near the annual limit.
+- [ ] Confirm sales-tax treatment, DSHS identification, refund wording and `OTHER_SALES_YTD` operations.
+- [ ] Complete a real Stripe test-mode rehearsal and verify real order emails.
+- [ ] Repeat the rehearsal on the production-like server before enabling live keys.
+
+## Priority 7: optional growth features
+
+Build these only in response to operational or customer demand:
+
+1. Bundles.
+2. Gift packages.
+3. Store locator.
+4. Subscriptions.
+5. Registered cottage-food-vendor wholesale.
+6. Customer accounts or broader business administration.
+

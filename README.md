@@ -25,7 +25,8 @@ With no settings at all, the site runs in its launch configuration:
 | --- | --- |
 | [Editing content](docs/content-guide.md) | Changing products, prices, recipes, market dates, FAQ, story, photos and legal pages |
 | [Outstanding information](docs/outstanding-information.md) | Everything the business still needs to supply or decide before launch |
-| [Deployment](docs/deployment.md) | Putting the site online (Vercel recommended), domains and post-launch checks |
+| [Deployment](docs/deployment.md) | Running the site on its local Linux server, HTTPS, backups and post-launch checks |
+| [Implementation roadmap](docs/implementation-roadmap.md) | Priority order for Linux self-hosting, editable products, image uploads and commerce launch |
 | [Environment variables](docs/environment.md) | Every setting in `.env.example`: what it does and when it's required |
 | [Testing](docs/testing.md) | Unit, browser and accessibility tests, and how to run them |
 | [E-commerce roadmap](docs/ecommerce-roadmap.md) | Phases 2 and 3: online sales with Stripe Checkout, local delivery and pickup, subscriptions, wholesale |
