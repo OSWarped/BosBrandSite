@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -8,11 +9,12 @@ import { getEnv } from "@/config/env";
 import { inquiryCategories } from "@/content/contact";
 import { getSite } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description:
     "Get in touch with Bo’s about our products, farmers markets, wholesale and retail partnerships, or customer support.",
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   const site = getSite();

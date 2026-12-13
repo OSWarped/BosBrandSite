@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata, seoContext } from "@/lib/seo";
+import { marketEventLd } from "@/lib/structured-data";
 import { cacheLife } from "next/cache";
 import { EventList } from "@/components/markets/EventList";
 import { Media } from "@/components/ui/Media";
@@ -6,11 +9,12 @@ import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink, Container, SectionHeading, TextLink } from "@/components/ui/primitives";
 import { getMarkets, getMedia, getRetailPartners, getUpcomingEvents } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Find Us",
   description:
     "Find Bo’s mixed nut butter at local farmers markets in the Fulshear, Texas area. Upcoming market dates, hours and directions.",
-};
+  path: "/find-us",
+});
 
 /** Upcoming dates, refreshed hourly so past events drop off automatically. */
 async function UpcomingEvents() {
@@ -28,7 +32,13 @@ async function UpcomingEvents() {
       </EmptyState>
     );
   }
-  return <EventList events={events} />;
+  const ctx = seoContext();
+  return (
+    <>
+      <JsonLd nodes={events.map((e) => marketEventLd(e, ctx))} />
+      <EventList events={events} />
+    </>
+  );
 }
 
 export default function FindUsPage() {

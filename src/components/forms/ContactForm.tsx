@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { submitContact } from "@/app/actions/forms";
 import { inquiryCategories } from "@/content/contact";
+import { trackEvent } from "@/lib/analytics";
 import { initialFormState } from "@/lib/forms/schemas";
 import { SelectField, TextAreaField, TextField } from "./fields";
 import { SpamFields } from "./SpamFields";
@@ -17,12 +18,16 @@ export function ContactForm({ connected }: { connected: boolean }) {
   const [state, action, pending] = useActionState(submitContact, initialFormState);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
+  const submittedCategory = useRef("");
   const errors = state.fieldErrors ?? {};
   const values = state.values ?? {};
 
   // Move focus to the result so keyboard and screen-reader users hear it.
   useEffect(() => {
-    if (state.status === "success") successRef.current?.focus();
+    if (state.status === "success") {
+      successRef.current?.focus();
+      trackEvent({ name: "contact_submitted", props: { category: submittedCategory.current } });
+    }
     if (state.status === "error") {
       const target =
         formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']") ??
@@ -47,6 +52,9 @@ export function ContactForm({ connected }: { connected: boolean }) {
     <form
       ref={formRef}
       action={action}
+      onSubmit={(e) => {
+        submittedCategory.current = String(new FormData(e.currentTarget).get("category") ?? "");
+      }}
       noValidate
       key={JSON.stringify(values)}
       className="relative space-y-8"

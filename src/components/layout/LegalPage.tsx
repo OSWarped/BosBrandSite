@@ -3,14 +3,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Container } from "@/components/ui/primitives";
 import type { LegalDoc } from "@/content/legal";
 import { formatEventDate } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 
 /** Draft legal pages are kept out of search engines until approved. */
-export function legalMetadata(doc: LegalDoc, description: string): Metadata {
-  return {
-    title: doc.title,
-    description,
-    robots: doc.approved ? undefined : { index: false, follow: true },
-  };
+export function legalMetadata(doc: LegalDoc, description: string, path: string): Metadata {
+  return pageMetadata({ title: doc.title, description, path, noindex: !doc.approved });
 }
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {

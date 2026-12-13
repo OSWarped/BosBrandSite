@@ -13,6 +13,9 @@ const schema = z
   .object({
     SITE_URL: optional(z.url()),
     VERCEL_PROJECT_PRODUCTION_URL: optional(z.string()),
+    VERCEL_ENV: optional(z.string()),
+    /** "true" keeps search engines out (staging sites). Vercel preview deployments are blocked automatically. */
+    BLOCK_INDEXING: z.preprocess(blankToUndefined, z.enum(["true", "false"]).default("false")),
 
     CONTACT_EMAIL_PROVIDER: z.preprocess(blankToUndefined, z.enum(["none", "resend", "log"]).default("none")),
     RESEND_API_KEY: optional(z.string()),
@@ -52,7 +55,11 @@ const schema = z
     }
   });
 
-export type ServerEnv = z.infer<typeof schema> & { siteUrl: URL };
+export type ServerEnv = z.infer<typeof schema> & {
+  siteUrl: URL;
+  /** False on staging/preview deployments: robots.txt disallows everything and pages are noindex. */
+  allowIndexing: boolean;
+};
 
 export function parseEnv(source: Record<string, string | undefined>): ServerEnv {
   const result = schema.safeParse(source);
@@ -65,7 +72,9 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
     env.SITE_URL ??
       (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   );
-  return { ...env, siteUrl };
+  const allowIndexing =
+    env.BLOCK_INDEXING !== "true" && (env.VERCEL_ENV === undefined || env.VERCEL_ENV === "production");
+  return { ...env, siteUrl, allowIndexing };
 }
 
 let cached: ServerEnv | undefined;

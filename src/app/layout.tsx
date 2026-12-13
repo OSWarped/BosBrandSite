@@ -1,19 +1,33 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Analytics } from "@/components/analytics/Analytics";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { fontVariables } from "./fonts";
+import { getEnv } from "@/config/env";
+import { SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
-// Full metadata, Open Graph and structured data arrive in Stage 7.
+const env = getEnv();
+const description =
+  "Bo’s makes The Original Mixed Nut Butter, a blend of almonds, cashews, macadamias and coconut, in Fulshear, Texas.";
+
+/** Site-wide defaults. Pages add their own title, description and canonical URL via `pageMetadata`. */
 export const metadata: Metadata = {
+  metadataBase: env.siteUrl,
   title: {
     default: "Bo’s | Short on Ingredients. Long on Flavor.",
     template: "%s | Bo’s",
   },
-  description:
-    "Bo’s makes The Original Mixed Nut Butter, a blend of almonds, cashews, macadamias and coconut, in Fulshear, Texas.",
+  description,
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US" },
+  twitter: { card: "summary_large_image" },
+  // Staging and preview deployments stay out of search results.
+  robots: env.allowIndexing ? { index: true, follow: true } : { index: false, follow: false },
 };
+
+export const viewport: Viewport = { themeColor: "#071628" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -31,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        <Analytics />
       </body>
     </html>
   );

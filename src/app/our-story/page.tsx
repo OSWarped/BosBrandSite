@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+import { media } from "@/content/media";
 import { Logo } from "@/components/brand/Logo";
 import { Media } from "@/components/ui/Media";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -6,11 +8,13 @@ import { DevBadge } from "@/components/ui/Pending";
 import { ButtonLink, Container, Flourish, cx } from "@/components/ui/primitives";
 import { getSite, getStory } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Our Story",
   description:
     "Bo’s began in 2026 in a family kitchen in Fulshear, Texas, and is named after our dapple dachshund, Bo.",
-};
+  path: "/our-story",
+  image: { url: media.bo.src, width: media.bo.width, height: media.bo.height, alt: media.bo.alt },
+});
 
 const isDev = process.env.NODE_ENV === "development";
 

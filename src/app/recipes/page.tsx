@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { RecipeBrowser } from "@/components/recipes/RecipeBrowser";
 import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
 import { Container } from "@/components/ui/primitives";
 import { getRecipeCategories, getRecipes, toRecipeSummary } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Recipes",
   description:
     "Nut butter smoothie recipes, yogurt bowls and more ways to enjoy Bo’s The Original Mixed Nut Butter.",
-};
+  path: "/recipes",
+});
 
 export default function RecipesPage() {
   const recipes = getRecipes().map(toRecipeSummary);

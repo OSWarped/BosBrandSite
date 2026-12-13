@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Media } from "@/components/ui/Media";
 import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
@@ -6,11 +7,12 @@ import { Container, TextLink } from "@/components/ui/primitives";
 import { getProducts } from "@/lib/content";
 import { availabilityLabel } from "@/lib/format";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Our Products",
   description:
     "Mixed nut butters from Bo’s in Fulshear, Texas, starting with The Original: almonds, cashews, macadamias and coconut.",
-};
+  path: "/products",
+});
 
 export default function ProductsPage() {
   const products = getProducts();

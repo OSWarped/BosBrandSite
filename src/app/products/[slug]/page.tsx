@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductFacts } from "@/components/products/ProductFacts";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { Media } from "@/components/ui/Media";
 import { Breadcrumbs } from "@/components/ui/PageHeader";
 import { Pending } from "@/components/ui/Pending";
 import { ButtonLink, Container, Eyebrow, SectionHeading } from "@/components/ui/primitives";
+import { features } from "@/config/features";
 import { getFeaturedIngredients, getProduct, getProducts, getRecipesForProduct, isPurchasableOnline, toRecipeSummary } from "@/lib/content";
+import { pageMetadata, seoContext } from "@/lib/seo";
+import { breadcrumbLd, productLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
   return getProducts().map((p) => ({ slug: p.slug }));
@@ -15,10 +19,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = getProduct((await params).slug);
   if (!product) return {};
-  return {
+  return pageMetadata({
     title: product.seo.title ?? `${product.name} ${product.category}`,
     description: product.seo.description ?? product.shortDescription,
-  };
+    path: `/products/${product.slug}`,
+    image: "route",
+  });
 }
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
@@ -27,9 +33,22 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
   const ingredients = getFeaturedIngredients(product);
   const recipes = getRecipesForProduct(product).map(toRecipeSummary);
+  const ctx = seoContext();
 
   return (
     <>
+      <JsonLd
+        nodes={[
+          productLd(product, ctx, { commerceEnabled: features.commerce }),
+          breadcrumbLd(
+            [
+              { name: "Our Products", path: "/products" },
+              { name: product.name, path: `/products/${product.slug}` },
+            ],
+            ctx,
+          ),
+        ]}
+      />
       <section className="bg-cream">
         <Container className="pt-10 pb-20 lg:pb-28">
           <Breadcrumbs items={[{ label: "Our Products", href: "/products" }, { label: product.name }]} />

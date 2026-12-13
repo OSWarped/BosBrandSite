@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { Media } from "@/components/ui/Media";
 import { Breadcrumbs } from "@/components/ui/PageHeader";
 import { Pending } from "@/components/ui/Pending";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui/primitives";
 import { getProduct, getRecipe, getRecipes, isRecipeComplete } from "@/lib/content";
+import { pageMetadata, seoContext } from "@/lib/seo";
+import { breadcrumbLd, recipeLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
   return getRecipes().map((r) => ({ slug: r.slug }));
@@ -14,7 +17,19 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/recipes/[slug]">): Promise<Metadata> {
   const recipe = getRecipe((await params).slug);
   if (!recipe) return {};
-  return { title: recipe.title, description: recipe.description };
+  return pageMetadata({
+    title: recipe.title,
+    description: recipe.description,
+    path: `/recipes/${recipe.slug}`,
+    ...(recipe.featuredImage.kind === "image" && {
+      image: {
+        url: recipe.featuredImage.src,
+        width: recipe.featuredImage.width,
+        height: recipe.featuredImage.height,
+        alt: recipe.featuredImage.alt,
+      },
+    }),
+  });
 }
 
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
@@ -32,9 +47,22 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[slug]"
 
   const complete = isRecipeComplete(recipe);
   const products = recipe.relatedProducts.map(getProduct).filter((p) => p !== undefined);
+  const ctx = seoContext();
 
   return (
     <article className="bg-cream">
+      <JsonLd
+        nodes={[
+          recipeLd(recipe, ctx),
+          breadcrumbLd(
+            [
+              { name: "Recipes", path: "/recipes" },
+              { name: recipe.title, path: `/recipes/${recipe.slug}` },
+            ],
+            ctx,
+          ),
+        ]}
+      />
       <Container className="pt-10 pb-20 lg:pb-28">
         <Breadcrumbs items={[{ label: "Recipes", href: "/recipes" }, { label: recipe.title }]} />
 

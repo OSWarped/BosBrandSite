@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink, Container } from "@/components/ui/primitives";
 import { getPublishedFaqs } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Frequently Asked Questions",
   description: "Answers to common questions about Bo’s mixed nut butter, where to buy it, and what’s next.",
-};
+  path: "/faq",
+});
 
 export default function FaqPage() {
   // Only verified answers are ever returned; pending ones stay unpublished.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useId, useRef } from "react";
 import { subscribe } from "@/app/actions/forms";
 import { cx } from "@/components/ui/primitives";
+import { trackEvent } from "@/lib/analytics";
 import { initialFormState } from "@/lib/forms/schemas";
 import { SpamFields } from "./SpamFields";
 
@@ -17,9 +18,12 @@ export function NewsletterForm({ tone }: { tone: "light" | "dark" }) {
   const error = state.fieldErrors?.email ?? (state.status === "error" ? state.message : undefined);
 
   useEffect(() => {
-    if (state.status === "success") statusRef.current?.focus();
+    if (state.status === "success") {
+      statusRef.current?.focus();
+      trackEvent({ name: "newsletter_signup", props: { placement: dark ? "footer" : "section" } });
+    }
     if (state.status === "error") inputRef.current?.focus();
-  }, [state]);
+  }, [state, dark]);
 
   if (state.status === "success") {
     return (
