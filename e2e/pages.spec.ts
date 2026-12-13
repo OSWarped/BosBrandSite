@@ -120,7 +120,7 @@ test.describe("content integrity on inner pages", () => {
     }
   });
 
-  test("contact form lists all six categories and can't submit until connected", async ({ page }) => {
+  test("contact form lists all six categories", async ({ page }) => {
     await page.goto("/contact");
     const options = await page.getByLabel("What’s this about?").locator("option").allTextContents();
     expect(options).toEqual([
@@ -132,6 +132,5 @@ test.describe("content integrity on inner pages", () => {
       "Retail partnerships",
       "Customer support",
     ]);
-    await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
   });
 });

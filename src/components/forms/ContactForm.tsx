@@ -1,18 +1,66 @@
+"use client";
+
 import Link from "next/link";
+import { useActionState, useEffect, useRef } from "react";
+import { submitContact } from "@/app/actions/forms";
 import { inquiryCategories } from "@/content/contact";
+import { initialFormState } from "@/lib/forms/schemas";
 import { SelectField, TextAreaField, TextField } from "./fields";
+import { SpamFields } from "./SpamFields";
 
 /**
- * Contact form layout. Stage 6 connects it to a server action with
- * validation, spam protection and email delivery. Until then the submit
- * button is disabled and the form says so, so no message is ever lost.
+ * Contact form. Validated and delivered by the `submitContact` server action.
+ * When no email provider is configured it is shown disabled, with a note,
+ * so no message is ever silently lost.
  */
-export function ContactForm({ connected = false }: { connected?: boolean }) {
+export function ContactForm({ connected }: { connected: boolean }) {
+  const [state, action, pending] = useActionState(submitContact, initialFormState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+  const errors = state.fieldErrors ?? {};
+  const values = state.values ?? {};
+
+  // Move focus to the result so keyboard and screen-reader users hear it.
+  useEffect(() => {
+    if (state.status === "success") successRef.current?.focus();
+    if (state.status === "error") {
+      const target =
+        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']") ??
+        formRef.current?.querySelector<HTMLElement>("[data-form-error]");
+      target?.focus();
+    }
+  }, [state]);
+
+  if (state.status === "success") {
+    return (
+      <div ref={successRef} tabIndex={-1} role="status" className="border border-gold/60 bg-paper p-10 focus:outline-none">
+        <p className="label-caps text-red">Message sent</p>
+        <h2 className="mt-4 font-serif text-headline">Thank you!</h2>
+        <p className="mt-4 text-lede text-ink-muted">We’ve received your message and will get back to you soon.</p>
+      </div>
+    );
+  }
+
+  const disabled = !connected || pending;
+
   return (
-    <form className="space-y-8" aria-describedby={connected ? undefined : "contact-not-connected"}>
+    <form
+      ref={formRef}
+      action={action}
+      noValidate
+      key={JSON.stringify(values)}
+      className="relative space-y-8"
+      aria-describedby={connected ? undefined : "contact-not-connected"}
+    >
+      {state.status === "error" && state.message && (
+        <p data-form-error tabIndex={-1} role="alert" className="border-l-2 border-red bg-paper px-5 py-4 font-semibold text-red focus:outline-none">
+          {state.message}
+        </p>
+      )}
+
       <div className="grid gap-8 sm:grid-cols-2">
-        <TextField id="name" label="Your name" required autoComplete="name" maxLength={120} disabled={!connected} />
-        <TextField id="email" label="Email" type="email" required autoComplete="email" maxLength={254} disabled={!connected} />
+        <TextField id="name" label="Your name" required autoComplete="name" maxLength={120} defaultValue={values.name} error={errors.name} disabled={!connected} />
+        <TextField id="email" label="Email" type="email" required autoComplete="email" maxLength={254} defaultValue={values.email} error={errors.email} disabled={!connected} />
       </div>
       <SelectField
         id="category"
@@ -20,7 +68,8 @@ export function ContactForm({ connected = false }: { connected?: boolean }) {
         required
         options={inquiryCategories}
         placeholder="Choose a topic"
-        defaultValue=""
+        defaultValue={values.category ?? ""}
+        error={errors.category}
         disabled={!connected}
       />
       <TextField
@@ -29,9 +78,13 @@ export function ContactForm({ connected = false }: { connected?: boolean }) {
         autoComplete="organization"
         maxLength={160}
         hint="Helpful for wholesale, retail and farmers market inquiries."
+        defaultValue={values.organization}
+        error={errors.organization}
         disabled={!connected}
       />
-      <TextAreaField id="message" label="Message" required maxLength={5000} rows={6} disabled={!connected} />
+      <TextAreaField id="message" label="Message" required maxLength={5000} rows={6} defaultValue={values.message} error={errors.message} disabled={!connected} />
+
+      <SpamFields />
 
       <p className="text-sm text-ink-muted">
         We’ll only use your details to reply to your message. See our{" "}
@@ -49,10 +102,11 @@ export function ContactForm({ connected = false }: { connected?: boolean }) {
 
       <button
         type="submit"
-        disabled={!connected}
+        disabled={disabled}
+        aria-disabled={disabled}
         className="inline-flex min-h-12 items-center justify-center rounded-xs border border-red bg-red px-8 py-3 text-[0.8125rem] font-semibold tracking-[0.14em] text-cream uppercase transition-colors hover:bg-red-deep disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Send message
+        {pending ? "Sending…" : "Send message"}
       </button>
     </form>
   );

@@ -4,6 +4,7 @@ import { ContactForm } from "@/components/forms/ContactForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pending } from "@/components/ui/Pending";
 import { Container } from "@/components/ui/primitives";
+import { getEnv } from "@/config/env";
 import { inquiryCategories } from "@/content/contact";
 import { getSite } from "@/lib/content";
 
@@ -26,7 +27,7 @@ export default function ContactPage() {
 
       <Container className="grid gap-16 py-16 lg:grid-cols-12 lg:py-24">
         <div className="lg:col-span-7">
-          <ContactForm />
+          <ContactForm connected={getEnv().CONTACT_EMAIL_PROVIDER !== "none"} />
         </div>
 
         <aside className="space-y-10 lg:col-span-4 lg:col-start-9">

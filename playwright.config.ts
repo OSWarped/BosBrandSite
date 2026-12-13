@@ -20,5 +20,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
+    // Forms print to the server log instead of sending; generous limit for repeated test submissions.
+    env: { CONTACT_EMAIL_PROVIDER: "log", NEWSLETTER_PROVIDER: "log", FORM_RATE_LIMIT: "1000" },
   },
 });

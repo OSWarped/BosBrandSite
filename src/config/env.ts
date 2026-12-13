@@ -14,17 +14,20 @@ const schema = z
     SITE_URL: optional(z.url()),
     VERCEL_PROJECT_PRODUCTION_URL: optional(z.string()),
 
-    CONTACT_EMAIL_PROVIDER: z.preprocess(blankToUndefined, z.enum(["none", "resend"]).default("none")),
+    CONTACT_EMAIL_PROVIDER: z.preprocess(blankToUndefined, z.enum(["none", "resend", "log"]).default("none")),
     RESEND_API_KEY: optional(z.string()),
     CONTACT_TO_EMAIL: optional(z.email()),
     CONTACT_FROM_EMAIL: optional(z.string()),
 
     NEWSLETTER_PROVIDER: z.preprocess(
       blankToUndefined,
-      z.enum(["none", "mailchimp", "klaviyo", "kit", "resend"]).default("none"),
+      z.enum(["none", "mailchimp", "klaviyo", "kit", "resend", "log"]).default("none"),
     ),
     NEWSLETTER_API_KEY: optional(z.string()),
     NEWSLETTER_LIST_ID: optional(z.string()),
+
+    /** Max form submissions per visitor (IP) per 10 minutes, per form. */
+    FORM_RATE_LIMIT: z.preprocess(blankToUndefined, z.coerce.number().int().positive().default(5)),
 
     NEXT_PUBLIC_ANALYTICS_PROVIDER: z.preprocess(
       blankToUndefined,
@@ -41,7 +44,7 @@ const schema = z
     if (env.CONTACT_EMAIL_PROVIDER === "resend") {
       requireKeys(["RESEND_API_KEY", "CONTACT_TO_EMAIL", "CONTACT_FROM_EMAIL"], "CONTACT_EMAIL_PROVIDER=resend");
     }
-    if (env.NEWSLETTER_PROVIDER !== "none") {
+    if (env.NEWSLETTER_PROVIDER !== "none" && env.NEWSLETTER_PROVIDER !== "log") {
       requireKeys(["NEWSLETTER_API_KEY", "NEWSLETTER_LIST_ID"], `NEWSLETTER_PROVIDER=${env.NEWSLETTER_PROVIDER}`);
     }
     if (env.NEXT_PUBLIC_ANALYTICS_PROVIDER === "plausible" || env.NEXT_PUBLIC_ANALYTICS_PROVIDER === "ga4") {

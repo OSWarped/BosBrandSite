@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/primitives";
+import { getEnv } from "@/config/env";
+import { NewsletterForm } from "./NewsletterForm";
 import { home } from "@/content/home";
 
 /**
- * Email signup. Layout only for now; the working form (server action,
- * consent, spam protection, provider adapter) arrives in Stage 6. Until a
- * newsletter provider is configured it says plainly that sign-up isn't open,
- * so no email addresses are collected and lost.
+ * Email signup. Shows the working form once a newsletter provider is
+ * configured; until then it says plainly that sign-up isn't open, so no
+ * email addresses are collected and lost.
  */
+const newsletterConnected = () => getEnv().NEWSLETTER_PROVIDER !== "none";
+
 function NotYetOpen({ className }: { className?: string }) {
   return (
     <p className={className}>
@@ -45,7 +48,9 @@ export function NewsletterSection() {
               </li>
             ))}
           </ul>
-          <NotYetOpen className="mt-8 text-sm text-ink-muted" />
+          <div className="mt-8">
+            {newsletterConnected() ? <NewsletterForm tone="light" /> : <NotYetOpen className="text-sm text-ink-muted" />}
+          </div>
         </div>
       </Container>
     </section>
@@ -62,7 +67,11 @@ export function NewsletterFooter() {
           New flavors, farmers market dates, recipes and news from Bo’s, straight to your inbox.
         </p>
       </div>
-      <NotYetOpen className="text-sm text-cream/70 md:text-right [&_a:hover]:text-gold" />
+      {newsletterConnected() ? (
+        <NewsletterForm tone="dark" />
+      ) : (
+        <NotYetOpen className="text-sm text-cream/70 md:text-right [&_a:hover]:text-gold" />
+      )}
     </div>
   );
 }
