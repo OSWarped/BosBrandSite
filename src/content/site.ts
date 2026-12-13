@@ -8,6 +8,7 @@ import type { siteSettings } from "./schema";
  */
 export const site = {
   name: "Bo’s",
+  legalName: pending("Exact registered LLC name not yet supplied"),
   tagline: "Short on Ingredients. Long on Flavor.",
   foundedYear: 2026,
   location: { city: "Fulshear", state: "TX", region: "Texas" },

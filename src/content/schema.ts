@@ -253,6 +253,8 @@ export type SocialLink = z.infer<typeof socialLink>;
 
 export const siteSettings = z.object({
   name: z.literal("Bo’s"),
+  /** Registered LLC name for legal pages and copyright. Never invent it. */
+  legalName: verifiable(z.string()),
   tagline: z.string(),
   foundedYear: z.number().int(),
   location: z.object({ city: z.string(), state: z.string(), region: z.string() }),
