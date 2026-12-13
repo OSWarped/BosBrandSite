@@ -53,6 +53,8 @@ These run against a production build on port 3100. Forms use the `log` providers
 | Label before purchase | Label information, allergens, cross-contact advisory, storage, disclosure, notice, accessibility |
 | Local delivery | Bag → delivery details → Stripe (disclosure beside Pay) → confirmation (producer ID, no address shown, bag emptied) → signed webhook → order marked announced; a resent event is accepted |
 | Pickup | No address sent to Stripe; place and time recorded |
+| Discount code | The bag mentions codes; a products-only code on Stripe's page; the confirmation lists items at full price with one Discount row; the delivery fee isn't discounted |
+| Free order | A code that makes the order $0: confirmed, no PaymentIntent, webhook still accepted |
 | Outside the area | ZIP refused on the server before Stripe is called; input kept |
 | Cancel | Returns to the bag unchanged |
 | Webhook security | Unsigned requests refused; unknown orders show nothing |

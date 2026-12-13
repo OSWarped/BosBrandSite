@@ -75,7 +75,8 @@ export async function loadOrder(stripe: StripeLike, sessionId: unknown): Promise
     lines: (session.line_items?.data ?? []).map((item) => ({
       description: item.description ?? "Item",
       quantity: item.quantity ?? 1,
-      totalCents: item.amount_total,
+      // Before discounts and tax, which are shown as their own rows.
+      totalCents: item.amount_subtotal,
     })),
     subtotalCents: session.amount_subtotal ?? 0,
     shippingCents: session.total_details?.amount_shipping ?? 0,

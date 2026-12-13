@@ -12,7 +12,13 @@ import { CheckoutForm } from "./CheckoutForm";
 
 const quantities = Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1);
 
-type CheckoutConfig = { options: FulfillmentOptions; testMode: boolean; cottage: boolean };
+type CheckoutConfig = {
+  options: FulfillmentOptions;
+  testMode: boolean;
+  cottage: boolean;
+  /** Stripe promotion codes are accepted on the payment page. */
+  discountCodes?: boolean;
+};
 
 /**
  * The bag page body. Prices come from the server-built catalog; checkout
@@ -141,6 +147,9 @@ export function BagView({ catalog, checkout }: { catalog: CatalogItem[]; checkou
             <dd className="font-serif text-2xl">{formatCents(subtotalCents)}</dd>
           </dl>
           <p className="mt-4 text-sm text-ink-muted">Any delivery fee and sales tax are added at checkout.</p>
+          {checkout.discountCodes && (
+            <p className="mt-2 text-sm text-ink-muted">Have a discount code? You can enter it on the payment page.</p>
+          )}
           {unavailable.length > 0 ? (
             <p className="mt-6 text-sm text-ink-muted">Remove unavailable items to continue to checkout.</p>
           ) : (

@@ -69,7 +69,7 @@ Anything other than `true` counts as off. All off is Phase 1, the local launch.
 | `FEATURE_LOCAL_DELIVERY`, `FEATURE_LOCAL_PICKUP` | The ways a shopper can receive an order: personal delivery by Bo’s, or in-person pickup. Each also needs confirmed settings in [`fulfillment.ts`](../src/content/fulfillment.ts). With neither available, the bag works but checkout stays disabled. |
 | `FEATURE_SHIPPING` | **Refused.** Conventional shipping isn't allowed under the Texas Cottage Food Law, so the site won't start with it on. |
 | `REGULATORY_MODE` | `cottage` (default): Texas Cottage Food Law rules: local delivery and pickup only, the required disclosure, and the annual sales limit. `commercial` is reserved for licensed commercial production; it also needs `COMMERCIAL_LICENSING_CONFIRMED=true`, and adds nothing yet. |
-| `FEATURE_DISCOUNT_CODES` | Shows Stripe's promotion-code box at checkout. Codes are created in the Stripe Dashboard. |
+| `FEATURE_DISCOUNT_CODES` | Shows Stripe's promotion-code box at checkout and a note in the bag. Codes are created in the Stripe Dashboard: see [Discount codes](launch-online-ordering.md#discount-codes). |
 | `FEATURE_ACCOUNTS`, `FEATURE_BUNDLES`, `FEATURE_SUBSCRIPTIONS`, `FEATURE_GIFT_PACKAGES` | Reserved for Phase 2. They have no effect yet, and only ever turn on when commerce is on. See the [E-commerce roadmap](ecommerce-roadmap.md). |
 | `FEATURE_STORE_LOCATOR`, `FEATURE_WHOLESALE` | Reserved for Phase 3. They have no effect yet. |
 | `PREVIEW_DRAFTS` | Shows draft products and recipes (e.g. chocolate, cinnamon). **Private preview deployments only, never production.** |

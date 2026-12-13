@@ -23,6 +23,7 @@ export default function CartPage() {
             options: fulfillmentOptions(features, getFulfillmentSettings()),
             testMode: getEnv().stripeMode === "test",
             cottage: features.regulatoryMode === "cottage",
+            discountCodes: features.discountCodes,
           }}
         />
       </Container>

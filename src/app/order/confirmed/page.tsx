@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClearBag } from "@/components/commerce/ClearBag";
@@ -33,6 +34,8 @@ export default function OrderConfirmedPage({ searchParams }: PageProps<"/order/c
 
 async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/confirmed">["searchParams"] }) {
   const { session_id } = await searchParams;
+  // The Stripe client reads the clock (request timing), so this part is never prerendered.
+  await io();
   const order = await loadOrder(getStripe(), session_id);
 
   if (!order) {
@@ -59,8 +62,8 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
         {order.payment === "paid" ? "Thank you, your order is placed" : "Thank you, your payment is processing"}
       </h2>
       <p className="mt-3 text-ink-muted">
-        Order reference <strong className="text-navy">{order.reference}</strong>. A receipt is on its way to the email
-        you gave at checkout.
+        Order reference <strong className="text-navy">{order.reference}</strong>. A confirmation email is on its way to
+        the address you gave at checkout.
       </p>
       {order.fulfillment?.method === "delivery" && (
         <p className="mt-3 text-ink-muted">

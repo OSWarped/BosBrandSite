@@ -93,7 +93,26 @@ The test switches from step 2 are refused on Vercel, so the real content must be
 - **Pausing delivery or a pickup place:** set `enabled: false` in [`fulfillment.ts`](../src/content/fulfillment.ts), or turn the `FEATURE_LOCAL_…` flag off, then redeploy. With neither method available, the bag stays visible but checkout is disabled.
 - **Feedback** arrives by email. Anything marked **URGENT: food safety** needs your attention straight away.
 - **Refunds** are made in the Stripe Dashboard (Payments → the payment → Refund).
+- **Discount codes** (if `FEATURE_DISCOUNT_CODES=true`): see [Discount codes](#discount-codes) below.
 - **If an order email didn't arrive**, check Stripe → Developers → Webhooks → your endpoint. Failed deliveries are listed there, and Stripe retries them for three days. Every payment is in Stripe either way.
+
+## Discount codes
+
+With `FEATURE_DISCOUNT_CODES=true`, the bag tells shoppers they can enter a code, and Stripe's payment page shows a box for it. Codes are made in the Stripe Dashboard, separately in test mode and live mode:
+
+1. **Product catalog → Coupons → Create coupon:** a percentage or amount off, and how long it lasts.
+   - Under **Apply to specific products**, choose your products. Otherwise the coupon also discounts the delivery fee.
+   - A coupon that takes the whole order to $0 makes a free order. It is confirmed and emailed like any other order, but there is no payment in Stripe, so Stripe sends no receipt (your confirmation email still goes out).
+2. **Add a promotion code** to the coupon: the code customers type (e.g. `MARKET10`). Optional limits include an expiry date, a maximum number of uses, first-time customers only and a minimum order amount.
+3. **Test it** in test mode first: place an order with the code and check the confirmation page and both emails.
+
+Good to know:
+- Stripe accepts one code per order.
+- The delivery minimum is checked on the bag total before any discount.
+- The $150,000 total counts what customers actually paid, after discounts.
+- The order email to Bo’s names the code used.
+- To stop accepting a code, archive the promotion code in Stripe; to stop all codes, set `FEATURE_DISCOUNT_CODES=false` and redeploy.
+- The terms for codes (expiry, no cash value, what happens to a discount when an order is refunded) are a bracketed placeholder in the Terms until you decide them.
 
 ## 6. Switching ordering off
 

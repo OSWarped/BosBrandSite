@@ -106,6 +106,7 @@ export const termsAndConditions: LegalDoc = {
         "[Only once online ordering opens; to be reviewed by counsel.] Prices are shown in U.S. dollars and charged when you place your order. Payments are processed securely by Stripe.",
         "Bo’s currently operates under the Texas Cottage Food Law. Orders are delivered personally by Bo’s within our local delivery area, or picked up in person at the times and places shown at checkout. We do not ship orders. [What happens if a delivery or pickup is missed.]",
         "THIS PRODUCT WAS PRODUCED IN A PRIVATE RESIDENCE THAT IS NOT SUBJECT TO GOVERNMENTAL LICENSING OR INSPECTION.",
+        "[Only if discount codes are offered.] Discount codes are entered on the payment page, one per order. [Terms for codes: expiry, no cash value, and what happens to a discount when an order is refunded.]",
         "Refunds and replacements are covered by our Refund Policy.",
       ],
     },

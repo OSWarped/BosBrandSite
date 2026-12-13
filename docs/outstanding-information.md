@@ -110,6 +110,7 @@ Not needed for launch. These come first when online sales are planned (see the [
 - [ ] **Stripe:** the account is already tied to the LLC's bank account. Confirm the business details in Stripe match the LLC's legal name.
 - [ ] **Stripe setup** (test mode first, then live): a Price per SKU with the SKU as its lookup key, the order webhook endpoint and its signing secret, and optionally Stripe Tax. See [Environment](environment.md#stripe).
 - [ ] **Resend:** verify the sending domain, so order confirmations reach customers' inboxes. Choose the inbox that receives orders (`CONTACT_TO_EMAIL`).
+- [ ] **Discount codes** (optional, `FEATURE_DISCOUNT_CODES`): whether to offer them, and their terms for the Terms of Use (expiry, no cash value, refunds of discounted orders).
 - [ ] **Order email wording** ([`order-notifications.ts`](../src/lib/commerce/order-notifications.ts)): the customer confirmation text.
 - [ ] **Cottage food details** (see [Regulatory compliance](regulatory-compliance.md)):
   - delivery ZIP codes, area description, fee, minimum order and days; pickup locations and times;

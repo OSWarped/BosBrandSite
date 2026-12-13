@@ -179,7 +179,7 @@ describe("loadOrder", () => {
       amount_total: 2400,
       total_details: { amount_shipping: 0, amount_tax: 0, amount_discount: 0 },
       customer_details: { email: "shopper@example.com", name: "A Shopper" },
-      line_items: { data: [{ description: "The Original", quantity: 2, amount_total: 2400 }] },
+      line_items: { data: [{ description: "The Original", quantity: 2, amount_subtotal: 2400, amount_total: 2400 }] },
       ...extra,
     }) as unknown as Stripe.Checkout.Session;
   const stripeWith = (s: Stripe.Checkout.Session | Error) => ({
@@ -214,6 +214,17 @@ describe("loadOrder", () => {
     expect(await loadOrder(stripeWith(session({ status: "open" })), ID)).toBeNull();
     expect(await loadOrder(stripeWith(session({ metadata: {} })), ID)).toBeNull();
     expect(await loadOrder(stripeWith(new Error("No such checkout.session")), ID)).toBeNull();
+  });
+
+  it("lists items before discount and tax, which get their own rows", async () => {
+    const discounted = session({
+      amount_total: 2333,
+      total_details: { amount_shipping: 0, amount_tax: 173, amount_discount: 240 },
+      line_items: { data: [{ description: "The Original", quantity: 2, amount_subtotal: 2400, amount_total: 2333 }] },
+    } as unknown as Partial<Stripe.Checkout.Session>);
+    const order = await loadOrder(stripeWith(discounted), ID);
+    expect(order?.lines[0].totalCents).toBe(2400);
+    expect(order).toMatchObject({ subtotalCents: 2400, discountCents: 240, taxCents: 173, totalCents: 2333 });
   });
 
   it("reports delayed payments as processing", async () => {

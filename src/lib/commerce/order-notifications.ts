@@ -29,6 +29,9 @@ type StripeLike = {
   paymentIntents: {
     update: (id: string, params: Stripe.PaymentIntentUpdateParams) => PromiseLike<Stripe.PaymentIntent>;
   };
+  promotionCodes: {
+    retrieve: (id: string) => PromiseLike<Stripe.PromotionCode>;
+  };
 };
 
 export type PaidOrder = {
@@ -41,6 +44,8 @@ export type PaidOrder = {
   lines: { description: string; quantity: number; totalCents: number }[];
   subtotalCents: number;
   discountCents: number;
+  /** The promotion codes the customer entered on Stripe's page (e.g. "MARKET10"). */
+  discountCodes: string[];
   taxCents: number;
   totalCents: number;
   fulfillment:
@@ -52,7 +57,9 @@ export type PaidOrder = {
 };
 
 export async function loadPaidOrder(stripe: StripeLike, sessionId: string): Promise<PaidOrder> {
-  const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ["line_items", "payment_intent"] });
+  const session = await stripe.checkout.sessions.retrieve(sessionId, {
+    expand: ["line_items", "payment_intent", "total_details.breakdown"],
+  });
   const intent = typeof session.payment_intent === "object" ? session.payment_intent : null;
   const m = session.metadata ?? {};
   const shipping = intent?.shipping;
@@ -72,10 +79,12 @@ export async function loadPaidOrder(stripe: StripeLike, sessionId: string): Prom
     lines: (session.line_items?.data ?? []).map((item) => ({
       description: item.description ?? "Item",
       quantity: item.quantity ?? 1,
-      totalCents: item.amount_total,
+      // Before discounts and tax, which are shown as their own rows.
+      totalCents: item.amount_subtotal,
     })),
     subtotalCents: session.amount_subtotal ?? 0,
     discountCents: session.total_details?.amount_discount ?? 0,
+    discountCodes: await promotionCodes(stripe, session),
     taxCents: session.total_details?.amount_tax ?? 0,
     totalCents: session.amount_total ?? 0,
     fulfillment:
@@ -96,6 +105,29 @@ export async function loadPaidOrder(stripe: StripeLike, sessionId: string): Prom
   };
 }
 
+/**
+ * The codes behind the order's discounts. Stripe gives the promotion code's ID;
+ * the code itself needs one more request. A failed lookup only loses the code's
+ * name from the emails, so it never stops them being sent.
+ */
+async function promotionCodes(stripe: StripeLike, session: Stripe.Checkout.Session): Promise<string[]> {
+  const codes: string[] = [];
+  for (const { discount } of session.total_details?.breakdown?.discounts ?? []) {
+    const promo = discount.promotion_code;
+    if (!promo) continue;
+    if (typeof promo === "object") {
+      codes.push(promo.code);
+      continue;
+    }
+    try {
+      codes.push((await stripe.promotionCodes.retrieve(promo)).code);
+    } catch {
+      // Leave it out: the discount amount is still shown.
+    }
+  }
+  return [...new Set(codes)];
+}
+
 // ---------------------------------------------------------------------------
 // Emails (plain text)
 // ---------------------------------------------------------------------------
@@ -103,7 +135,11 @@ export async function loadPaidOrder(stripe: StripeLike, sessionId: string): Prom
 function itemLines(order: PaidOrder) {
   return [
     ...order.lines.map((l) => `  ${l.quantity} × ${l.description}  ${formatCents(l.totalCents)}`),
-    ...(order.discountCents > 0 ? [`  Discount  −${formatCents(order.discountCents)}`] : []),
+    ...(order.discountCents > 0
+      ? [
+          `  Discount${order.discountCodes.length ? ` (${order.discountCodes.join(", ")})` : ""}  −${formatCents(order.discountCents)}`,
+        ]
+      : []),
     ...(order.taxCents > 0 ? [`  Sales tax  ${formatCents(order.taxCents)}`] : []),
     `  Total paid  ${formatCents(order.totalCents)}`,
   ];
@@ -243,6 +279,8 @@ export async function handleStripeEvent(event: Stripe.Event, deps: NotificationD
   if (confirmation) await deps.send(confirmation, "order webhook");
 
   // Remember that this order has been announced (Stripe may resend the event).
+  // An order made free by a discount code has no PaymentIntent; for those the
+  // emails' idempotency keys are the only guard against a resent event.
   if (order.paymentIntentId) {
     await deps.stripe.paymentIntents.update(order.paymentIntentId, { metadata: { bos_notified: "true" } });
   }

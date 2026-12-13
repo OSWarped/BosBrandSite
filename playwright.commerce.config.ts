@@ -51,6 +51,7 @@ export default defineConfig({
         REGULATORY_CONFIRMED: "true",
         FEATURE_LOCAL_DELIVERY: "true",
         FEATURE_LOCAL_PICKUP: "true",
+        FEATURE_DISCOUNT_CODES: "true",
         // Fake test-mode credentials, only ever sent to the fake Stripe.
         STRIPE_SECRET_KEY: "sk_test_e2eFakeKey",
         STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,

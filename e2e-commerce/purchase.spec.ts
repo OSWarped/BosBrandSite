@@ -17,7 +17,8 @@ type FakeState = {
     id: string;
     status: string;
     params: Record<string, unknown> & { metadata: Record<string, string>; custom_text?: { submit?: { message?: string } } };
-    payment_intent: { id: string; metadata: Record<string, string>; shipping: { address: Record<string, string> } | null };
+    payment_status: string;
+    payment_intent: { id: string; metadata: Record<string, string>; shipping: { address: Record<string, string> } | null } | null;
   }[];
   webhooks: { session: string; status: number }[];
 };
@@ -87,11 +88,11 @@ test("local delivery: bag → Stripe → confirmation → order emails", async (
   expect(session.status).toBe("complete");
   expect(session.params).not.toHaveProperty("shipping_address_collection");
   expect(session.params).not.toHaveProperty("shipping_options");
-  expect(session.payment_intent.shipping?.address).toMatchObject({ line1: "1 Test Lane", city: "Fulshear", state: "TX", postal_code: "77441" });
+  expect(session.payment_intent?.shipping?.address).toMatchObject({ line1: "1 Test Lane", city: "Fulshear", state: "TX", postal_code: "77441" });
   expect(session.params.metadata).toMatchObject({ fulfillment: "delivery", delivery_day: "E2E Tuesday", labels: "BOS-ORIGINAL-4OZ@e2e-1" });
   expect(state.webhooks.filter((w) => w.session === session.id)).toEqual([{ session: session.id, status: 200 }]);
   // Emails sent (to the server log here), then the order marked as announced.
-  expect(session.payment_intent.metadata.bos_notified).toBe("true");
+  expect(session.payment_intent?.metadata.bos_notified).toBe("true");
 
   // Stripe resending the event is accepted and doesn't announce the order again.
   const resend = await (await request.post(`${FAKE_STRIPE}/_test/resend/${session.id}`)).json();
@@ -111,7 +112,51 @@ test("pickup: no address, the chosen place and time travel with the order", asyn
   const session = (await fakeState(request)).sessions.at(-1)!;
   expect(session.params).not.toHaveProperty("payment_intent_data");
   expect(session.params.metadata).toMatchObject({ fulfillment: "pickup", pickup_location: "E2E Market booth" });
-  expect(session.payment_intent.metadata.bos_notified).toBe("true");
+  expect(session.payment_intent?.metadata.bos_notified).toBe("true");
+});
+
+test("discount code: entered on Stripe's page, shown on the confirmation, delivery fee untouched", async ({ page, request }) => {
+  await addToBag(page);
+  await expect(page.getByText("Have a discount code? You can enter it on the payment page.")).toBeVisible();
+  await fillDelivery(page, "77441");
+  await page.getByRole("button", { name: "Checkout" }).click();
+  // E2E10 is 10% off products only (the fake's stand-in for a Stripe coupon limited to products).
+  await page.getByLabel("Promotion code").fill("E2E10");
+  await page.getByRole("button", { name: "Pay" }).click();
+
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: "Thank you, your order is placed" })).toBeVisible();
+  // Items at their full price; the discount gets its own row (never counted twice).
+  const items = main.getByRole("region", { name: "Items ordered" });
+  await expect(items.getByRole("listitem")).toHaveText(["The Original × 1$12.34", "Local delivery by Bo’s × 1$5.00"]);
+  await expect(main).toContainText("Subtotal$17.34");
+  await expect(main).toContainText("Discount−$1.23");
+  await expect(main).toContainText("Total$16.11");
+  expect(await axe(page)).toEqual([]);
+
+  const session = (await fakeState(request)).sessions.at(-1)!;
+  expect(session.params.allow_promotion_codes).toBe("true");
+  expect(session.payment_intent?.metadata.bos_notified).toBe("true");
+});
+
+test("an order a discount code makes free is still confirmed and announced", async ({ page, request }) => {
+  await addToBag(page);
+  await page.getByRole("radio", { name: "Pickup" }).check();
+  await page.getByLabel("Pickup time").selectOption("E2E Saturday 9–11 am");
+  await page.getByRole("button", { name: "Checkout" }).click();
+  await page.getByLabel("Promotion code").fill("E2EFREE");
+  await page.getByRole("button", { name: "Pay" }).click();
+
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: "Thank you, your order is placed" })).toBeVisible();
+  await expect(main).toContainText("Total$0.00");
+  await expect(main).toContainText("Pickup: E2E Market booth, E2E Saturday 9–11 am.");
+  const state = await fakeState(request);
+  const session = state.sessions.at(-1)!;
+  // No payment, so no PaymentIntent: the webhook still emails the order.
+  expect(session.payment_status).toBe("no_payment_required");
+  expect(session.payment_intent).toBeNull();
+  expect(state.webhooks.filter((w) => w.session === session.id)).toEqual([{ session: session.id, status: 200 }]);
 });
 
 test("refuses delivery outside the area before reaching Stripe", async ({ page, request }) => {

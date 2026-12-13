@@ -27,8 +27,8 @@ const session = (extra: Partial<Stripe.Checkout.Session> = {}, metadata: Record<
     total_details: { amount_discount: 0, amount_tax: 0, amount_shipping: 0 },
     line_items: {
       data: [
-        { description: "The Original", quantity: 2, amount_total: 2400 },
-        { description: "Local delivery by Bo’s", quantity: 1, amount_total: 500 },
+        { description: "The Original", quantity: 2, amount_subtotal: 2400, amount_total: 2400 },
+        { description: "Local delivery by Bo’s", quantity: 1, amount_subtotal: 500, amount_total: 500 },
       ],
     },
     payment_intent: {
@@ -51,6 +51,12 @@ function deps(stored: Stripe.Checkout.Session = session(), overrides: Partial<No
     stripe: {
       checkout: { sessions: { retrieve: vi.fn(async () => stored) } },
       paymentIntents: { update: vi.fn(async () => ({}) as Stripe.PaymentIntent) },
+      promotionCodes: {
+        retrieve: vi.fn(async (id: string) => {
+          if (id === "promo_gone") throw new Error("No such promotion code");
+          return { id, code: "TESTCODE10" } as Stripe.PromotionCode;
+        }),
+      },
     },
     send: vi.fn(async (email: SiteEmail) => void sent.push(email)),
     sales: async () => ({ year: 2027, totalCents: 126_000_00, threshold: { atCents: 125_000_00, level: "warning", action: "Escalated compliance warning" } as const }),
@@ -93,6 +99,59 @@ describe("handleStripeEvent", () => {
     expect(sent[0].subject).toContain("Pickup at Market booth, Sat 9–11");
     expect(sent[0].text).not.toContain("Deliver to:");
     expect(sent[1].text).toContain("Pickup: Market booth, Sat 9–11.");
+  });
+
+  it("names the discount code used", async () => {
+    const discounted = session({
+      amount_total: 2660,
+      total_details: {
+        amount_discount: 240,
+        amount_tax: 0,
+        amount_shipping: 0,
+        breakdown: { discounts: [{ amount: 240, discount: { promotion_code: "promo_1" } }], taxes: [] },
+      },
+    } as unknown as Partial<Stripe.Checkout.Session>);
+    const { d, sent } = deps(discounted);
+    await handleStripeEvent(event("checkout.session.completed", discounted), d);
+    expect(d.stripe.checkout.sessions.retrieve).toHaveBeenCalledWith(ID, {
+      expand: ["line_items", "payment_intent", "total_details.breakdown"],
+    });
+    expect(d.stripe.promotionCodes.retrieve).toHaveBeenCalledWith("promo_1");
+    for (const email of sent) {
+      expect(email.text).toContain("Discount (TESTCODE10)  −$2.40");
+      expect(email.text).toContain("Total paid  $26.60");
+    }
+  });
+
+  it("still sends the emails if the discount code can't be looked up", async () => {
+    const discounted = session({
+      amount_total: 2660,
+      total_details: {
+        amount_discount: 240,
+        amount_tax: 0,
+        amount_shipping: 0,
+        breakdown: { discounts: [{ amount: 240, discount: { promotion_code: "promo_gone" } }], taxes: [] },
+      },
+    } as unknown as Partial<Stripe.Checkout.Session>);
+    const { d, sent } = deps(discounted);
+    expect(await handleStripeEvent(event("checkout.session.completed", discounted), d)).toBe("notified");
+    expect(sent).toHaveLength(2);
+    expect(sent[0].text).toContain("Discount  −$2.40");
+  });
+
+  it("announces an order a discount code made free (no PaymentIntent)", async () => {
+    const free = session({
+      payment_status: "no_payment_required",
+      payment_intent: null,
+      amount_total: 0,
+      total_details: { amount_discount: 2900, amount_tax: 0, amount_shipping: 0 },
+    } as unknown as Partial<Stripe.Checkout.Session>);
+    const { d, sent } = deps(free);
+    expect(await handleStripeEvent(event("checkout.session.completed", free), d)).toBe("notified");
+    expect(sent).toHaveLength(2);
+    expect(sent[0].text).toContain("Total paid  $0.00");
+    expect(sent[0].text).not.toContain("dashboard.stripe.com");
+    expect(d.stripe.paymentIntents.update).not.toHaveBeenCalled();
   });
 
   it("never sends twice when Stripe resends the event", async () => {
