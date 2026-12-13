@@ -1,9 +1,8 @@
-import { RecipeCard } from "@/components/recipes/RecipeCard";
+import { RecipeCard, type RecipeSummary } from "@/components/recipes/RecipeCard";
 import { Container, SectionHeading, TextLink } from "@/components/ui/primitives";
 import { home } from "@/content/home";
-import type { Recipe } from "@/content/schema";
 
-export function RecipeInspiration({ recipes }: { recipes: Recipe[] }) {
+export function RecipeInspiration({ recipes }: { recipes: RecipeSummary[] }) {
   const copy = home.recipes;
   if (recipes.length === 0) return null;
 

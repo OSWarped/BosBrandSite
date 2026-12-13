@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Container } from "@/components/ui/primitives";
+import type { LegalDoc } from "@/content/legal";
+import { formatEventDate } from "@/lib/format";
+
+/** Draft legal pages are kept out of search engines until approved. */
+export function legalMetadata(doc: LegalDoc, description: string): Metadata {
+  return {
+    title: doc.title,
+    description,
+    robots: doc.approved ? undefined : { index: false, follow: true },
+  };
+}
+
+export function LegalPage({ doc }: { doc: LegalDoc }) {
+  return (
+    <>
+      <PageHeader
+        eyebrow="Legal"
+        title={doc.title}
+        lede={doc.effectiveDate ? `Effective ${formatEventDate(doc.effectiveDate, { year: true })}` : undefined}
+      />
+      <Container className="max-w-3xl py-16 lg:py-24">
+        {!doc.approved && (
+          <div role="note" className="mb-14 border-2 border-red bg-paper px-6 py-5">
+            <p className="label-caps text-red">Draft: pending legal review</p>
+            <p className="mt-2 text-ink-muted">
+              This page is a placeholder template and has not yet been reviewed or approved. It will be updated before
+              launch.
+            </p>
+          </div>
+        )}
+        <div className="space-y-12">
+          {doc.sections.map((section) => (
+            <section key={section.heading}>
+              <h2 className="font-serif text-title">{section.heading}</h2>
+              <div className="mt-4 space-y-4 text-lg text-ink-muted">
+                {section.body.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </Container>
+    </>
+  );
+}

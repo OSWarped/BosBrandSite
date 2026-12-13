@@ -7,7 +7,7 @@ import { IngredientSpotlight } from "@/components/sections/home/IngredientSpotli
 import { MeetBo } from "@/components/sections/home/MeetBo";
 import { Philosophy } from "@/components/sections/home/Philosophy";
 import { RecipeInspiration } from "@/components/sections/home/RecipeInspiration";
-import { getFeaturedIngredients, getFeaturedProduct, getMedia, getRecipesForProduct } from "@/lib/content";
+import { getFeaturedIngredients, getFeaturedProduct, getMedia, getRecipesForProduct, toRecipeSummary } from "@/lib/content";
 
 export default function HomePage() {
   const product = getFeaturedProduct();
@@ -23,7 +23,7 @@ export default function HomePage() {
       <FeaturedProduct product={product} ingredients={ingredients} />
       <Philosophy />
       <MeetBo photo={media.boPortrait} />
-      <RecipeInspiration recipes={getRecipesForProduct(product)} />
+      <RecipeInspiration recipes={getRecipesForProduct(product).map(toRecipeSummary)} />
       <FarmersMarkets boothImage={media.marketBooth} />
       <NewsletterSection />
     </>

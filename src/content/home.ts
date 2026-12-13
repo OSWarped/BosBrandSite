@@ -49,7 +49,7 @@ export const home = {
     title: "Meet Bo.",
     paragraphs: [
       "Bo’s is named after our family’s dapple dachshund, Bo, who serves as the company’s official mascot.",
-      "Our tagline does double duty. Short on Ingredients. Long on Flavor. describes how we make our nut butter, and it’s a playful nod to Bo’s own long-and-low proportions.",
+      "Our tagline, “Short on Ingredients. Long on Flavor.”, does double duty: it describes how we make our nut butter, and it’s a playful nod to Bo’s own long-and-low proportions.",
     ],
     cta: { label: "Read our story", href: "/our-story" },
   },

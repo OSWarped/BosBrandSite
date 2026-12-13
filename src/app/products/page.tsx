@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Media } from "@/components/ui/Media";
+import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
+import { Container, TextLink } from "@/components/ui/primitives";
+import { getProducts } from "@/lib/content";
+import { availabilityLabel } from "@/lib/format";
+
+export const metadata: Metadata = {
+  title: "Our Products",
+  description:
+    "Mixed nut butters from Bo’s in Fulshear, Texas, starting with The Original: almonds, cashews, macadamias and coconut.",
+};
+
+export default function ProductsPage() {
+  const products = getProducts();
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Our products"
+        title="Mixed nut butter, made simply."
+        lede="Every jar starts with thoughtfully selected ingredients and a straightforward recipe."
+      />
+
+      <Container className="py-20 lg:py-28">
+        {products.length === 0 ? (
+          <EmptyState title="Products coming soon">Check back soon to see what we’re making.</EmptyState>
+        ) : (
+          <ul className="grid gap-16 md:grid-cols-2 lg:gap-20">
+            {products.map((product) => (
+              <li key={product.slug} className="group relative">
+                <div className="relative border border-gold/50 bg-paper p-10 transition-colors duration-500 group-hover:bg-cream-deep sm:p-14">
+                  <span aria-hidden="true" className="absolute inset-2 border border-gold/30" />
+                  <Media
+                    asset={product.images[0]}
+                    sizes="(min-width: 768px) 40vw, 85vw"
+                    className="relative mx-auto max-w-xs transition-transform duration-500 group-hover:-translate-y-1"
+                  />
+                </div>
+                <p className="label-caps mt-8 text-[0.75rem] text-red">{product.category}</p>
+                <h2 className="mt-2 text-headline">
+                  <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0">
+                    {product.name}
+                  </Link>
+                </h2>
+                <p className="mt-2 font-serif text-ink-muted italic">
+                  {product.variants.map((v) => v.sizeLabel).join(" · ")}
+                </p>
+                <p className="mt-5 max-w-lg text-ink-muted">{product.shortDescription}</p>
+                <p className="mt-5 text-sm font-semibold">{availabilityLabel[product.availability]}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <p className="mx-auto mt-24 max-w-2xl border-t border-navy/15 pt-10 text-center text-ink-muted">
+          We hope to introduce more flavors in the future.{" "}
+          <TextLink href="/#newsletter-title">Join our email list</TextLink> to hear first.
+        </p>
+      </Container>
+    </>
+  );
+}

@@ -94,6 +94,20 @@ export function isRecipeComplete(recipe: schema.Recipe) {
   );
 }
 
+/** Serializable recipe data for cards and client-side search. */
+export function toRecipeSummary(recipe: schema.Recipe) {
+  return {
+    slug: recipe.slug,
+    title: recipe.title,
+    description: recipe.description,
+    categories: recipe.categories,
+    featuredImage: recipe.featuredImage,
+    complete: isRecipeComplete(recipe),
+    /** Ingredient names (only when the list is verified) to improve search. */
+    ingredientNames: recipe.ingredients.status === "verified" ? recipe.ingredients.value.map((i) => i.name) : [],
+  };
+}
+
 // --- Markets & retail ------------------------------------------------------
 
 export const getMarkets = () => content.markets;
