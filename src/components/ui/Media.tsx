@@ -57,11 +57,11 @@ type MediaProps = {
   sizes: string;
   className?: string;
   imageClassName?: string;
-  priority?: boolean;
+  preload?: boolean;
 };
 
 /** Renders a supplied image, or a labelled placeholder when the asset is pending. */
-export function Media({ asset, sizes, className, imageClassName, priority }: MediaProps) {
+export function Media({ asset, sizes, className, imageClassName, preload }: MediaProps) {
   if (asset.kind === "placeholder") {
     return <PlaceholderMedia label={asset.label} needed={asset.needed} aspect={asset.aspect} className={className} />;
   }
@@ -73,7 +73,7 @@ export function Media({ asset, sizes, className, imageClassName, priority }: Med
         width={asset.width}
         height={asset.height}
         sizes={sizes}
-        priority={priority}
+        preload={preload}
         className={cx("h-auto w-full", imageClassName)}
       />
     </div>

@@ -23,10 +23,10 @@ type LogoProps = {
   className?: string;
   /** Accessible name. Pass "" when purely decorative. */
   alt?: string;
-  priority?: boolean;
+  preload?: boolean;
 };
 
-export function Logo({ variant, className, alt = "Bo’s", priority }: LogoProps) {
+export function Logo({ variant, className, alt = "Bo’s", preload }: LogoProps) {
   const logo = LOGOS[variant];
   return (
     <Image
@@ -35,7 +35,7 @@ export function Logo({ variant, className, alt = "Bo’s", priority }: LogoProps
       height={logo.height}
       alt={alt}
       className={className}
-      priority={priority}
+      preload={preload}
       unoptimized
     />
   );

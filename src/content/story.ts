@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { pending, verified } from "./helpers";
+import { media } from "./media";
 import type { storySection } from "./schema";
 
 /**
@@ -23,23 +24,13 @@ export const story = [
       "The company is named after our family’s dapple dachshund, Bo, who serves as its official mascot.",
       "Our tagline, Short on Ingredients. Long on Flavor., describes how we make our nut butter, and it’s a playful nod to Bo’s own famously long-and-low proportions.",
     ]),
-    image: {
-      kind: "placeholder",
-      label: "Bo, the dapple dachshund",
-      needed: "Photograph of Bo (the actual dog)",
-      aspect: "portrait",
-    },
+    image: media.boPortrait,
   },
   {
     id: "the-family",
     heading: "The family behind the jar",
     body: pending("To be written by the family: who you are, and why you started Bo’s"),
-    image: {
-      kind: "placeholder",
-      label: "The family",
-      needed: "Family or kitchen photograph (optional)",
-      aspect: "landscape",
-    },
+    image: media.family,
   },
   {
     id: "developing-the-recipe",
@@ -52,11 +43,6 @@ export const story = [
     body: verified([
       "We’re starting close to home, introducing Bo’s at local farmers markets. Over time, we hope to bring our nut butters to more people, online and on store shelves, and to add new flavors along the way.",
     ]),
-    image: {
-      kind: "placeholder",
-      label: "Farmers market booth",
-      needed: "Branded farmers market booth photograph",
-      aspect: "landscape",
-    },
+    image: media.marketBooth,
   },
 ] satisfies z.input<typeof storySection>[];

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { features } from "@/config/features";
 import { faqs as rawFaqs } from "@/content/faq";
 import { ingredients as rawIngredients } from "@/content/ingredients";
+import { media as rawMedia } from "@/content/media";
 import { marketEvents as rawEvents, markets as rawMarkets, retailPartners as rawPartners } from "@/content/markets";
 import { products as rawProducts } from "@/content/products";
 import { recipes as rawRecipes } from "@/content/recipes";
@@ -25,6 +26,7 @@ export const content = {
   retailPartners: z.array(schema.retailPartner).parse(rawPartners),
   faqs: z.array(schema.faq).parse(rawFaqs),
   story: z.array(schema.storySection).parse(rawStory),
+  media: z.object({ boPortrait: schema.imageAsset, marketBooth: schema.imageAsset, family: schema.imageAsset }).parse(rawMedia),
 };
 
 const visible = <T extends { status: "published" | "draft" }>(items: T[]) =>
@@ -33,6 +35,8 @@ const visible = <T extends { status: "published" | "draft" }>(items: T[]) =>
 // --- Site ------------------------------------------------------------------
 
 export const getSite = () => content.site;
+
+export const getMedia = () => content.media;
 
 /** Business time zone for market dates. */
 export const TIME_ZONE = "America/Chicago";

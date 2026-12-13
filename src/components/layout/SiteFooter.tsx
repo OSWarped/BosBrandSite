@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { Logo } from "@/components/brand/Logo";
-import { NewsletterSignup } from "@/components/forms/NewsletterSignup";
+import { NewsletterFooter } from "@/components/forms/NewsletterSignup";
 import { Container, Flourish } from "@/components/ui/primitives";
 import { Pending } from "@/components/ui/Pending";
 import { features } from "@/config/features";
@@ -75,7 +75,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-16 border-t border-cream/15 pt-12">
-          <NewsletterSignup variant="footer" />
+          <NewsletterFooter />
         </div>
 
         <Flourish className="mt-16" />
