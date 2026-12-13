@@ -5,14 +5,14 @@ This is the working order for taking Bo’s from the current tested codebase to 
 ## Priority 0: decisions that block implementation
 
 - [ ] Choose how the administrator reaches `/admin`: private network/VPN only (recommended) or public internet.
-- [ ] Record the Linux distribution, server CPU architecture, deployment user, application path and domain name.
-- [ ] Decide whether deployment runs directly under systemd (recommended for one server) or in containers.
+- [x] Record the known host conventions: `blake-web` at `192.168.20.68`, deployment user `blake`, repositories under `/home/blake/src`, nginx on ports 80/443 and Certbot for TLS. The Bo’s domain is still needed.
+- [x] Use the host's existing direct systemd deployment model rather than introducing containers.
 - [ ] Define the backup destination. It must be outside the application directory and ideally outside the server.
 
 ## Priority 1: self-hosting foundation
 
 - [x] Replace Vercel-first documentation with the single-server Linux deployment model.
-- [ ] Add production service and reverse-proxy templates after the Priority 0 server details are known.
+- [ ] Add a production systemd service and an isolated nginx virtual host. Preserve the existing `blakemilam.com` and `blakdusttriviahost.com` sites.
 - [ ] Add a repeatable deployment script: install locked dependencies, run checks, build, restart and verify health.
 - [ ] Add a health endpoint suitable for local monitoring.
 - [ ] Document secret-file permissions, firewall rules, TLS, logs, graceful shutdown and rollback.

@@ -1,8 +1,8 @@
 # Deployment
 
-Bo’s will run on a **single local Linux server**. The production shape is one Next.js Node process with persistent local storage, managed by systemd and placed behind a reverse proxy that terminates HTTPS. Do not expose the Next.js port directly to the internet.
+Bo’s will run on the existing **`blake-web` Linux server** (`192.168.20.68` on the LAN). The production shape is one Next.js Node process with persistent local storage, managed by systemd and placed behind the server's existing nginx reverse proxy, with Certbot-managed HTTPS. Do not expose the Next.js port directly to the internet.
 
-The detailed rollout order is tracked in the [implementation roadmap](implementation-roadmap.md). Exact service and proxy files will be added after the server distribution, deployment user, application path and domain are known.
+The detailed rollout order is tracked in the [implementation roadmap](implementation-roadmap.md). The deployment follows the host's established conventions: user `blake`, source under `/home/blake/src`, systemd services, isolated nginx virtual hosts and webroot Certbot issuance. The Bo’s domain is still needed before the final virtual host can be activated.
 
 ## Before the first deploy
 
@@ -15,6 +15,7 @@ The detailed rollout order is tracked in the [implementation roadmap](implementa
 
 ## Production layout
 
+- Preserve the existing `blakemilam.com` and `blakdusttriviahost.com` nginx sites. Bo’s gets a separate site file, certificate and loopback backend port.
 - Run one `next start` instance on a loopback address and an unprivileged port.
 - Put a reverse proxy in front for HTTPS, request limits and slow-client protection. Preserve streaming and overwrite, rather than trust, client-supplied forwarding headers.
 - Run the Node process as a dedicated unprivileged service account with no interactive login.
@@ -22,6 +23,8 @@ The detailed rollout order is tracked in the [implementation roadmap](implementa
 - Keep the future database and uploads in a persistent data directory outside the release checkout.
 - Allow graceful `SIGTERM` shutdown with at least a 30-second stop timeout so in-flight requests and Next.js `after()` work can finish.
 - Back up persistent data off the machine and test restoration.
+
+The expected checkout path is `/home/blake/src/BosBrandSite`. Runtime data will live outside that Git checkout so deployments and rollbacks cannot overwrite the database or uploaded product photos.
 
 For one process on persistent disk, Next.js's default filesystem cache is sufficient. Multiple application instances would require coordinated caches, a shared database/media store and a consistent Server Action encryption key; that complexity is intentionally out of scope.
 
