@@ -85,11 +85,11 @@ The test switches from step 2 are refused on Vercel, so the real content must be
 ## 5. Day to day
 
 - **Each order** arrives by email with everything needed to deliver it or hand it over. Deliver it yourselves (owner, employee or household member), never by carrier or courier. Orders marked **[TEST]** aren't real.
-- **Your sales outside the website** (markets, wholesale, other direct sales):
+- **Your sales outside the website** (markets, permitted cottage-food-vendor wholesale, other direct sales):
   - add them to `OTHER_SALES_YTD` regularly, then redeploy;
   - **on January 1**, reset it to the new year (e.g. `2028:0`), or checkout stops.
 
-  Each order email shows the year's total against $150,000. Checkout refuses any order that would pass the limit.
+  Each order email shows the year's total against the configured limit. Before launch and at the start of each year, confirm Texas's applicable inflation-adjusted cottage-food limit and make sure the site uses it. Website totals are cached for 60 seconds, so pause ordering well below the limit; the checkout guard cannot atomically serialize simultaneous purchases at the ceiling.
 - **Pausing delivery or a pickup place:** set `enabled: false` in [`fulfillment.ts`](../src/content/fulfillment.ts), or turn the `FEATURE_LOCAL_…` flag off, then redeploy. With neither method available, the bag stays visible but checkout is disabled.
 - **Feedback** arrives by email. Anything marked **URGENT: food safety** needs your attention straight away.
 - **Refunds** are made in the Stripe Dashboard (Payments → the payment → Refund).
@@ -109,7 +109,7 @@ With `FEATURE_DISCOUNT_CODES=true`, the bag tells shoppers they can enter a code
 Good to know:
 - Stripe accepts one code per order.
 - The delivery minimum is checked on the bag total before any discount.
-- The $150,000 total counts what customers actually paid, after discounts.
+- Annual-limit tracking counts what customers actually paid, after discounts. Confirm the applicable inflation-adjusted limit for the operating year.
 - The order email to Bo’s names the code used.
 - To stop accepting a code, archive the promotion code in Stripe; to stop all codes, set `FEATURE_DISCOUNT_CODES=false` and redeploy.
 - The terms for codes (expiry, no cash value, what happens to a discount when an order is refunded) are a bracketed placeholder in the Terms until you decide them.

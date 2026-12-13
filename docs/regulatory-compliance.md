@@ -8,7 +8,7 @@ How the website meets the requirements in [website-regulations.md](website-regul
 - ⬜ not built yet
 - ➖ not offered yet, and switched off
 
-The site keeps the name “Bo’s”, as the brand brief requires; the requirements document's “Bo’s Nut Butters” wording has been adapted.
+The requirements and implementation use the approved company name, “Bo’s”.
 
 ## What DSHS confirms
 
@@ -18,7 +18,8 @@ The site keeps the name “Bo’s”, as the brand brief requires; the requireme
 | Label information online | Before accepting payment, the operator posts all required labeling information on the website. |
 | Disclosure | “THIS PRODUCT WAS PRODUCED IN A PRIVATE RESIDENCE THAT IS NOT SUBJECT TO GOVERNMENTAL LICENSING OR INSPECTION.” |
 | Address | The label carries the address, or the DSHS registration number for registered operators. |
-| Limit | $150,000 annual gross income. |
+| Limit | $150,000 annual gross income baseline, adjusted annually for inflation under the statute. Confirm the applicable amount for each operating year. |
+| Wholesale | Qualifying non-TCS cottage food may be sold to a registered cottage food vendor under the statutory conditions. This is narrower than conventional wholesale distribution. |
 
 Not settled yet:
 - The DSHS page doesn't mention net weight or a full ingredient list. The site shows both anyway, as section 5.1 proposes.
@@ -42,10 +43,10 @@ Not settled yet:
 | 7 | Subscriptions | ➖ | Not built; `FEATURE_SUBSCRIPTIONS` does nothing. They would have to use the same delivery checks. |
 | 8 | Marketing and health claims | ✅ | No health, diet or “free-from” claims on the site; content rules forbid unverified claims. |
 | 9 | Product record fields | ✅ | Product fields added: storage, TCS, recipe version, label and safety review, cross-contact advisory, QR code. Inventory and photos already existed. |
-| 10 | $150,000 limit | ✅ | Checkout refuses orders that would pass the limit, and refuses everything if the year's sales can't be confirmed. |
+| 10 | Inflation-adjusted annual limit | 🟡 | Checkout currently refuses orders above the $150,000 statutory baseline and refuses everything if the year's sales can't be confirmed. Before launch, confirm that year's inflation-adjusted limit and update the configured/code value. Stripe totals are cached for 60 seconds, so simultaneous checkouts near the cap are not atomically serialized; pause commerce well before the ceiling. |
 | 10 | Thresholds at $75k / $100k / $125k / $140k | ✅ | Server-log warnings at checkout; each order email to Bo’s shows the year's total and any threshold reached. |
 | 10 | Dashboard, recording sales outside the website | ⬜ | For now a single setting, `OTHER_SALES_YTD`, updated by hand. A dashboard needs a database (not built). |
-| 11 | Wholesale | ➖ | Disabled (`FEATURE_WHOLESALE`). |
+| 11 | Wholesale | ➖ | Disabled (`FEATURE_WHOLESALE`). Qualifying non-TCS sales to a registered cottage food vendor may be possible in cottage mode, subject to registration, contractual, labeling, recordkeeping and other applicable requirements. Conventional wholesale distribution remains a commercial-mode concern. |
 | 12 | QR codes | ✅ | Permanent `/p/<code>` links (e.g. `/p/original`), plus a feedback link on each product page. Reordering works once online sales open. |
 | 13 | Private feedback, food-safety flag | ✅ | [/feedback](../src/app/feedback/page.tsx): product, batch number, rating and topic. Emailed privately; food-safety reports are marked URGENT. |
 | 13 | Refund policy | 🟡 | [/refunds](../src/app/refunds/page.tsx) template with every required topic; Bo’s writes the wording. |
@@ -63,7 +64,7 @@ Not settled yet:
 - [x] Conventional shipping is disabled.
 - [x] Subscription fulfillment follows local delivery restrictions (subscriptions are off).
 - [ ] Product marketing claims have been reviewed by Bo’s (see [Outstanding information](outstanding-information.md) §9).
-- [x] Annual gross sales monitoring is operational. It needs `OTHER_SALES_YTD` kept up to date.
+- [ ] Annual gross sales monitoring uses the applicable inflation-adjusted limit. Monitoring exists and needs `OTHER_SALES_YTD` kept current, but the present code uses the $150,000 baseline and is not an atomic reservation system for simultaneous checkouts.
 - [ ] Refund policy is published (template ready).
 - [x] Private customer feedback is operational. It needs `CONTACT_EMAIL_PROVIDER=resend`.
 - [x] QR code destinations are functional (`/p/original`).

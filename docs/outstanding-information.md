@@ -74,7 +74,7 @@ Written by the family, in your own words. Each section stays hidden until it's s
 | --- | --- |
 | 🔴 | **Attorney review of the Privacy Policy and Terms & Conditions.** They are templates: fill every `[bracketed]` gap, then set the effective date and `approved: true`. Until then they show a “Draft” notice and are hidden from search engines. |
 | 🔴 | **Name the email, newsletter and analytics services** in the Privacy Policy once they're chosen (section 8). |
-| ⚪ | Shipping & Returns policy: only needed for Phase 2 online sales. |
+| ⚪ | Delivery & Pickup and Refund Policy wording: only needed for Phase 2 online sales. |
 
 ## 8. Accounts and decisions
 
@@ -103,10 +103,10 @@ I wrote this wording during the build from the brief. It's marked as confirmed s
 
 Not needed for launch. These come first when online sales are planned (see the [E-commerce roadmap](ecommerce-roadmap.md)):
 
-- [ ] **Confirm which Texas and federal rules apply** to selling Bo’s products online and shipping them. That means how the product is produced (for example, under cottage food rules or as a licensed food manufacturer), labeling, and whether shipping is permitted. Confirm with the appropriate agencies or a food-law advisor. Only then set `REGULATORY_CONFIRMED=true`.
+- [ ] **Confirm which Texas and federal rules apply** to selling Bo’s products online. That means how the product is produced (for example, under cottage food rules or as a licensed food manufacturer), labeling, permitted fulfillment methods and the inflation-adjusted annual sales limit for the launch year. Confirm with the appropriate agencies or a food-law advisor. Only then set `REGULATORY_CONFIRMED=true`.
 - [ ] **Sales tax:** confirm how sales tax applies (a Texas sales tax permit, and whether the product is taxable) with the Texas Comptroller or an accountant.
-- [ ] **Online prices, shipping rates and areas, local pickup details**, and a returns/refund policy.
-- [ ] **Packaging for shipping** in Texas heat.
+- [ ] **Online prices, local delivery and pickup:** delivery ZIP codes, area description, fee, minimum order and delivery days; pickup locations and time windows; and a returns/refund policy.
+- [ ] **Packaging for personal delivery and pickup:** confirm that it protects the product from contamination and Texas heat. Conventional carrier shipping stays off in cottage mode.
 - [ ] **Stripe:** the account is already tied to the LLC's bank account. Confirm the business details in Stripe match the LLC's legal name.
 - [ ] **Stripe setup** (test mode first, then live): a Price per SKU with the SKU as its lookup key, the order webhook endpoint and its signing secret, and optionally Stripe Tax. See [Environment](environment.md#stripe).
 - [ ] **Resend:** verify the sending domain, so order confirmations reach customers' inboxes. Choose the inbox that receives orders (`CONTACT_TO_EMAIL`).

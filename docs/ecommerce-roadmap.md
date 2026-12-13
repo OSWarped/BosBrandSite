@@ -9,7 +9,6 @@ The approach is **Stripe Checkout**, Stripe's hosted payment page. Bo’s alread
 - **Card details never touch this site.** Stripe handles PCI compliance, fraud screening, Apple Pay, Google Pay and receipts.
 - **Built-in features** cover what Phase 2 needs:
   - Stripe Tax for sales tax;
-  - shipping rates and address collection;
   - promotion codes;
   - the customer portal for subscriptions.
 - **Low maintenance.** There's no checkout form to build or keep accessible, and no payment data to secure.
@@ -21,10 +20,10 @@ Alternatives such as Shopify (a full store platform) or embedded Stripe Elements
 - **Feature flags with a safety catch:** `FEATURE_COMMERCE` does nothing unless `REGULATORY_CONFIRMED` is also `true` (see [environment.md](environment.md)). The Phase 2 and 3 flags exist and depend on commerce.
 - **When commerce is on:**
   - a bag icon appears in the header;
-  - the `/cart` and `/shipping-returns` pages exist;
+  - the `/cart`, `/delivery` and `/refunds` pages exist;
   - products set to `availability: "online"` show “Add to bag”.
 - **Product model:** products already have SKUs, variants, net weight, prices (pending until confirmed), inventory tracking and availability states. When a price is confirmed, the structured data offers it to Google, but only claims “in stock online” while commerce is on.
-- **A Shipping & Returns template** is ready for attorney review.
+- **Delivery & Pickup and Refund Policy pages** are ready; the refund wording still needs Bo’s and attorney review.
 
 ## Phase 2: direct-to-consumer
 
@@ -33,8 +32,8 @@ Work through **section 10** of [outstanding-information.md](outstanding-informat
 - regulations;
 - sales tax;
 - prices;
-- shipping and pickup policy;
-- packaging;
+- local delivery and pickup policy;
+- packaging for personal delivery and pickup;
 - Stripe account details.
 
 Nothing below goes live until those are done.
@@ -68,7 +67,7 @@ Requirements: [website-regulations.md](website-regulations.md). Status of each: 
 - **No shipping.** `REGULATORY_MODE=cottage` (the default) refuses `FEATURE_SHIPPING`. Orders are delivered by Bo’s to listed ZIP codes or picked up in person, from [`fulfillment.ts`](../src/content/fulfillment.ts). The delivery address is collected on the site and checked on the server; Stripe never collects one.
 - **Label information before payment:** a Label information section on each product page, links from the bag, and the exact disclosure on product pages, at checkout and on Stripe's payment page. Products can't be sold until every label field is confirmed and signed off.
 - **Operator identification after payment** (DSHS registration number, or address) on the order page only.
-- **$150,000 annual limit** enforced at checkout (Stripe website sales plus `OTHER_SALES_YTD`).
+- **Annual sales limit:** checkout currently uses the statutory $150,000 baseline (Stripe website sales plus `OTHER_SALES_YTD`). Texas law calls for that amount to be adjusted annually for inflation, so the applicable launch-year limit must be confirmed and the code updated before commerce goes live. The current 60-second Stripe-total cache also means this is a conservative operational guard, not an atomic guarantee against simultaneous checkouts at the cap.
 - **Records:** each order's metadata stores the delivery or pickup details and the recipe version of each product.
 - **Pages:** Delivery & Pickup, Refund Policy (template), private Feedback form, notice in the FAQ, and permanent QR links (`/p/<code>`).
 
@@ -78,7 +77,7 @@ Requirements: [website-regulations.md](website-regulations.md). Status of each: 
   - the delivery address, day and phone, or the pickup place and time;
   - customer contact details, items and totals;
   - the recipe version of each product;
-  - this year's sales against the $150,000 limit;
+  - this year's sales against the configured limit;
   - a link to the payment in Stripe.
 - **Each paid order also emails the customer** a confirmation with delivery or pickup details, the producer identification (DSHS number or address) and the cottage food disclosure. Stripe's own receipt can be turned on as well.
 - **Delayed payment methods** are announced only once paid; a failed payment emails Bo’s not to fulfill.
@@ -106,14 +105,14 @@ Under the Texas Cottage Food Law every order is still delivered in person by Bo�
 | `FEATURE_BUNDLES` | Not built | A bundle sold as its own Stripe Product (e.g. “3-jar pack”), with its own label information shown before purchase. |
 | `FEATURE_GIFT_PACKAGES` | Not built | A gift product, plus a gift message collected at checkout. A gift must still be delivered to an address in the delivery area or picked up. |
 | `FEATURE_ACCOUNTS` | Not built | Usually unnecessary. Stripe's customer portal and email receipts cover order history. Revisit with subscriptions. |
-| `FEATURE_SUBSCRIPTIONS` | Not built | Stripe Checkout in subscription mode (e.g. a jar every month), plus the Stripe customer portal for skipping or cancelling. Each delivery must still be in person or picked up, and renewals count toward the $150,000 annual limit. |
+| `FEATURE_SUBSCRIPTIONS` | Not built | Stripe Checkout in subscription mode (e.g. a jar every month), plus the Stripe customer portal for skipping or cancelling. Each delivery must still be in person or picked up, and renewals count toward the applicable inflation-adjusted annual limit. |
 
 ## Phase 3: expansion
 
 | Flag | Plan |
 | --- | --- |
 | `FEATURE_STORE_LOCATOR` | The `retailPartners` content already exists. Add a list or map of stockists on Find Us. A map embed needs its domain added to the security policy. |
-| `FEATURE_WHOLESALE` | A wholesale inquiry path on Contact (the category already exists), a wholesale price sheet for approved buyers, and invoicing through Stripe Invoices. Cottage food sales go directly to consumers, so wholesale waits for commercial licensing (`REGULATORY_MODE=commercial`); see [Regulatory compliance](regulatory-compliance.md). |
+| `FEATURE_WHOLESALE` | Not built. Current Texas law permits qualifying non-TCS cottage food to be sold to a **registered cottage food vendor** under an applicable contractual arrangement. That narrow cottage-mode path is different from conventional wholesale distribution, which remains reserved for a properly licensed commercial model. Confirm vendor registration, product eligibility, labeling, records and tax treatment before designing either path; see [Regulatory compliance](regulatory-compliance.md). |
 
 ## Rough effort
 

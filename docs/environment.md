@@ -64,8 +64,8 @@ Anything other than `true` counts as off. All off is Phase 1, the local launch.
 
 | Variable | What it does today |
 | --- | --- |
-| `FEATURE_COMMERCE` | Turns on the shopping bag, cart page, Shipping & Returns page and “Add to bag” for online products. **Only works together with `REGULATORY_CONFIRMED`.** |
-| `REGULATORY_CONFIRMED` | A deliberate second switch. Set it to `true` only once the business has confirmed the food-sales, labeling, tax and shipping rules that apply. Without it, commerce stays off whatever the other flags say. |
+| `FEATURE_COMMERCE` | Turns on the shopping bag, cart, Delivery & Pickup and Refund Policy pages, and “Add to bag” for online products. **Only works together with `REGULATORY_CONFIRMED`.** |
+| `REGULATORY_CONFIRMED` | A deliberate second switch. Set it to `true` only once the business has confirmed the food-sales, labeling, tax, fulfillment and annual-limit rules that apply. Without it, commerce stays off whatever the other flags say. |
 | `FEATURE_LOCAL_DELIVERY`, `FEATURE_LOCAL_PICKUP` | The ways a shopper can receive an order: personal delivery by Bo’s, or in-person pickup. Each also needs confirmed settings in [`fulfillment.ts`](../src/content/fulfillment.ts). With neither available, the bag works but checkout stays disabled. |
 | `FEATURE_SHIPPING` | **Refused.** Conventional shipping isn't allowed under the Texas Cottage Food Law, so the site won't start with it on. |
 | `REGULATORY_MODE` | `cottage` (default): Texas Cottage Food Law rules: local delivery and pickup only, the required disclosure, and the annual sales limit. `commercial` is reserved for licensed commercial production; it also needs `COMMERCIAL_LICENSING_CONFIRMED=true`, and adds nothing yet. |
@@ -90,7 +90,7 @@ Needed only when commerce is on. Get the keys from the Stripe Dashboard → Deve
 When commerce is on, `CONTACT_EMAIL_PROVIDER` must also be `resend` (or `log` locally): order emails use it. They go to `CONTACT_TO_EMAIL`, and customer confirmations come from `CONTACT_FROM_EMAIL`, so that address's domain must be verified in Resend.
 
 ### Order webhook
-Stripe tells the site about each payment through `/api/stripe/webhook`. The site then emails Bo’s the order (delivery address and day, or pickup place and time; customer contact; items; this year's sales against the $150,000 limit) and emails the customer a confirmation with the producer identification. Each order is announced once, even if Stripe resends the event.
+Stripe tells the site about each payment through `/api/stripe/webhook`. The site then emails Bo’s the order (delivery address and day, or pickup place and time; customer contact; items; this year's sales against the configured annual limit) and emails the customer a confirmation with the producer identification. Each order is announced once, even if Stripe resends the event.
 
 - **Stripe Dashboard** (test mode, then again in live mode): Developers → Webhooks → Add endpoint.
   - URL: `https://<your domain>/api/stripe/webhook`.
@@ -110,7 +110,7 @@ Required when commerce is on in cottage food mode.
 | --- | --- |
 | `DSHS_REGISTRATION_NUMBER` | Your DSHS cottage food registration number. Shown to the customer **after** payment, as the label identification. |
 | `OPERATOR_LABEL_ADDRESS` | Only if you aren't registered: the address the label must carry. Shown only after payment. Prefer registering, so your home address isn't used. |
-| `OTHER_SALES_YTD` | Gross sales this calendar year from everything **except** the website (markets, wholesale, other direct sales), as `YEAR:DOLLARS`, e.g. `2027:1834.50`. Update it regularly. Website sales come from Stripe automatically. Checkout refuses any order that would take the year past $150,000, and stops entirely if this is missing or from last year, so **update it on January 1** (e.g. `2028:0`). |
+| `OTHER_SALES_YTD` | Gross sales this calendar year from everything **except** the website (markets, permitted vendor wholesale, other direct sales), as `YEAR:DOLLARS`, e.g. `2027:1834.50`. Update it regularly. Website sales come from Stripe automatically. Checkout stops entirely if this is missing or from last year, so **update it on January 1** (e.g. `2028:0`). **Before launch:** the code's annual limit is presently the $150,000 statutory baseline; confirm and implement the applicable inflation-adjusted limit for that year. The website total is cached for 60 seconds, so pause commerce well below the ceiling rather than relying on it as an atomic reservation system. |
 
 At $75,000, $100,000, $125,000 and $140,000 of combined sales the server log records a warning (order emails will carry it too, from stage 3).
 

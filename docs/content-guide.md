@@ -151,7 +151,7 @@ image: { kind: "image", src: "/images/ingredients/almonds.jpg", alt: "Whole almo
 `alt` describes the photo for people using screen readers. `width` and `height` are the web copy's pixel size.
 
 ### Approve a legal page
-The Privacy Policy, Terms and Shipping & Returns in [`legal.ts`](../src/content/legal.ts) are **templates**. They show a red “Draft” notice and are hidden from search engines until approved. Have an attorney review them, then:
+The Privacy Policy, Terms and Refund Policy in [`legal.ts`](../src/content/legal.ts) are **templates**. They show a red “Draft” notice and are hidden from search engines until approved. Have an attorney review them, then:
 1. Fill in every `[bracketed]` placeholder.
 2. Set `effectiveDate: "2027-01-15"` (the real date).
 3. Set `approved: true`.

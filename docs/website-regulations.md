@@ -1,8 +1,8 @@
-# Bo’s Nut Butters — Website Regulatory Requirements
+# Bo’s — Website Regulatory Requirements
 
 ## 1. Purpose
 
-Bo’s Nut Butters will initially operate under the Texas Cottage Food Law, as amended by Senate Bill 541.
+Bo’s will initially operate under the Texas Cottage Food Law, as amended by Senate Bill 541.
 
 The website must support e-commerce while complying with the restrictions applicable to Texas cottage food production operations.
 
@@ -10,7 +10,7 @@ The architecture should accommodate future commercial expansion without requirin
 
 ## 2. Business Operating Restrictions
 
-- Annual gross cottage food sales may not exceed $150,000.
+- Annual gross cottage food sales may not exceed the statutory $150,000 baseline, as adjusted annually for inflation. The applicable amount must be confirmed for each operating year.
 - Products must qualify for sale under Texas Cottage Food Law.
 - Initial products are intended to be non-TCS (non-time/temperature-controlled for safety) nut butters, subject to product safety validation.
 - Products must be properly packaged and labeled.
@@ -93,7 +93,7 @@ Delivery restrictions must be enforced server-side, not solely through the user 
 
 Display the following or equivalent language:
 
-> Bo’s Nut Butters currently operates under the Texas Cottage Food Law. Our products are available through local personal delivery and designated in-person pickup locations. Conventional shipping is not currently available.
+> Bo’s currently operates under the Texas Cottage Food Law. Our products are available through local personal delivery and designated in-person pickup locations. Conventional shipping is not currently available.
 
 Display this information on:
 
@@ -271,7 +271,7 @@ Products must not be available for purchase until required product information a
 
 ## 10. Revenue Monitoring
 
-The administration dashboard should monitor the $150,000 annual gross cottage food sales limit.
+Sales monitoring should use the applicable annual gross cottage food sales limit: the statutory $150,000 baseline as adjusted annually for inflation.
 
 Track:
 
@@ -291,9 +291,9 @@ Provide a mechanism for importing or manually recording sales conducted outside 
 | $100,000 | Begin commercial expansion planning |
 | $125,000 | Escalated compliance warning |
 | $140,000 | Immediate management review |
-| $150,000 | Prevent transactions that would exceed the applicable limit |
+| Applicable annual limit | Prevent transactions that would exceed the inflation-adjusted limit |
 
-These warning thresholds are internal business controls, not statutory thresholds other than the $150,000 limit.
+These warning thresholds are internal business controls, not statutory thresholds. Review them whenever the inflation-adjusted annual limit changes.
 
 ## 11. Future Wholesale Support
 
@@ -314,7 +314,7 @@ Wholesale purchasing must remain disabled until the applicable vendor registrati
 
 ## 12. QR Code Integration
 
-Product labels will include a QR code directing customers to the Bo’s Nut Butters website.
+Product labels will include a QR code directing customers to the Bo’s website.
 
 QR code destinations should:
 
@@ -444,7 +444,7 @@ Official resources:
 - Default to restrictive behavior when compliance information is missing.
 - Maintain configurable regulatory settings.
 - Do not automatically enable new sales channels.
-- Preserve existing approved Bo’s Nut Butters branding.
+- Preserve existing approved Bo’s branding.
 - Avoid architectural decisions that prevent future commercial expansion.
 
 The initial website must operate as a compliant Texas cottage food e-commerce platform while providing a foundation for eventual commercial growth.
