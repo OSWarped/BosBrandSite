@@ -1,0 +1,80 @@
+# Testing
+
+There are two layers:
+- **Unit tests** (Vitest), which check content, settings and logic in milliseconds.
+- **Browser tests** (Playwright), which build the real production site and use it the way visitors do, including automated accessibility checks.
+
+```bash
+npm run check               # lint + typecheck + unit tests (about 15 s)
+npm run test:e2e            # browser tests: Chrome desktop + Android (about 1 min)
+npm run test:e2e:browsers   # + Safari, iPhone, iPad, Firefox (about 3 min)
+```
+
+**First time only:** run `npx playwright install` to download the test browsers.
+
+Run `npm run check` before every commit, and the browser tests before merging to `main`.
+
+## Unit tests: `src/**/*.test.ts(x)`
+
+| File | Guards |
+| --- | --- |
+| `brand-guardrails.test.ts` | No ™ or ®, and never “Bo’s Nut Butters”, anywhere in the source |
+| `content/content.test.ts` | All content is valid; drafts and pending facts stay hidden; unreleased products aren't for sale |
+| `config/config.test.ts` | Environment validation, feature-flag safety rules, security headers |
+| `lib/format.test.ts` | Dates, times, prices and lists in US formats and Texas time |
+| `lib/structured-data.test.ts` | Search-engine data contains only verified facts, and the output is safe |
+| `lib/forms/forms.test.ts` | Form validation, spam rules, rate limits, email and newsletter adapters (simulated) |
+| `components/**` | Buttons, links, placeholders, and both form states |
+| `app/seo-routes.test.ts` | The sitemap contains public pages only; the indexing switch works |
+
+## Browser tests: `e2e/*.spec.ts`
+
+These run against a production build on port 3100. Forms use the `log` providers, so nothing is sent.
+
+| File | Covers |
+| --- | --- |
+| `smoke.spec.ts` | The homepage: sections in brief order, calls to action, the real Bo photo, accessibility |
+| `navigation.spec.ts` | Header, footer, skip link, desktop nav, the mobile menu (focus trap, Escape, focus return) |
+| `pages.spec.ts` | Every page loads with one heading and passes axe (WCAG 2.2 AA); real 404s for unknown and unreleased pages; recipe search |
+| `forms.spec.ts` | Errors, success, honeypot, too-fast resend, and sending with JavaScript off |
+| `seo.spec.ts` | Descriptions, canonical URLs, working social images, structured data, robots.txt, sitemap |
+| `quality.spec.ts` | Every internal link works, titles are unique, security headers, no leaked placeholders, reduced motion, 320 px reflow |
+
+When a test fails, Playwright saves a screenshot and an error report in `test-results/`. Run `npx playwright test --reporter=html` and then `npx playwright show-report` for a browsable report.
+
+## Accessibility
+
+[axe-core](https://github.com/dequelabs/axe-core) runs on every page with the WCAG 2.0, 2.1 and 2.2 A and AA rules. Any violation fails the test.
+
+Automated checks catch roughly a third to a half of real accessibility problems. The rest need people, so see the manual checklist in [qa-report.md](qa-report.md):
+- screen readers (VoiceOver, NVDA);
+- real devices;
+- zoom.
+
+## Writing a test
+
+- **Content and logic:** add a `*.test.ts` next to the code. Server-only modules work in tests.
+- **Pages and behavior:** add to the matching `e2e/*.spec.ts`.
+  - Find elements by role and visible label (`getByRole`, `getByLabel`), as an assistive technology would.
+  - Scope to `page.getByRole("main")` when the footer has a matching field.
+  - Forms reject submissions faster than 3 seconds, so use the `waitLikeAHuman` helper.
+
+## Continuous integration (optional)
+
+To run the tests on every push to GitHub, add `.github/workflows/ci.yml`:
+
+```yaml
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+```

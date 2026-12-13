@@ -6,7 +6,7 @@ import { useEffect } from "react";
 /** Error boundary for unexpected runtime errors. */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
-    // Hook point for an error-reporting service (configured in Stage 7+).
+    // Hook point for an error-reporting service (e.g. Sentry), if one is added later.
     console.error(error);
   }, [error]);
 

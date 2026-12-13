@@ -1,0 +1,80 @@
+# Environment variables
+
+Settings are read from the environment. Locally that's `.env.local` (copy [`.env.example`](../.env.example)); in production it's your host's dashboard (see [Deployment](deployment.md)).
+
+- **Every variable is optional.** With none set, the site runs in its safe launch configuration.
+- **Settings are checked at startup.** A missing or invalid combination (for example `CONTACT_EMAIL_PROVIDER=resend` without an API key) stops the build with a message naming the variable. The checks live in [`src/config/env.ts`](../src/config/env.ts).
+- **Changes need a new build.** On Vercel, redeploy after changing a setting.
+- **Secrets stay on the server.** Only names beginning `NEXT_PUBLIC_` are sent to the browser, so never put a key or password in one. `.env.local` is git-ignored; never commit real values.
+
+## Site
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SITE_URL` | Vercel's production domain, else `http://localhost:3000` | The public address, e.g. `https://example.com`. Used for canonical links, the sitemap, robots.txt, social images and structured data. **Must be set at build time.** Also turns on the https-only security directive. |
+| `BLOCK_INDEXING` | `false` | `true` keeps search engines out (robots.txt disallows everything; pages are noindex). Use it for any staging site. Vercel preview deployments are blocked automatically. |
+
+## Contact form
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `CONTACT_EMAIL_PROVIDER` | `none` | `none`: the form is visible but disabled, with a note. `resend`: emails each message via [Resend](https://resend.com). `log`: prints messages to the server console, for local testing only. |
+| `RESEND_API_KEY` | none | **Secret.** Required for `resend`. |
+| `CONTACT_TO_EMAIL` | none | Required for `resend`. The inbox that receives messages. |
+| `CONTACT_FROM_EMAIL` | none | Required for `resend`. A sender on a domain you've verified in Resend, e.g. `Bo’s Website <web@yourdomain.com>`. Replies go to the visitor automatically. |
+
+## Newsletter
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEWSLETTER_PROVIDER` | `none` | `none`: the sign-up says it opens soon and collects nothing. `mailchimp`, `klaviyo`, `kit` or `resend` send sign-ups to that service. `log` prints to the console, for local testing. |
+| `NEWSLETTER_API_KEY` | none | **Secret.** Required for any real provider. For Mailchimp, the key ends with its data center (e.g. `-us21`). |
+| `NEWSLETTER_LIST_ID` | none | Required for any real provider: Mailchimp audience ID, Klaviyo list ID, Kit form ID or Resend audience ID. |
+
+Mailchimp is set to double opt-in (the subscriber confirms by email).
+
+> The four newsletter connections were written against each service's public API and tested with simulated responses only. Before going live, check the chosen one against the provider's current documentation and send a real test sign-up.
+
+## Spam protection
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `FORM_RATE_LIMIT` | `5` | Most submissions one visitor can make per form in 10 minutes. |
+
+## Analytics
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_ANALYTICS_PROVIDER` | `none` | `vercel`, `plausible` or `ga4`. Loads only in production builds. |
+| `NEXT_PUBLIC_ANALYTICS_ID` | none | Plausible: the site's domain. GA4: the measurement ID (`G-…`). Not needed for Vercel. |
+
+Before turning analytics on:
+- **Name the service in the Privacy Policy.**
+- **GA4 sets cookies; Plausible and Vercel don't.**
+- **For Vercel**, also enable Web Analytics in the project dashboard.
+
+The site's security policy automatically allows only the chosen provider's domains. Besides page views, the site sends two events with no personal data:
+- `newsletter_signup`, with the placement (section or footer);
+- `contact_submitted`, with the topic.
+
+## Feature flags
+
+Anything other than `true` counts as off. All off is Phase 1, the local launch.
+
+| Variable | What it does today |
+| --- | --- |
+| `FEATURE_COMMERCE` | Turns on the shopping bag, cart page, Shipping & Returns page and “Add to bag” for online products. **Only works together with `REGULATORY_CONFIRMED`.** |
+| `REGULATORY_CONFIRMED` | A deliberate second switch. Set it to `true` only once the business has confirmed the food-sales, labeling, tax and shipping rules that apply. Without it, commerce stays off whatever the other flags say. |
+| `FEATURE_SHIPPING`, `FEATURE_LOCAL_PICKUP`, `FEATURE_ACCOUNTS`, `FEATURE_DISCOUNT_CODES`, `FEATURE_BUNDLES`, `FEATURE_SUBSCRIPTIONS`, `FEATURE_GIFT_PACKAGES` | Reserved for Phase 2. They have no effect yet, and only ever turn on when commerce is on. See the [E-commerce roadmap](ecommerce-roadmap.md). |
+| `FEATURE_STORE_LOCATOR`, `FEATURE_WHOLESALE` | Reserved for Phase 3. They have no effect yet. |
+| `PREVIEW_DRAFTS` | Shows draft products and recipes (e.g. chocolate, cinnamon). **Private preview deployments only, never production.** |
+
+The cart is a placeholder until Phase 2 is built, so **leave commerce off in production** until then.
+
+## Set by the host
+
+| Variable | Purpose |
+| --- | --- |
+| `VERCEL_ENV` | Set by Vercel. Anything other than `production` blocks indexing. |
+| `VERCEL_PROJECT_PRODUCTION_URL` | Set by Vercel. Used for `SITE_URL` when that isn't set. |
+| `VERCEL` | Set by Vercel. Marks the site as https for the security policy. |

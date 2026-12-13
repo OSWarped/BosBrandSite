@@ -1,0 +1,109 @@
+# E-commerce roadmap
+
+Bo’s launches **without online sales** (Phase 1). This plan covers adding them (Phase 2) and growing them (Phase 3).
+
+The approach is **Stripe Checkout**, Stripe's hosted payment page. Bo’s already has a Stripe account tied to the LLC's bank account.
+
+## Why hosted Stripe Checkout
+
+- **Card details never touch this site.** Stripe handles PCI compliance, fraud screening, Apple Pay, Google Pay and receipts.
+- **Built-in features** cover what Phase 2 needs:
+  - Stripe Tax for sales tax;
+  - shipping rates and address collection;
+  - promotion codes;
+  - the customer portal for subscriptions.
+- **Low maintenance.** There's no checkout form to build or keep accessible, and no payment data to secure.
+
+Alternatives such as Shopify (a full store platform) or embedded Stripe Elements are possible, but need more work or more ongoing cost for a single-product business.
+
+## What's already in place
+
+- **Feature flags with a safety catch:** `FEATURE_COMMERCE` does nothing unless `REGULATORY_CONFIRMED` is also `true` (see [environment.md](environment.md)). The Phase 2 and 3 flags exist and depend on commerce.
+- **When commerce is on:**
+  - a bag icon appears in the header;
+  - the `/cart` and `/shipping-returns` pages exist;
+  - products set to `availability: "online"` show “Add to bag”.
+- **Product model:** products already have SKUs, variants, net weight, prices (pending until confirmed), inventory tracking and availability states. When a price is confirmed, the structured data offers it to Google, but only claims “in stock online” while commerce is on.
+- **A Shipping & Returns template** is ready for attorney review.
+
+## Phase 2: direct-to-consumer
+
+### Step 0: prerequisites (business)
+Work through **section 10** of [outstanding-information.md](outstanding-information.md):
+- regulations;
+- sales tax;
+- prices;
+- shipping and pickup policy;
+- packaging;
+- Stripe account details.
+
+Nothing below goes live until those are done.
+
+### Step 1: catalog in Stripe
+- **Create a Stripe Product and Price for each SKU** (e.g. `BOS-ORIGINAL-4OZ`).
+- **Store each Stripe Price ID** alongside the variant in `products.ts`.
+- **Keep the site's own price display in sync** with Stripe. A unit test can compare them.
+
+### Step 2: cart
+- **Keep the cart on the visitor's device:** a cookie or local storage, holding SKU IDs and quantities only, with no prices.
+- **Look prices up on the server** at checkout. Never trust the browser for a price.
+- **Replace the `/cart` placeholder** with the bag page: quantities, a subtotal and a checkout button.
+
+### Step 3: checkout
+- **A server action creates a Stripe Checkout Session** from the cart.
+  - Line items come from the server-side price IDs.
+  - Shipping options come from `FEATURE_SHIPPING` and `FEATURE_LOCAL_PICKUP`.
+  - Automatic tax is on, if Stripe Tax is used.
+- **The visitor is redirected to Stripe**, then back to a new `/order/confirmed` page. A cancelled checkout returns to the bag.
+- **Secret keys** (`STRIPE_SECRET_KEY`) stay server-only.
+
+### Step 4: orders and fulfilment
+- **Add a webhook route** (`/api/stripe/webhook`) that verifies Stripe's signature and handles `checkout.session.completed`.
+- **Notify Bo’s of each paid order:** an email through Resend to the order inbox, plus Stripe's own dashboard notification.
+- **Customer receipts** come from Stripe.
+- **Fulfilment happens from the Stripe dashboard at first:** mark orders as shipped there, or in a simple spreadsheet. Add a shipping-label service later only if volume needs it.
+
+### Step 5: site updates
+- **Security policy:** allow Stripe in [`security-headers.ts`](../src/config/security-headers.ts) by adding `https://checkout.stripe.com` to `form-action`. Some browsers apply that directive to redirects after a form submission.
+- **Legal:** approve the Shipping & Returns page, and update the Privacy Policy and Terms to cover purchases and Stripe.
+- **Analytics:** add `begin_checkout` and `purchase` events.
+
+### Step 6: test, then switch on
+- **Test in Stripe test mode first:** add browser tests for the bag and the redirect, and a webhook test using Stripe's CLI.
+- **Rehearse on a preview deployment** with test keys.
+- **Then switch production on:**
+  1. Live keys.
+  2. Product `availability: "online"`.
+  3. `FEATURE_COMMERCE=true`.
+  4. `REGULATORY_CONFIRMED=true`.
+
+### Phase 2 options (each behind its flag)
+| Flag | With Stripe |
+| --- | --- |
+| `FEATURE_SHIPPING` | Checkout shipping rates and allowed countries/states |
+| `FEATURE_LOCAL_PICKUP` | A free “Local pickup (Fulshear)” shipping option, with pickup instructions on the confirmation page and email |
+| `FEATURE_DISCOUNT_CODES` | Stripe promotion codes (`allow_promotion_codes`) |
+| `FEATURE_BUNDLES` | A bundle sold as its own Stripe Product (e.g. “3-jar pack”) |
+| `FEATURE_GIFT_PACKAGES` | A gift product, plus a gift message collected at checkout |
+| `FEATURE_ACCOUNTS` | Usually unnecessary. Stripe's customer portal and email receipts cover order history. Revisit with subscriptions. |
+| `FEATURE_SUBSCRIPTIONS` | Stripe Checkout in subscription mode (e.g. a jar every month), plus the Stripe customer portal for skipping or cancelling |
+
+## Phase 3: expansion
+
+| Flag | Plan |
+| --- | --- |
+| `FEATURE_STORE_LOCATOR` | The `retailPartners` content already exists. Add a list or map of stockists on Find Us. A map embed needs its domain added to the security policy. |
+| `FEATURE_WHOLESALE` | A wholesale inquiry path on Contact (the category already exists), a wholesale price sheet for approved buyers, and invoicing through Stripe Invoices. |
+
+## Rough effort
+
+| Piece | Estimate |
+| --- | --- |
+| Stripe catalog, cart and checkout | 2–3 days |
+| Webhook, order email, confirmation page | 1–2 days |
+| Shipping, pickup, codes, legal and analytics updates | 1–2 days |
+| Testing and launch rehearsal | 1 day |
+
+Subscriptions, bundles and gift packages add about 1–2 days each.
+
+These estimates are for development only. They don't include the business prerequisites in step 0, which usually take the longest.

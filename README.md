@@ -1,21 +1,84 @@
-# Bo’s — Official Website
+# Bo’s: official website
 
-Next.js 16 site for Bo’s, makers of The Original Mixed Nut Butter (Fulshear, Texas).
+The website for **Bo’s**, a specialty food company in Fulshear, Texas, and its flagship product, **The Original: Mixed Nut Butter**. *Short on Ingredients. Long on Flavor.*
 
-> Work in progress. Being built in stages; full documentation (deployment,
-> environment variables, launch checklist, e-commerce roadmap) arrives in Stage 9.
+Built with Next.js 16, React 19, TypeScript and Tailwind CSS 4. Pages are prerendered for speed, accessible to WCAG 2.2 AA, and ready for search and social sharing. Online selling is built in but switched off until the business turns it on.
 
-## Local development
+## Quick start
+
+Requires Node.js 20.9 or newer (developed on Node 24).
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+cp .env.example .env.local   # optional: every setting has a safe default
+npm run dev                  # http://localhost:3000
 ```
 
-## Checks
+With no settings at all, the site runs in its launch configuration:
+- forms are shown but not yet accepting messages;
+- analytics is off;
+- e-commerce is off.
 
-```bash
-npm run check        # lint + typecheck + unit tests
-npx playwright install chromium   # first time only
-npm run test:e2e     # builds, starts, runs smoke + accessibility tests
+## Documentation
+
+| Guide | What it covers |
+| --- | --- |
+| [Editing content](docs/content-guide.md) | Changing products, prices, recipes, market dates, FAQ, story, photos and legal pages |
+| [Outstanding information](docs/outstanding-information.md) | Everything the business still needs to supply or decide before launch |
+| [Deployment](docs/deployment.md) | Putting the site online (Vercel recommended), domains and post-launch checks |
+| [Environment variables](docs/environment.md) | Every setting in `.env.example`: what it does and when it's required |
+| [Testing](docs/testing.md) | Unit, browser and accessibility tests, and how to run them |
+| [E-commerce roadmap](docs/ecommerce-roadmap.md) | Phases 2 and 3: online sales with Stripe Checkout, shipping, subscriptions, wholesale |
+| [QA report](docs/qa-report.md) | Stage 8 results, fixes, performance and remaining manual checks |
+| [Brand assets](brand-assets/README.md) | Where original photos live and how to add new ones |
+
+## Scripts
+
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Development server with live reload |
+| `npm run build` / `npm start` | Production build / serve it |
+| `npm run check` | Lint, typecheck and unit tests: run before every commit |
+| `npm run test:e2e` | Browser tests in Chrome (desktop and Android) against a production build |
+| `npm run test:e2e:browsers` | The same plus Safari, iPhone, iPad and Firefox |
+
+## How the project is organized
+
 ```
+src/
+  app/            Pages and routes (one folder per URL), sitemap, robots, social images
+  components/     UI: brand (logos), layout, sections, forms, products, recipes, ui primitives
+  content/        ← All business content: products, recipes, markets, FAQ, story, legal
+  config/         Environment validation, feature flags, navigation, security headers
+  lib/            Content access, formatting, forms, SEO and structured data
+  assets/fonts/   Fonts for generated social images
+public/
+  branding/       The nine official logo SVGs (served as supplied)
+  images/         Web-ready photos
+brand-assets/     Full-resolution originals (not served)
+e2e/              Playwright browser tests
+docs/             Guides listed above
+```
+
+## Ground rules
+
+These come from the brand brief and are enforced by code and tests:
+
+- **The company is “Bo’s”.** Never “Bo’s Nut Butters”, and no ™ or ® symbols anywhere.
+- **Logos are only the supplied SVG files** in `public/branding/`. Never recreate the wordmark in a font.
+- **No invented facts.** Prices, nutrition, allergens, ingredients, shelf life, health claims, reviews, contact details, social handles, market dates and certifications are published only once the business confirms them. Until then each is stored as `pending(...)` in `src/content/`, and the site shows a neutral “coming soon” instead. See [Editing content](docs/content-guide.md).
+- **Unreleased products** (chocolate, cinnamon) are drafts and never appear publicly.
+- **E-commerce stays off** until the business has confirmed the regulations that apply to selling food online. See the [E-commerce roadmap](docs/ecommerce-roadmap.md).
+- **Secrets stay on the server.** Only `NEXT_PUBLIC_*` variables reach the browser, and those must never hold secrets.
+
+## Brand palette
+
+| Name | Hex | Used for |
+| --- | --- | --- |
+| Navy | `#071628` | Text, dark sections |
+| Cream | `#FFF0CC` | Backgrounds |
+| Red | `#D81019` | Calls to action |
+| Gold | `#C99A48` | Accents and rules |
+| Almond | `#BD8654` | Secondary accents |
+
+Type: Libre Caslon Display and Libre Caslon Text for headings, Source Sans 3 for body text. Tokens are defined in `src/app/globals.css`.
