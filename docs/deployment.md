@@ -2,7 +2,9 @@
 
 Bo’s will run on the existing **`blake-web` Linux server** (`192.168.20.68` on the LAN). The production shape is one Next.js Node process with persistent local storage, managed by systemd and placed behind the server's existing nginx reverse proxy, with Certbot-managed HTTPS. Do not expose the Next.js port directly to the internet.
 
-The detailed rollout order is tracked in the [implementation roadmap](implementation-roadmap.md). The deployment follows the host's established conventions: user `blake`, source under `/home/blake/src`, systemd services, isolated nginx virtual hosts and webroot Certbot issuance. The Bo’s domain is still needed before the final virtual host can be activated.
+The detailed rollout order is tracked in the [implementation roadmap](implementation-roadmap.md). The deployment follows the host's established conventions: dedicated service users, applications under `/srv`, systemd services, isolated nginx virtual hosts and webroot Certbot issuance. The Bo’s domain is still needed before the final virtual host can be activated.
+
+Until then, the staging deployment is LAN-only at `http://192.168.20.68:3010`. It does not use nginx, modify router forwarding or expose an admin area. `BLOCK_INDEXING=true` keeps this temporary URL out of search results.
 
 ## Before the first deploy
 
@@ -24,22 +26,30 @@ The detailed rollout order is tracked in the [implementation roadmap](implementa
 - Allow graceful `SIGTERM` shutdown with at least a 30-second stop timeout so in-flight requests and Next.js `after()` work can finish.
 - Back up persistent data off the machine and test restoration.
 
-The expected checkout path is `/home/blake/src/BosBrandSite`. Runtime data will live outside that Git checkout so deployments and rollbacks cannot overwrite the database or uploaded product photos.
+The application path is `/srv/bosbrand/app`. Runtime data lives in `/srv/bosbrand/data` and uploaded product photos in `/srv/bosbrand/uploads`, outside the application release contents so deployments and rollbacks cannot overwrite them.
+
+The repository contains:
+
+- [`deploy/systemd/bos-brand-site.service`](../deploy/systemd/bos-brand-site.service): the LAN-only service on port 3010;
+- [`deploy/environment.production.example`](../deploy/environment.production.example): safe initial settings with commerce and indexing off;
+- `/api/health`: a non-cacheable process health check.
+
+The service runs as the dedicated `bosbrand` account, matching the isolation used by the existing portfolio and trivia services. Its filesystem protections allow writes only to Next.js's runtime cache, its npm cache, future database storage and future uploads.
 
 For one process on persistent disk, Next.js's default filesystem cache is sufficient. Multiple application instances would require coordinated caches, a shared database/media store and a consistent Server Action encryption key; that complexity is intentionally out of scope.
 
 ## Initial deployment
 
-Until the repeatable deployment script and service templates are built, the underlying application commands are:
+Until the repeatable deployment script is built, the underlying application commands are:
 
 ```bash
 npm ci
 npm run check
 npm run build
-HOSTNAME=127.0.0.1 PORT=3000 npm start
+HOSTNAME=192.168.20.68 PORT=3010 npm start -- --hostname 192.168.20.68 --port 3010
 ```
 
-Set `SITE_URL=https://<your-domain>` before building because canonical URLs, the sitemap and social metadata use it. Leave all commerce feature flags off for the first production deployment.
+For the interim deployment, set `SITE_URL=http://192.168.20.68:3010` and `BLOCK_INDEXING=true` before building. Once a domain exists, switch to its HTTPS URL and rebuild because canonical URLs, the sitemap and social metadata use this setting. Leave all commerce feature flags off for the first deployment.
 
 ## Turn on the contact form (Resend)
 
@@ -68,7 +78,7 @@ Set `SITE_URL=https://<your-domain>` before building because canonical URLs, the
 - **Overwrite `X-Forwarded-For` with the real client address.** The form and checkout rate limiters use it. Never append to or trust an internet-supplied value.
 - **Disable response buffering for streamed application responses.** Next.js Cache Components and Suspense use streaming.
 - **Set request-body limits.** Use a small default and a separate, explicit upload limit for the future admin image endpoint.
-- **Do not expose port 3000 publicly.** Bind it to loopback and enforce this with the host firewall.
+- **Do not expose the eventual backend port publicly.** It will bind to loopback once nginx is used. The temporary port 3010 binds to the LAN address only and must not be forwarded by the router.
 - **Set `BLOCK_INDEXING=true`** on any staging copy.
 - **Rate limiting is counted per server instance.** This deployment deliberately uses one instance.
 

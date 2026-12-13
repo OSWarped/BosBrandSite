@@ -5,16 +5,17 @@ This is the working order for taking Bo’s from the current tested codebase to 
 ## Priority 0: decisions that block implementation
 
 - [ ] Choose how the administrator reaches `/admin`: private network/VPN only (recommended) or public internet.
-- [x] Record the known host conventions: `blake-web` at `192.168.20.68`, deployment user `blake`, repositories under `/home/blake/src`, nginx on ports 80/443 and Certbot for TLS. The Bo’s domain is still needed.
+- [x] Record the Linux host: Debian 13 on `blake-web`, Node 20.19.2, LAN address `192.168.20.68`, dedicated service accounts and applications under `/srv`. The Bo’s domain is still undecided.
 - [x] Use the host's existing direct systemd deployment model rather than introducing containers.
 - [ ] Define the backup destination. It must be outside the application directory and ideally outside the server.
 
 ## Priority 1: self-hosting foundation
 
 - [x] Replace Vercel-first documentation with the single-server Linux deployment model.
-- [ ] Add a production systemd service and an isolated nginx virtual host. Preserve the existing `blakemilam.com` and `blakdusttriviahost.com` sites.
+- [x] Add a LAN-only systemd service on `192.168.20.68:3010`, using a dedicated `bosbrand` account and `/srv/bosbrand` paths.
+- [ ] Add an isolated nginx virtual host after a domain is purchased. Preserve the existing `blakemilam.com` and `blakdusttriviahost.com` sites.
 - [ ] Add a repeatable deployment script: install locked dependencies, run checks, build, restart and verify health.
-- [ ] Add a health endpoint suitable for local monitoring.
+- [x] Add a health endpoint suitable for local monitoring.
 - [ ] Document secret-file permissions, firewall rules, TLS, logs, graceful shutdown and rollback.
 - [ ] Add automated backups and a tested restore procedure before storing editable content.
 - [ ] Perform a production-like deployment rehearsal with commerce disabled.

@@ -1,0 +1,31 @@
+[Unit]
+Description=Bo's Next.js brand site
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=bosbrand
+Group=bosbrand
+WorkingDirectory=/srv/bosbrand/app
+EnvironmentFile=/etc/bosbrand/environment
+Environment=NODE_ENV=production
+Environment=HOSTNAME=192.168.20.68
+Environment=PORT=3010
+Environment=HOME=/srv/bosbrand
+Environment=NPM_CONFIG_CACHE=/srv/bosbrand/.npm
+ExecStart=/usr/bin/npm run start -- --hostname 192.168.20.68 --port 3010
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+# Code is read-only at runtime. Only caches and future persistent data are writable.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/srv/bosbrand/app/.next/cache /srv/bosbrand/data /srv/bosbrand/uploads /srv/bosbrand/.npm
+
+[Install]
+WantedBy=multi-user.target
