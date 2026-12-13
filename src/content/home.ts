@@ -13,8 +13,8 @@ export const home = {
   },
 
   ingredients: {
-    eyebrow: "The signature four",
-    title: "Four nuts you’ll recognize, blended into one.",
+    eyebrow: "What’s in the jar",
+    title: "Four signature ingredients. One distinctive blend.",
     lede: "Almonds, cashews, macadamias and coconut: the ingredients featured on every jar of The Original.",
     /** Shown while the complete ingredient statement is pending. */
     completeListPending:

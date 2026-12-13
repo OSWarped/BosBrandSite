@@ -29,7 +29,7 @@ test.describe("homepage", () => {
     await page.goto("/");
     const headings = await page.getByRole("heading", { level: 2 }).allTextContents();
     const expected = [
-      "Four nuts you’ll recognize",
+      "Four signature ingredients",
       "The Original",
       "Simple by design.",
       "Meet Bo.",
