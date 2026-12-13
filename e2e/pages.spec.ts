@@ -62,6 +62,7 @@ test.describe("recipes", () => {
     const cards = page.getByRole("article");
     await expect(cards).toHaveCount(3);
 
+    // Typing straight away, possibly before the page is interactive, must still filter.
     await page.getByLabel("Search recipes").fill("blueberries");
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText("Blueberry Muffin Smoothie");

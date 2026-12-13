@@ -54,6 +54,23 @@ test.describe("contact form", () => {
     // Looks like success to the bot; the server logs and drops it.
     await expect(form.getByRole("status")).toContainText("Thank you!");
   });
+
+  test("asks a too-quick sender to resend instead of dropping the message", async ({ page }) => {
+    await page.goto("/contact");
+    const form = page.getByRole("main");
+    await form.getByLabel("Your name").fill("Jane Doe");
+    await form.getByLabel("Email").fill("jane@example.com");
+    await form.getByLabel("What’s this about?").selectOption("general");
+    await form.getByLabel("Message").fill("Autofilled and sent straight away.");
+    await form.getByRole("button", { name: "Send message" }).click();
+
+    await expect(form.getByRole("alert").first()).toContainText("Please check your details, then send again.");
+    await expect(form.getByLabel("Message")).toHaveValue("Autofilled and sent straight away.");
+
+    await waitLikeAHuman(page);
+    await form.getByRole("button", { name: "Send message" }).click();
+    await expect(form.getByRole("status")).toContainText("Thank you!");
+  });
 });
 
 test.describe("newsletter", () => {
@@ -78,5 +95,21 @@ test.describe("newsletter", () => {
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByText(/agree to receive marketing emails/)).toBeVisible();
     await expect(footer.getByRole("link", { name: "Privacy Policy" }).first()).toHaveAttribute("href", "/privacy");
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test.skip(({ isMobile }) => isMobile, "desktop only");
+
+  test("the contact form still sends", async ({ page }) => {
+    await page.goto("/contact");
+    const form = page.getByRole("main");
+    await form.getByLabel("Your name").fill("Jane Doe");
+    await form.getByLabel("Email").fill("jane@example.com");
+    await form.getByLabel("What’s this about?").selectOption("general");
+    await form.getByLabel("Message").fill("Sent from a browser with scripts turned off.");
+    await form.getByRole("button", { name: "Send message" }).click();
+    await expect(form.getByRole("status")).toContainText("Thank you!");
   });
 });

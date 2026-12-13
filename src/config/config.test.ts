@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "./env";
 import { resolveFeatures } from "./features";
+import { contentSecurityPolicy, securityHeaders } from "./security-headers";
 
 describe("feature flags", () => {
   it("is fully off by default (Phase 1)", () => {
@@ -50,5 +51,41 @@ describe("environment", () => {
 
   it("treats blank values as unset", () => {
     expect(parseEnv({ SITE_URL: "", CONTACT_EMAIL_PROVIDER: "" }).CONTACT_EMAIL_PROVIDER).toBe("none");
+  });
+});
+
+describe("security headers", () => {
+  it("locks the policy down to this site by default", () => {
+    const csp = contentSecurityPolicy({ isDev: false, analytics: undefined });
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("form-action 'self'");
+    expect(csp).not.toContain("unsafe-eval");
+    expect(csp).not.toMatch(/https:\/\//);
+  });
+
+  it("allows only the configured analytics service", () => {
+    const plausible = contentSecurityPolicy({ isDev: false, analytics: "plausible" });
+    expect(plausible).toContain("script-src 'self' 'unsafe-inline' https://plausible.io");
+    expect(plausible).not.toContain("google");
+    expect(contentSecurityPolicy({ isDev: false, analytics: "ga4" })).toContain("https://www.googletagmanager.com");
+  });
+
+  it("upgrades insecure requests only on https sites", () => {
+    const csp = (env: Record<string, string>) => securityHeaders(env)[0].value;
+    expect(csp({ NODE_ENV: "production", SITE_URL: "https://example.com" })).toContain("upgrade-insecure-requests");
+    expect(csp({ NODE_ENV: "production", VERCEL: "1" })).toContain("upgrade-insecure-requests");
+    expect(csp({ NODE_ENV: "production" })).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("allows eval only in development", () => {
+    expect(contentSecurityPolicy({ isDev: true, analytics: "none" })).toContain("'unsafe-eval'");
+  });
+
+  it("sends the standard hardening headers", () => {
+    const keys = securityHeaders({ NODE_ENV: "production" }).map((h) => h.key);
+    expect(keys).toEqual(
+      expect.arrayContaining(["Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy"]),
+    );
   });
 });

@@ -23,7 +23,15 @@ export function SiteFooter() {
             <Link href="/" className="inline-block" aria-label="Bo’s home">
               <Logo variant="wordmark-cream" alt="" className="h-24 w-auto" />
             </Link>
-            <p className="mt-6 font-serif text-xl text-cream italic">{site.tagline}</p>
+            <p className="mt-6 font-serif text-xl text-cream italic">
+              {/* One sentence per line, so it never breaks as “Long / on Flavor.” */}
+              {site.tagline.split(/(?<=\.)\s+/).map((line, i) => (
+                <span key={line} className="block">
+                  {i > 0 && " "}
+                  {line}
+                </span>
+              ))}
+            </p>
             <p className="mt-3 text-cream/70">
               Made in {site.location.city}, {site.location.region}. Est. {site.foundedYear}.
             </p>

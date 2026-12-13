@@ -1,10 +1,13 @@
 /**
  * Lightweight, dependency-free spam protection for Phase 1 traffic levels.
  *
- * 1. Honeypot: a visually hidden field people never see or fill in.
- * 2. Minimum fill time: the browser records when the form appeared; very
- *    fast submissions (or ones with no timestamp, i.e. scripts that skip
- *    JavaScript) are treated as automated.
+ * 1. Honeypot: a visually hidden field people never see or fill in. Filled
+ *    in = a bot, which gets a fake success and is discarded.
+ * 2. Minimum fill time: the browser records when the form appeared. A
+ *    submission faster than that gets a visible "please send again" message,
+ *    never a silent drop, because browser autofill can make real people fast.
+ *    No timestamp (JavaScript turned off) is allowed through: real people
+ *    must never lose a message while being told it was sent.
  * 3. Rate limit: a per-IP sliding window, kept in memory.
  *
  * Note: the in-memory limiter is per server instance. That's fine for a local
@@ -15,20 +18,18 @@
 export const HONEYPOT_FIELD = "website";
 export const STARTED_AT_FIELD = "started_at";
 export const MIN_FILL_MS = 3000;
-/** Ignore timestamps older than a day (stale tabs are fine; absurd values aren't). */
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-export type SpamVerdict = { ok: true } | { ok: false; reason: "honeypot" | "too-fast" | "no-timestamp" };
+export type SpamVerdict = { ok: true } | { ok: false; reason: "honeypot" | "too-fast" };
 
 export function checkSubmission(formData: FormData, now: number = Date.now()): SpamVerdict {
   const honeypot = formData.get(HONEYPOT_FIELD);
   if (typeof honeypot === "string" && honeypot.trim() !== "") return { ok: false, reason: "honeypot" };
 
+  // Missing or unreadable timestamp: JavaScript is off. Let it through (honeypot and rate limit still apply).
   const startedAt = Number(formData.get(STARTED_AT_FIELD));
-  if (!Number.isFinite(startedAt) || startedAt <= 0) return { ok: false, reason: "no-timestamp" };
+  if (!Number.isFinite(startedAt) || startedAt <= 0) return { ok: true };
 
-  const elapsed = now - startedAt;
-  if (elapsed < MIN_FILL_MS || elapsed > MAX_AGE_MS) return { ok: false, reason: "too-fast" };
+  if (now - startedAt < MIN_FILL_MS) return { ok: false, reason: "too-fast" };
 
   return { ok: true };
 }

@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=desktop --project=mobile",
+    "test:e2e:browsers": "playwright test --workers=50%",
     "check": "npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {

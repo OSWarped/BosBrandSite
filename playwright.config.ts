@@ -10,9 +10,17 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL, trace: "on-first-retry" },
+  // `npm run test:e2e` runs the Chromium projects; `npm run test:e2e:browsers` adds
+  // Safari (WebKit), Firefox and iPad. Install them once with `npx playwright install`.
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // Playwright's WebKit on Windows occasionally crashes mid-run ("browser has been closed").
+    // Real failures fail every attempt; these retries only absorb that crash.
+    { name: "iphone", use: { ...devices["iPhone 14"] }, retries: 2 },
+    { name: "safari", use: { ...devices["Desktop Safari"] }, retries: 2 },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "ipad", use: { ...devices["iPad (gen 7)"] }, retries: 2 },
   ],
   webServer: {
     // Tests run against a production build so they match what ships.

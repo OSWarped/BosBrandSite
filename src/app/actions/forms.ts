@@ -28,6 +28,7 @@ const str = (formData: FormData, key: string) => {
 };
 
 const TOO_MANY = "You’ve sent a few already. Please wait a few minutes and try again.";
+const TOO_QUICK = "That was quick! Please check your details, then send again.";
 const UNAVAILABLE = "Something went wrong on our end and your submission wasn’t sent. Please try again later.";
 
 // ---------------------------------------------------------------------------
@@ -48,12 +49,13 @@ export async function submitContact(_prev: FormState<ContactField>, formData: Fo
     return { status: "error", message: "Our contact form isn’t accepting messages yet.", values };
   }
 
-  // Automated submissions get a normal-looking success and are discarded.
+  // Honeypot bots get a normal-looking success and are discarded; too-fast submissions are asked to resend.
   const spam = checkSubmission(formData);
-  if (!spam.ok) {
-    console.info(`[contact] discarded automated submission (${spam.reason})`);
+  if (!spam.ok && spam.reason === "honeypot") {
+    console.info("[contact] discarded automated submission (honeypot)");
     return { status: "success" };
   }
+  if (!spam.ok) return { status: "error", message: TOO_QUICK, values };
 
   if (!limiters.contact.hit(await clientKey())) return { status: "error", message: TOO_MANY, values };
 
@@ -87,10 +89,11 @@ export async function subscribe(_prev: FormState<"email">, formData: FormData): 
   }
 
   const spam = checkSubmission(formData);
-  if (!spam.ok) {
-    console.info(`[newsletter] discarded automated submission (${spam.reason})`);
+  if (!spam.ok && spam.reason === "honeypot") {
+    console.info("[newsletter] discarded automated submission (honeypot)");
     return { status: "success", message: "Thanks for subscribing!" };
   }
+  if (!spam.ok) return { status: "error", message: TOO_QUICK, values };
 
   if (!limiters.newsletter.hit(await clientKey())) return { status: "error", message: TOO_MANY, values };
 

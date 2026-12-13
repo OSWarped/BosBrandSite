@@ -15,6 +15,7 @@ import { NavList } from "./NavList";
  */
 export function MobileNav({ items, tagline }: { items: NavItem[]; tagline: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const id = useId();
@@ -30,6 +31,7 @@ export function MobileNav({ items, tagline }: { items: NavItem[]; tagline: strin
   return (
     <>
       <button
+        ref={toggleRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-expanded={open}
@@ -44,7 +46,11 @@ export function MobileNav({ items, tagline }: { items: NavItem[]; tagline: strin
         ref={dialogRef}
         id={id}
         aria-label="Site menu"
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          // Safari doesn't focus buttons on click, so the dialog can't restore focus by itself.
+          toggleRef.current?.focus();
+        }}
         className="m-0 h-dvh max-h-none w-full max-w-none bg-navy p-0 text-cream backdrop:bg-navy/60 open:animate-[fade_0.25s_ease-out_both]"
       >
         <div className="flex min-h-full flex-col px-6 pt-5 pb-10 sm:px-8">

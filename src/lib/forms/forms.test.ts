@@ -59,9 +59,16 @@ describe("spam protection", () => {
     expect(checkSubmission(fd, now)).toEqual({ ok: false, reason: "honeypot" });
   });
 
-  it("rejects instant or timestamp-less submissions", () => {
-    expect(checkSubmission(form({ [STARTED_AT_FIELD]: String(now - MIN_FILL_MS + 1) }), now)).toMatchObject({ ok: false });
-    expect(checkSubmission(form({}), now)).toEqual({ ok: false, reason: "no-timestamp" });
+  it("flags instant submissions so the visitor can resend", () => {
+    expect(checkSubmission(form({ [STARTED_AT_FIELD]: String(now - MIN_FILL_MS + 1) }), now)).toEqual({
+      ok: false,
+      reason: "too-fast",
+    });
+  });
+
+  it("never drops visitors without JavaScript or with a long-open tab", () => {
+    expect(checkSubmission(form({}), now)).toEqual({ ok: true });
+    expect(checkSubmission(form({ [STARTED_AT_FIELD]: String(now - 3 * 24 * 60 * 60 * 1000) }), now)).toEqual({ ok: true });
   });
 
   it("rate-limits per visitor within the window", () => {

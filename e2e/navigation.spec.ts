@@ -12,11 +12,17 @@ test.describe("site shell", () => {
     await expect(page.getByRole("contentinfo")).toContainText("Short on Ingredients. Long on Flavor.");
   });
 
-  test("skip link moves focus to main content", async ({ page }) => {
+  test("skip link moves focus to main content", async ({ page, browserName }) => {
     await page.goto("/");
-    await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to main content" });
+    if (browserName === "webkit") {
+      // Safari only tabs to links with Option+Tab, which Playwright's WebKit can't send on every platform.
+      await skip.focus();
+    } else {
+      await page.keyboard.press("Tab");
+    }
     await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#main$/);
   });

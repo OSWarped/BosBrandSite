@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useId, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useId, useMemo, useState } from "react";
 import { cx } from "@/components/ui/primitives";
 import { RecipeCard, type RecipeSummary } from "./RecipeCard";
 
@@ -29,6 +29,10 @@ export function RecipeBrowser({ recipes, categories }: { recipes: SearchableReci
   const deferredQuery = useDeferredValue(query);
   const results = useMemo(() => filterRecipes(recipes, deferredQuery, category), [recipes, deferredQuery, category]);
   const searchId = useId();
+  // Anything typed before the page finished loading is still in the box: filter by it.
+  const pickUpEarlyInput = useCallback((input: HTMLInputElement | null) => {
+    if (input?.value) setQuery(input.value);
+  }, []);
 
   const chip = (active: boolean) =>
     cx(
@@ -44,6 +48,7 @@ export function RecipeBrowser({ recipes, categories }: { recipes: SearchableReci
             Search recipes
           </label>
           <input
+            ref={pickUpEarlyInput}
             id={searchId}
             type="search"
             value={query}
