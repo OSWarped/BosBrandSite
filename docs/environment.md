@@ -83,8 +83,21 @@ Needed only when commerce is on. Get the keys from the Stripe Dashboard → Deve
 | --- | --- |
 | `STRIPE_SECRET_KEY` | **Secret.** Required when commerce is on. `sk_…` (or a restricted `rk_…` key with write access to Checkout Sessions and read access to Prices and Shipping Rates). Never in a `NEXT_PUBLIC_` variable. |
 | `STRIPE_PUBLISHABLE_KEY` | `pk_…`. Not used yet (hosted Checkout doesn't need it); accepted so it can sit beside the secret key. |
-| `STRIPE_WEBHOOK_SECRET` | **Secret.** `whsec_…`. For order notifications (stage 3). |
+| `STRIPE_WEBHOOK_SECRET` | **Secret.** `whsec_…`. Required when commerce is on: the signing secret of the order webhook (below). |
 | `STRIPE_AUTOMATIC_TAX` | `true` asks Stripe Tax to add sales tax at checkout. Set up Stripe Tax (and confirm Texas sales-tax rules) first. Default `false`. |
+
+When commerce is on, `CONTACT_EMAIL_PROVIDER` must also be `resend` (or `log` locally): order emails use it. They go to `CONTACT_TO_EMAIL`, and customer confirmations come from `CONTACT_FROM_EMAIL`, so that address's domain must be verified in Resend.
+
+### Order webhook
+Stripe tells the site about each payment through `/api/stripe/webhook`. The site then emails Bo’s the order (delivery address and day, or pickup place and time; customer contact; items; this year's sales against the $150,000 limit) and emails the customer a confirmation with the producer identification. Each order is announced once, even if Stripe resends the event.
+
+- **Stripe Dashboard** (test mode, then again in live mode): Developers → Webhooks → Add endpoint.
+  - URL: `https://<your domain>/api/stripe/webhook`.
+  - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`.
+  - Copy the endpoint's signing secret into `STRIPE_WEBHOOK_SECRET`. Test and live endpoints have different secrets.
+- **Locally**, with the [Stripe CLI](https://docs.stripe.com/stripe-cli): `stripe listen --forward-to localhost:3000/api/stripe/webhook`. It prints a `whsec_…` secret to use while it runs.
+- If an email can't be sent, the site asks Stripe to retry (for up to three days). Failed deliveries show under the endpoint in the Dashboard.
+- Also turn on Stripe's own emails (Settings → Emails: successful payments) for customer receipts.
 
 Set up in Stripe, in test mode first and again in live mode: **products and prices**, where each Price's lookup key is the site's SKU (e.g. `BOS-ORIGINAL-4OZ`), with the same amount as the site's confirmed price. Delivery fees come from the site's own settings, so no shipping rates are needed in Stripe.
 

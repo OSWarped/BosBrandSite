@@ -72,10 +72,17 @@ Requirements: [website-regulations.md](website-regulations.md). Status of each: 
 - **Records:** each order's metadata stores the delivery or pickup details and the recipe version of each product.
 - **Pages:** Delivery & Pickup, Refund Policy (template), private Feedback form, notice in the FAQ, and permanent QR links (`/p/<code>`).
 
-### Step 4: orders and fulfilment
-- **Add a webhook route** (`/api/stripe/webhook`) that verifies Stripe's signature and handles `checkout.session.completed`.
-- **Notify Bo’s of each paid order:** an email through Resend to the order inbox, plus Stripe's own dashboard notification.
-- **Customer receipts** come from Stripe.
+### Step 4: orders and fulfilment ✅ built (Phase 2, stage 3)
+- **Webhook route** [`/api/stripe/webhook`](../src/app/api/stripe/webhook/route.ts) verifies Stripe's signature on every request. Setup: [Environment → Order webhook](environment.md#order-webhook).
+- **Each paid order emails Bo’s** ([`order-notifications.ts`](../src/lib/commerce/order-notifications.ts)) with:
+  - the delivery address, day and phone, or the pickup place and time;
+  - customer contact details, items and totals;
+  - the recipe version of each product;
+  - this year's sales against the $150,000 limit;
+  - a link to the payment in Stripe.
+- **Each paid order also emails the customer** a confirmation with delivery or pickup details, the producer identification (DSHS number or address) and the cottage food disclosure. Stripe's own receipt can be turned on as well.
+- **Delayed payment methods** are announced only once paid; a failed payment emails Bo’s not to fulfill.
+- **No duplicates:** each email has an idempotency key, and the payment is marked `bos_notified` once announced. Test-mode orders are marked [TEST].
 - **Fulfilment happens from the Stripe dashboard at first:** the delivery address, day or pickup time is on each payment. Track deliveries there or in a simple spreadsheet. No shipping labels or carriers while operating under the Cottage Food Law.
 
 ### Step 5: site updates

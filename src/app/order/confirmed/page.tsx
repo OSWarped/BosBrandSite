@@ -7,7 +7,7 @@ import { ButtonLink, Container } from "@/components/ui/primitives";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { formatCents } from "@/lib/commerce/catalog";
-import { loadOrder } from "@/lib/commerce/orders";
+import { loadOrder, producerLine } from "@/lib/commerce/orders";
 import { getStripe } from "@/lib/commerce/stripe";
 
 export const metadata: Metadata = { title: "Order Confirmed", robots: { index: false, follow: false } };
@@ -50,15 +50,7 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
   }
 
   // The label's operator identification, given only after payment (cottage food rules).
-  const env = getEnv();
-  const producer =
-    features.regulatoryMode !== "cottage"
-      ? null
-      : env.DSHS_REGISTRATION_NUMBER
-        ? `Bo’s, Texas cottage food registration ${env.DSHS_REGISTRATION_NUMBER}`
-        : env.OPERATOR_LABEL_ADDRESS
-          ? `Bo’s, ${env.OPERATOR_LABEL_ADDRESS}`
-          : null;
+  const producer = producerLine(getEnv(), features.regulatoryMode);
 
   return (
     <div className="max-w-2xl">

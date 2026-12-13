@@ -1,0 +1,159 @@
+import type Stripe from "stripe";
+import { describe, expect, it, vi } from "vitest";
+import type { SiteEmail } from "@/lib/forms/delivery";
+import { type NotificationDeps, handleStripeEvent } from "./order-notifications";
+import { producerLine } from "./orders";
+
+const ID = "cs_test_a1B2c3D4e5F6g7H8";
+
+/** Test data, not real customers. */
+const session = (extra: Partial<Stripe.Checkout.Session> = {}, metadata: Record<string, string> = {}) =>
+  ({
+    id: ID,
+    livemode: false,
+    status: "complete",
+    payment_status: "paid",
+    metadata: {
+      source: "bos-website",
+      fulfillment: "delivery",
+      delivery_day: "Tuesday evening",
+      delivery_zip: "77441",
+      labels: "BOS-ORIGINAL-4OZ@r1",
+      ...metadata,
+    },
+    customer_details: { name: "Ada Shopper", email: "ada@example.com", phone: null },
+    amount_subtotal: 2900,
+    amount_total: 2900,
+    total_details: { amount_discount: 0, amount_tax: 0, amount_shipping: 0 },
+    line_items: {
+      data: [
+        { description: "The Original", quantity: 2, amount_total: 2400 },
+        { description: "Local delivery by Bo’s", quantity: 1, amount_total: 500 },
+      ],
+    },
+    payment_intent: {
+      id: "pi_123",
+      metadata: {},
+      shipping: {
+        name: "Ada Shopper",
+        phone: "2815550100",
+        address: { line1: "1 Main St", line2: "Apt 2", city: "Fulshear", state: "TX", postal_code: "77441", country: "US" },
+      },
+    },
+    ...extra,
+  }) as unknown as Stripe.Checkout.Session;
+
+const event = (type: string, object: Stripe.Checkout.Session) => ({ id: "evt_1", type, data: { object } }) as unknown as Stripe.Event;
+
+function deps(stored: Stripe.Checkout.Session = session(), overrides: Partial<NotificationDeps> = {}) {
+  const sent: SiteEmail[] = [];
+  const d = {
+    stripe: {
+      checkout: { sessions: { retrieve: vi.fn(async () => stored) } },
+      paymentIntents: { update: vi.fn(async () => ({}) as Stripe.PaymentIntent) },
+    },
+    send: vi.fn(async (email: SiteEmail) => void sent.push(email)),
+    sales: async () => ({ year: 2027, totalCents: 126_000_00, threshold: { atCents: 125_000_00, level: "warning", action: "Escalated compliance warning" } as const }),
+    producer: producerLine({ DSHS_REGISTRATION_NUMBER: "TEST-123" }, "cottage"),
+    disclosure: "THE DISCLOSURE.",
+    siteUrl: new URL("https://bos.example"),
+    ...overrides,
+  };
+  return { d, sent };
+}
+
+describe("handleStripeEvent", () => {
+  it("emails Bo’s everything needed to deliver a paid order, then the customer", async () => {
+    const { d, sent } = deps();
+    expect(await handleStripeEvent(event("checkout.session.completed", session()), d)).toBe("notified");
+    expect(sent).toHaveLength(2);
+
+    const [business, customer] = sent;
+    expect(business.to).toBeUndefined();
+    expect(business.subject).toBe("[TEST] New order E5F6G7H8: Local delivery on Tuesday evening");
+    expect(business.replyTo).toBe("ada@example.com");
+    expect(business.idempotencyKey).toBe(`order-${ID}`);
+    for (const text of ["1 Main St", "Apt 2", "Fulshear TX 77441", "Phone: 2815550100", "2 × The Original  $24.00", "Total paid  $29.00", "BOS-ORIGINAL-4OZ@r1", "$126,000.00 of $150,000: ESCALATED COMPLIANCE WARNING", "dashboard.stripe.com/test/payments/pi_123", "No carriers"]) {
+      expect(business.text).toContain(text);
+    }
+
+    expect(customer).toMatchObject({ to: "ada@example.com", subject: "Your Bo’s order E5F6G7H8", idempotencyKey: `confirmation-${ID}` });
+    expect(customer.text).toContain("Thank you for your order, Ada!");
+    expect(customer.text).toContain("We’ll deliver it ourselves on Tuesday evening, to 1 Main St, Apt 2, Fulshear TX 77441.");
+    expect(customer.text).toContain("Producer: Bo’s, Texas cottage food registration TEST-123");
+    expect(customer.text).toContain("THE DISCLOSURE.");
+
+    expect(d.stripe.paymentIntents.update).toHaveBeenCalledWith("pi_123", { metadata: { bos_notified: "true" } });
+  });
+
+  it("describes pickup orders", async () => {
+    const pickup = session({}, { fulfillment: "pickup", pickup_location: "Market booth", pickup_window: "Sat 9–11" });
+    const { d, sent } = deps(pickup);
+    await handleStripeEvent(event("checkout.session.completed", pickup), d);
+    expect(sent[0].subject).toContain("Pickup at Market booth, Sat 9–11");
+    expect(sent[0].text).not.toContain("Deliver to:");
+    expect(sent[1].text).toContain("Pickup: Market booth, Sat 9–11.");
+  });
+
+  it("never sends twice when Stripe resends the event", async () => {
+    const notified = session({ payment_intent: { id: "pi_123", metadata: { bos_notified: "true" } } as unknown as Stripe.PaymentIntent });
+    const { d, sent } = deps(notified);
+    expect(await handleStripeEvent(event("checkout.session.completed", notified), d)).toBe("already-notified");
+    expect(sent).toEqual([]);
+  });
+
+  it("doesn't mark the order as notified if an email fails, so Stripe retries", async () => {
+    const { d } = deps(session(), { send: vi.fn(async () => Promise.reject(new Error("Resend responded with HTTP 500"))) });
+    await expect(handleStripeEvent(event("checkout.session.completed", session()), d)).rejects.toThrow("HTTP 500");
+    expect(d.stripe.paymentIntents.update).not.toHaveBeenCalled();
+  });
+
+  it("waits for delayed payments, then announces them", async () => {
+    const unpaid = session({ payment_status: "unpaid" });
+    const { d, sent } = deps();
+    expect(await handleStripeEvent(event("checkout.session.completed", unpaid), d)).toBe("awaiting-payment");
+    expect(sent).toEqual([]);
+    expect(await handleStripeEvent(event("checkout.session.async_payment_succeeded", session()), d)).toBe("notified");
+    expect(sent).toHaveLength(2);
+  });
+
+  it("tells Bo’s not to fulfill an order whose payment failed", async () => {
+    const { d, sent } = deps();
+    expect(await handleStripeEvent(event("checkout.session.async_payment_failed", session()), d)).toBe("payment-failed");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].subject).toBe("[TEST] Payment failed for order E5F6G7H8: don’t fulfill");
+    expect(sent[0].idempotencyKey).toBe(`failed-${ID}`);
+  });
+
+  it("ignores other events and other sources", async () => {
+    const { d, sent } = deps();
+    expect(await handleStripeEvent(event("payment_intent.succeeded", session()), d)).toBe("ignored");
+    expect(await handleStripeEvent(event("checkout.session.completed", session({ metadata: { source: "elsewhere" } })), d)).toBe("ignored");
+    expect(sent).toEqual([]);
+  });
+
+  it("still notifies Bo’s when the customer left no email or sales can't be totalled", async () => {
+    const noEmail = session({ customer_details: null });
+    const { d, sent } = deps(noEmail, { sales: async () => null });
+    await handleStripeEvent(event("checkout.session.completed", noEmail), d);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain("Couldn't be calculated");
+  });
+
+  it("drops the TEST markers in live mode", async () => {
+    const live = session({ livemode: true });
+    const { d, sent } = deps(live);
+    await handleStripeEvent(event("checkout.session.completed", live), d);
+    expect(sent[0].subject).toMatch(/^New order/);
+    expect(sent[0].text).not.toContain("TEST MODE");
+    expect(sent[0].text).toContain("dashboard.stripe.com/payments/pi_123");
+  });
+});
+
+describe("producerLine", () => {
+  it("prefers the DSHS registration number and applies only in cottage food mode", () => {
+    expect(producerLine({ DSHS_REGISTRATION_NUMBER: "A1", OPERATOR_LABEL_ADDRESS: "x" }, "cottage")).toContain("registration A1");
+    expect(producerLine({ OPERATOR_LABEL_ADDRESS: "1 Somewhere" }, "cottage")).toBe("Bo’s, 1 Somewhere");
+    expect(producerLine({ DSHS_REGISTRATION_NUMBER: "A1" }, "commercial")).toBeNull();
+  });
+});

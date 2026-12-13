@@ -41,7 +41,7 @@ const schema = z
     ),
     /** Not needed by hosted Checkout; accepted so a copied key pair doesn't fail validation. */
     STRIPE_PUBLISHABLE_KEY: optional(z.string().regex(/^pk_(test|live)_\w+$/, "must start with pk_test_ or pk_live_")),
-    /** Signing secret for the order webhook (Phase 2, stage 3). */
+    /** Signing secret for the order webhook (/api/stripe/webhook). Required when commerce is on. */
     STRIPE_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_\w+$/, "must start with whsec_")),
     /** "true" asks Stripe Tax to calculate sales tax at checkout (Stripe Tax must be set up first). */
     STRIPE_AUTOMATIC_TAX: z.preprocess(blankToUndefined, z.enum(["true", "false"]).default("false")),
@@ -132,6 +132,11 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
   }
   if (features.commerce) {
     if (!stripeMode) problems.push("STRIPE_SECRET_KEY: Required when commerce is on");
+    // Paid orders must reach Bo’s: the webhook needs its secret and an email provider.
+    if (!env.STRIPE_WEBHOOK_SECRET) problems.push("STRIPE_WEBHOOK_SECRET: Required when commerce is on (order notifications)");
+    if (env.CONTACT_EMAIL_PROVIDER === "none") {
+      problems.push("CONTACT_EMAIL_PROVIDER: must be resend (or log, for local testing) when commerce is on, so order emails are sent");
+    }
     if (env.VERCEL_ENV === "production" && stripeMode === "test") {
       problems.push("STRIPE_SECRET_KEY: Production must use a live key (sk_live_…), or customers can't actually pay");
     }

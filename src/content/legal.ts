@@ -28,6 +28,8 @@ export const privacyPolicy: LegalDoc = {
       body: [
         "Contact form: when you send us a message, we collect your name, email address, inquiry topic, optional business name and your message, so we can reply.",
         "Email list: if you subscribe, we collect your email address and the date you subscribed, so we can send the updates you asked for. Every email includes a way to unsubscribe.",
+        "Feedback: if you send us feedback, we collect what you tell us, and your name and email address only if you give them. Feedback is never published.",
+        "Orders: [only once online ordering opens] when you order, we collect your name, email address, and for local delivery your address and phone number, so we can deliver or hand over your order and contact you about it. Payments are processed by Stripe, which receives your payment details directly; we never see or store your card number. [How long order records are kept.]",
       ],
     },
     {

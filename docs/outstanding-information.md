@@ -108,7 +108,9 @@ Not needed for launch. These come first when online sales are planned (see the [
 - [ ] **Online prices, shipping rates and areas, local pickup details**, and a returns/refund policy.
 - [ ] **Packaging for shipping** in Texas heat.
 - [ ] **Stripe:** the account is already tied to the LLC's bank account. Confirm the business details in Stripe match the LLC's legal name.
-- [ ] **Stripe setup** (test mode first, then live): a Price per SKU with the SKU as its lookup key, and optionally Stripe Tax. See [Environment](environment.md#stripe).
+- [ ] **Stripe setup** (test mode first, then live): a Price per SKU with the SKU as its lookup key, the order webhook endpoint and its signing secret, and optionally Stripe Tax. See [Environment](environment.md#stripe).
+- [ ] **Resend:** verify the sending domain, so order confirmations reach customers' inboxes. Choose the inbox that receives orders (`CONTACT_TO_EMAIL`).
+- [ ] **Order email wording** ([`order-notifications.ts`](../src/lib/commerce/order-notifications.ts)): the customer confirmation text.
 - [ ] **Cottage food details** (see [Regulatory compliance](regulatory-compliance.md)):
   - delivery ZIP codes, area description, fee, minimum order and days; pickup locations and times;
   - for The Original: confirmed ingredients, allergens (and any cross-contact advisory), storage instructions, non-TCS confirmation, recipe version, and label and safety sign-off;

@@ -36,14 +36,14 @@ Not settled yet:
 | 5.1 | Label information before payment | 🟡 | “Label information” section on each product page (no operator address). Linked from the bag. Waiting on confirmed ingredients, allergens and storage. |
 | 5.1 | No sale without complete information | ✅ | A product can't be bought until ingredients, allergens, storage, TCS status, recipe version, label approval and safety review are all confirmed. |
 | 5.2 | Exact disclosure, before payment | ✅ | Product pages, the checkout form, and next to Stripe's Pay button. |
-| 5.3 | Address only after payment, never hard-coded | 🟡 | `DSHS_REGISTRATION_NUMBER` or `OPERATOR_LABEL_ADDRESS` (settings, not code), shown only on the order confirmation page. Order emails follow in stage 3. |
+| 5.3 | Address only after payment, never hard-coded | 🟡 | `DSHS_REGISTRATION_NUMBER` or `OPERATOR_LABEL_ADDRESS` (settings, not code), shown only after payment: on the order confirmation page and in the customer's confirmation email. |
 | 6 | Allergens per product, cross-contact, no unsupported claims | 🟡 | Per-product fields, shown prominently. Unconfirmed allergens block online sale. |
 | 6 | Allergen history per order | ✅ | Each order records the recipe version of every product. The label content for each version is kept in git history. |
 | 7 | Subscriptions | ➖ | Not built; `FEATURE_SUBSCRIPTIONS` does nothing. They would have to use the same delivery checks. |
 | 8 | Marketing and health claims | ✅ | No health, diet or “free-from” claims on the site; content rules forbid unverified claims. |
 | 9 | Product record fields | ✅ | Product fields added: storage, TCS, recipe version, label and safety review, cross-contact advisory, QR code. Inventory and photos already existed. |
 | 10 | $150,000 limit | ✅ | Checkout refuses orders that would pass the limit, and refuses everything if the year's sales can't be confirmed. |
-| 10 | Thresholds at $75k / $100k / $125k / $140k | ✅ | Server-log warnings; added to order emails in stage 3. |
+| 10 | Thresholds at $75k / $100k / $125k / $140k | ✅ | Server-log warnings at checkout; each order email to Bo’s shows the year's total and any threshold reached. |
 | 10 | Dashboard, recording sales outside the website | ⬜ | For now a single setting, `OTHER_SALES_YTD`, updated by hand. A dashboard needs a database (not built). |
 | 11 | Wholesale | ➖ | Disabled (`FEATURE_WHOLESALE`). |
 | 12 | QR codes | ✅ | Permanent `/p/<code>` links (e.g. `/p/original`), plus a feedback link on each product page. Reordering works once online sales open. |

@@ -87,22 +87,31 @@ export async function deliverFeedback(env: ServerEnv, input: FeedbackInput, prod
 
 // ---------------------------------------------------------------------------
 
-/** Sends a plain-text email to the business inbox (CONTACT_TO_EMAIL). */
-async function sendSiteEmail(
-  env: ServerEnv,
-  email: { subject: string; text: string; replyTo?: string },
-  source: string,
-  fetchImpl: Fetch,
-) {
+export type SiteEmail = {
+  subject: string;
+  text: string;
+  /** Defaults to the business inbox (CONTACT_TO_EMAIL). */
+  to?: string;
+  replyTo?: string;
+  /** Resend sends at most one email per key (within 24 hours), so retries can't duplicate it. */
+  idempotencyKey?: string;
+};
+
+/** Sends a plain-text email through the configured provider. */
+export async function sendSiteEmail(env: ServerEnv, email: SiteEmail, source: string, fetchImpl: Fetch = fetch) {
   switch (env.CONTACT_EMAIL_PROVIDER) {
     case "resend": {
       const res = await fetchImpl("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+          ...(email.idempotencyKey && { "Idempotency-Key": email.idempotencyKey }),
+        },
         // Plain text only: user input is never interpreted as HTML.
         body: JSON.stringify({
           from: env.CONTACT_FROM_EMAIL,
-          to: [env.CONTACT_TO_EMAIL],
+          to: [email.to ?? env.CONTACT_TO_EMAIL],
           ...(email.replyTo && { reply_to: email.replyTo }),
           subject: email.subject,
           text: email.text,
@@ -111,7 +120,9 @@ async function sendSiteEmail(
       return expectOk(res, "Resend");
     }
     case "log":
-      console.info(`\n[${source}: log provider, not delivered]\nSubject: ${email.subject}\n${email.text}\n`);
+      console.info(
+        `\n[${source}: log provider, not delivered]\nTo: ${email.to ?? "(business inbox)"}\nSubject: ${email.subject}\n${email.text}\n`,
+      );
       return;
     case "none":
       throw new DeliveryError("Contact email is not configured");

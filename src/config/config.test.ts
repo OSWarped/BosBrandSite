@@ -60,6 +60,8 @@ describe("environment", () => {
       REGULATORY_CONFIRMED: "true",
       DSHS_REGISTRATION_NUMBER: "TEST-0000",
       OTHER_SALES_YTD: "2027:0",
+      STRIPE_WEBHOOK_SECRET: "whsec_FAKE0000",
+      CONTACT_EMAIL_PROVIDER: "log",
     };
     // Fake keys: shaped like Stripe's, but not real.
     const test = "sk_test_FAKE0000";
@@ -69,6 +71,11 @@ describe("environment", () => {
       expect(parseEnv({}).stripeMode).toBeNull();
       expect(() => parseEnv(on)).toThrow(/STRIPE_SECRET_KEY: Required/);
       expect(parseEnv({ ...on, STRIPE_SECRET_KEY: test }).stripeMode).toBe("test");
+    });
+
+    it("needs order notifications to be possible before selling", () => {
+      expect(() => parseEnv({ ...on, STRIPE_WEBHOOK_SECRET: "", STRIPE_SECRET_KEY: test })).toThrow(/STRIPE_WEBHOOK_SECRET: Required/);
+      expect(() => parseEnv({ ...on, CONTACT_EMAIL_PROVIDER: "none", STRIPE_SECRET_KEY: test })).toThrow(/order emails/);
     });
 
     it("rejects a publishable key in the secret slot", () => {
@@ -83,7 +90,13 @@ describe("environment", () => {
   });
 
   describe("Texas Cottage Food Law", () => {
-    const on = { FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true", STRIPE_SECRET_KEY: "sk_test_FAKE0000" };
+    const on = {
+      FEATURE_COMMERCE: "true",
+      REGULATORY_CONFIRMED: "true",
+      STRIPE_SECRET_KEY: "sk_test_FAKE0000",
+      STRIPE_WEBHOOK_SECRET: "whsec_FAKE0000",
+      CONTACT_EMAIL_PROVIDER: "log",
+    };
 
     it("refuses conventional shipping", () => {
       expect(() => parseEnv({ FEATURE_SHIPPING: "true" })).toThrow(/isn't allowed under the Texas Cottage Food Law/);

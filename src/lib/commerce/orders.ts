@@ -4,6 +4,21 @@ import type Stripe from "stripe";
 /** Checkout Session IDs as Stripe issues them. Anything else is rejected before calling Stripe. */
 const SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
+/**
+ * The label's operator identification, given to customers only after
+ * payment (Texas Cottage Food Law): the DSHS registration number, or the
+ * operator's address if not registered. Null outside cottage food mode.
+ */
+export function producerLine(
+  env: { DSHS_REGISTRATION_NUMBER?: string; OPERATOR_LABEL_ADDRESS?: string },
+  mode: "cottage" | "commercial",
+): string | null {
+  if (mode !== "cottage") return null;
+  if (env.DSHS_REGISTRATION_NUMBER) return `Bo’s, Texas cottage food registration ${env.DSHS_REGISTRATION_NUMBER}`;
+  if (env.OPERATOR_LABEL_ADDRESS) return `Bo’s, ${env.OPERATOR_LABEL_ADDRESS}`;
+  return null;
+}
+
 /** A short, readable order reference derived from the session ID (shown to shoppers and in order emails). */
 export const orderReference = (sessionId: string) => sessionId.slice(-8).toUpperCase();
 

@@ -15,5 +15,9 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Vitest 5's file-system module cache (node_modules/.vitest-cache) went
+    // stale after source changes, failing every file with "failed to find the
+    // current suite". Turned off; the cold-start cost is small here.
+    fsModuleCache: false,
   },
 });
