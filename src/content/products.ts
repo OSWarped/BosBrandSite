@@ -5,7 +5,10 @@ import type { product } from "./schema";
 /**
  * Product catalog. To add a product: copy an entry, give it a unique slug,
  * and keep `status: "draft"` until it is ready to be shown publicly.
- * Prices, nutrition, allergens and full ingredients stay `pending` until confirmed.
+ * Prices, nutrition, allergens, full ingredients, storage and TCS status stay
+ * `pending` until confirmed. A product can't be sold online until every label
+ * field is verified and `review.label` and `review.safety` are true (see
+ * docs/content-guide.md, “Sell a product online”).
  */
 export const products = [
   {
@@ -31,6 +34,10 @@ export const products = [
     ]),
     allergens: pending("Allergen statement must be confirmed against the final label"),
     nutrition: pending("Nutrition Facts panel not yet available"),
+    storage: pending("Storage instructions must be verified (food safety)"),
+    tcs: pending("Product safety validation must confirm non-TCS"),
+    review: { label: false, safety: false },
+    qrCode: "original",
     suggestedUses: [
       "Blended into smoothies",
       "Swirled into yogurt bowls",
@@ -76,6 +83,8 @@ export const products = [
     ingredients: pending("Recipe in development"),
     allergens: pending("Recipe in development"),
     nutrition: pending("Recipe in development"),
+    storage: pending("Recipe in development"),
+    tcs: pending("Recipe in development"),
     suggestedUses: [],
     images: [{ kind: "placeholder", label: "Chocolate", needed: "Product photography", aspect: "portrait" }],
     variants: [
@@ -101,6 +110,8 @@ export const products = [
     ingredients: pending("Recipe in development"),
     allergens: pending("Recipe in development"),
     nutrition: pending("Recipe in development"),
+    storage: pending("Recipe in development"),
+    tcs: pending("Recipe in development"),
     suggestedUses: [],
     images: [{ kind: "placeholder", label: "Cinnamon", needed: "Product photography", aspect: "portrait" }],
     variants: [

@@ -113,3 +113,24 @@ test.describe("without JavaScript", () => {
     await expect(form.getByRole("status")).toContainText("Thank you!");
   });
 });
+
+test.describe("feedback form", () => {
+  test("preselects the product from the link, validates, then sends privately", async ({ page }) => {
+    await page.goto("/feedback?product=the-original");
+    const form = page.getByRole("main");
+    await expect(form.getByLabel("Product")).toHaveValue("the-original");
+
+    await form.getByLabel("Your feedback").fill("Too short");
+    await waitLikeAHuman(page);
+    await form.getByRole("button", { name: "Send feedback" }).click();
+    await expect(form.getByText("Please choose a topic.")).toBeVisible();
+
+    await form.getByLabel("What’s this about?").selectOption("food-safety");
+    await form.getByLabel("Batch number").fill("B-12");
+    await form.getByRole("radio", { name: "4 out of 5" }).check();
+    await form.getByLabel("Your feedback").fill("The jar lid was loose when we opened it.");
+    await waitLikeAHuman(page);
+    await form.getByRole("button", { name: "Send feedback" }).click();
+    await expect(page.getByRole("status")).toContainText("Thank you!");
+  });
+});

@@ -125,8 +125,36 @@ export const product = z.object({
   featuredIngredients: z.array(slug),
   /** Complete ingredient statement, in label order. */
   ingredients: verifiable(z.array(z.string())),
-  allergens: verifiable(z.object({ contains: z.array(z.string()), statement: z.string().optional() })),
+  /**
+   * Major food allergens in this product, e.g. ["Almonds", "Cashews",
+   * "Macadamia nuts", "Coconut"]. `crossContact` is an optional advisory
+   * (e.g. “Made in a kitchen that also handles peanuts.”). Never claim a
+   * product is free of an allergen unless that has been verified.
+   */
+  allergens: verifiable(
+    z.object({ contains: z.array(z.string()), statement: z.string().optional(), crossContact: z.string().optional() }),
+  ),
   nutrition: verifiable(nutritionFacts),
+  /** Storage instructions as printed on the label, e.g. “Store in a cool, dry place.” */
+  storage: verifiable(z.string()),
+  /**
+   * Time/temperature control for safety. Only non-TCS products can be sold
+   * online at the moment (TCS foods need DSHS registration and extra labeling).
+   */
+  tcs: verifiable(z.enum(["non-tcs", "tcs"])),
+  /** Recipe version on the current label, e.g. “2027-01”. Recorded with each online order. */
+  recipeVersion: z.string().optional(),
+  /** Sign-offs required before a product can be sold online. */
+  review: z
+    .object({
+      /** The label (and the label information on this site) has been checked and approved. */
+      label: z.boolean(),
+      /** Product safety and storage requirements have been established. */
+      safety: z.boolean(),
+    })
+    .default({ label: false, safety: false }),
+  /** Short code for the QR code on the jar: bos.example/p/<code> sends people to this page. */
+  qrCode: slug.optional(),
   suggestedUses: z.array(z.string()),
   images: z.array(imageAsset).min(1),
   variants: z.array(productVariant).min(1),
@@ -215,6 +243,44 @@ export const retailPartner = z.object({
   products: z.array(slug).default([]),
 });
 export type RetailPartner = z.infer<typeof retailPartner>;
+
+// ---------------------------------------------------------------------------
+// Local delivery & pickup (Texas Cottage Food Law: personal delivery only)
+// ---------------------------------------------------------------------------
+
+const zip5 = z.string().regex(/^\d{5}$/, "5-digit ZIP code");
+
+export const pickupLocation = z.object({
+  id: slug,
+  /** e.g. “Fulshear Farmers Market booth” or “Pickup in Fulshear (by appointment)”. */
+  name: z.string(),
+  /** Where and how; for pickup at home, never the address (it is sent after the order). */
+  description: z.string(),
+  /** Public address, only for public places such as a market. */
+  address: address.optional(),
+  /** Times a shopper can choose, e.g. “Saturday, 9–11 am”. */
+  windows: verifiable(z.array(z.string()).min(1)),
+  /** Switch a location off temporarily without deleting it. */
+  enabled: z.boolean(),
+});
+export type PickupLocation = z.infer<typeof pickupLocation>;
+
+export const fulfillmentSettings = z.object({
+  localDelivery: z.object({
+    /** Switch delivery off temporarily (FEATURE_LOCAL_DELIVERY must also be on). */
+    enabled: z.boolean(),
+    /** Delivery area. Checkout refuses any other ZIP code. */
+    zipCodes: verifiable(z.array(zip5).min(1)),
+    /** Plain-language description of the area, e.g. “Fulshear and nearby Katy”. */
+    areaDescription: verifiable(z.string()),
+    feeCents: verifiable(z.number().int().nonnegative()),
+    minimumOrderCents: verifiable(z.number().int().nonnegative()),
+    /** Days a shopper can choose, e.g. “Tuesday evening”. */
+    days: verifiable(z.array(z.string()).min(1)),
+  }),
+  pickupLocations: z.array(pickupLocation),
+});
+export type FulfillmentSettings = z.infer<typeof fulfillmentSettings>;
 
 // ---------------------------------------------------------------------------
 // FAQ

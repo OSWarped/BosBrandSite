@@ -42,6 +42,14 @@ export const faqs = [
     ),
   },
   {
+    id: "shipping",
+    category: "buying",
+    question: "Do you ship?",
+    answer: verified(
+      "Not at this time. Bo’s operates under the Texas Cottage Food Law, so our products aren’t shipped or mailed. You’ll find us in person, close to home.",
+    ),
+  },
+  {
     id: "allergens",
     category: "ingredients",
     question: "What allergens are present?",

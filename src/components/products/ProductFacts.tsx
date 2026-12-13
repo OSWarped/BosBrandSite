@@ -13,8 +13,9 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
 }
 
 /**
- * Product fact sheet. Every unverified fact falls back to neutral wording;
- * allergens fall back to what the label itself states.
+ * Product fact sheet. Every unverified fact falls back to neutral wording.
+ * Allergens are repeated here so they're prominent; the full label is in
+ * LabelInformation.
  */
 export function ProductFacts({ product, ingredients }: { product: Product; ingredients: Ingredient[] }) {
   const variant = product.variants[0];
@@ -23,11 +24,6 @@ export function ProductFacts({ product, ingredients }: { product: Product; ingre
   return (
     <dl className="border-b border-navy/15">
       {ingredients.length > 0 && <Row term="Featured">{listToSentence(ingredients.map((i) => i.name))}</Row>}
-      <Row term="Ingredients">
-        <Pending value={product.ingredients} fallback="Complete ingredient list coming soon.">
-          {(all) => `${listToSentence(all)}.`}
-        </Pending>
-      </Row>
       <Row term="Allergens">
         <Pending
           value={product.allergens}
@@ -37,7 +33,9 @@ export function ProductFacts({ product, ingredients }: { product: Product; ingre
               : "Allergen statement coming soon; always check the jar label."
           }
         >
-          {(a) => a.statement ?? `Contains ${listToSentence(a.contains)}.`}
+          {(a) => (
+            <span className="font-semibold text-navy">{a.statement ?? `Contains ${listToSentence(a.contains)}.`}</span>
+          )}
         </Pending>
       </Row>
       {product.suggestedUses.length > 0 && <Row term="Try it">{product.suggestedUses.join(" · ")}</Row>}

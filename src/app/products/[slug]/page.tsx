@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AddToBag } from "@/components/commerce/AddToBag";
+import { LabelInformation } from "@/components/products/LabelInformation";
 import { ProductFacts } from "@/components/products/ProductFacts";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { Media } from "@/components/ui/Media";
@@ -11,6 +13,7 @@ import { ButtonLink, Container, Eyebrow, SectionHeading } from "@/components/ui/
 import { features } from "@/config/features";
 import { getCatalog, getFeaturedIngredients, getProduct, getProducts, getRecipesForProduct, toRecipeSummary } from "@/lib/content";
 import { pageMetadata, seoContext } from "@/lib/seo";
+import { COTTAGE_FOOD_NOTICE } from "@/lib/regulatory";
 import { breadcrumbLd, productLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
@@ -37,6 +40,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   // Present only when commerce is on, the product sells online and its price is confirmed.
   const forSale = getCatalog().find((item) => item.productSlug === product.slug);
   const ctx = seoContext();
+  const cottage = features.regulatoryMode === "cottage";
 
   return (
     <>
@@ -89,6 +93,14 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               {forSale ? (
                 <div className="mt-10 space-y-6">
                   <AddToBag item={forSale} />
+                  {cottage && (
+                    <p role="note" className="border-l-2 border-gold bg-paper px-5 py-4 text-sm text-ink-muted">
+                      {COTTAGE_FOOD_NOTICE}{" "}
+                      <Link href="/delivery" className="underline decoration-gold underline-offset-4 hover:text-red">
+                        Delivery and pickup details
+                      </Link>
+                    </p>
+                  )}
                   <ButtonLink href="/contact" variant="secondary">
                     Ask a question
                   </ButtonLink>
@@ -103,6 +115,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   </ButtonLink>
                 </div>
               )}
+
+              <div className="mt-16">
+                <LabelInformation product={product} cottage={cottage} />
+              </div>
 
               <section aria-labelledby="nutrition-title" className="mt-16">
                 <h2 id="nutrition-title" className="font-serif text-title">
@@ -137,6 +153,16 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   </Pending>
                 </div>
               </section>
+
+              <p className="mt-12 text-sm text-ink-muted">
+                Bought a jar? We’d love to hear how you liked it.{" "}
+                <Link
+                  href={`/feedback?product=${product.slug}`}
+                  className="underline decoration-gold underline-offset-4 hover:text-red"
+                >
+                  Share private feedback
+                </Link>
+              </p>
             </div>
           </div>
         </Container>

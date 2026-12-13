@@ -2,8 +2,9 @@
 
 import { getEnv } from "@/config/env";
 import { clientKey } from "@/lib/client-key";
-import { DeliveryError, deliverContactMessage, subscribeToNewsletter } from "@/lib/forms/delivery";
-import { contactSchema, fieldErrorsFrom, newsletterSchema, type FormState } from "@/lib/forms/schemas";
+import { getProducts } from "@/lib/content";
+import { DeliveryError, deliverContactMessage, deliverFeedback, subscribeToNewsletter } from "@/lib/forms/delivery";
+import { contactSchema, feedbackSchema, fieldErrorsFrom, newsletterSchema, type FormState } from "@/lib/forms/schemas";
 import { checkSubmission, createRateLimiter } from "@/lib/forms/spam";
 
 /**
@@ -15,6 +16,7 @@ const TEN_MINUTES = 10 * 60 * 1000;
 const limiters = {
   contact: createRateLimiter({ limit: getEnv().FORM_RATE_LIMIT, windowMs: TEN_MINUTES }),
   newsletter: createRateLimiter({ limit: getEnv().FORM_RATE_LIMIT, windowMs: TEN_MINUTES }),
+  feedback: createRateLimiter({ limit: getEnv().FORM_RATE_LIMIT, windowMs: TEN_MINUTES }),
 };
 
 const str = (formData: FormData, key: string) => {
@@ -107,6 +109,60 @@ export async function subscribe(_prev: FormState<"email">, formData: FormData): 
     };
   } catch (error) {
     console.error(`[newsletter] subscribe failed: ${error instanceof DeliveryError ? error.message : "unexpected error"}`);
+    return { status: "error", message: UNAVAILABLE, values };
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+type FeedbackField = "product" | "batch" | "rating" | "topic" | "message" | "name" | "email";
+
+/** Private feedback. Emailed to Bo’s, never published. Food safety reports are flagged urgent. */
+export async function submitFeedback(_prev: FormState<FeedbackField>, formData: FormData): Promise<FormState<FeedbackField>> {
+  const env = getEnv();
+  const values = {
+    product: str(formData, "product"),
+    batch: str(formData, "batch"),
+    rating: str(formData, "rating"),
+    topic: str(formData, "topic"),
+    message: str(formData, "message"),
+    name: str(formData, "name"),
+    email: str(formData, "email"),
+  };
+
+  if (env.CONTACT_EMAIL_PROVIDER === "none") {
+    return { status: "error", message: "Our feedback form isn’t accepting messages yet.", values };
+  }
+
+  const spam = checkSubmission(formData);
+  if (!spam.ok && spam.reason === "honeypot") {
+    console.info("[feedback] discarded automated submission (honeypot)");
+    return { status: "success" };
+  }
+  if (!spam.ok) return { status: "error", message: TOO_QUICK, values };
+
+  if (!limiters.feedback.hit(await clientKey())) return { status: "error", message: TOO_MANY, values };
+
+  const parsed = feedbackSchema.safeParse(values);
+  const product = getProducts().find((p) => p.slug === values.product);
+  if (!parsed.success || (!product && values.product !== "other")) {
+    return {
+      status: "error",
+      message: "Please check the highlighted fields.",
+      fieldErrors: {
+        ...(parsed.success ? {} : fieldErrorsFrom(parsed.error)),
+        ...(!product && values.product !== "other" && { product: "Please choose a product." }),
+      },
+      values,
+    };
+  }
+
+  try {
+    await deliverFeedback(env, parsed.data, product ? `${product.name} ${product.category}` : "Other / not sure");
+    if (parsed.data.topic === "food-safety") console.warn("[feedback] food safety report received: check the inbox now");
+    return { status: "success" };
+  } catch (error) {
+    console.error(`[feedback] delivery failed: ${error instanceof DeliveryError ? error.message : "unexpected error"}`);
     return { status: "error", message: UNAVAILABLE, values };
   }
 }

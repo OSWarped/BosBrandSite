@@ -30,6 +30,31 @@ export const contactSchema = z.object({
 export type ContactInput = z.infer<typeof contactSchema>;
 
 export const newsletterSchema = z.object({ email });
+
+/** Private customer feedback (never published). */
+export const feedbackTopics = [
+  { value: "general", label: "General feedback" },
+  { value: "flavor", label: "Flavor suggestion" },
+  { value: "quality", label: "Product quality concern" },
+  { value: "packaging", label: "Packaging concern" },
+  { value: "food-safety", label: "Possible food safety issue (illness, foreign object, spoilage)" },
+] as const;
+
+export const feedbackSchema = z.object({
+  /** A product slug, or "other"; checked against the published products by the action. */
+  product: singleLine(80).pipe(z.string().min(1, "Please choose a product.")),
+  batch: singleLine(40).optional().default(""),
+  rating: z.enum(["", "1", "2", "3", "4", "5"], { error: "Please choose a rating from 1 to 5." }).optional().default(""),
+  topic: z.enum(feedbackTopics.map((t) => t.value) as [string, ...string[]], { error: "Please choose a topic." }),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Please include a little more detail (at least 10 characters).")
+    .max(5000, "Please keep your message under 5,000 characters."),
+  name: singleLine(120).optional().default(""),
+  email: z.union([z.literal(""), email]).optional().default(""),
+});
+export type FeedbackInput = z.infer<typeof feedbackSchema>;
 export type NewsletterInput = z.infer<typeof newsletterSchema>;
 
 /** Shape returned to forms by server actions. */

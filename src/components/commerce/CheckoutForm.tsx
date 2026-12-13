@@ -1,23 +1,47 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { type CheckoutState, startCheckout } from "@/app/actions/checkout";
-import { buttonClass, cx } from "@/components/ui/primitives";
-import { type BagLine } from "@/lib/commerce/catalog";
-import { type Fulfillment, fulfillmentLabels } from "@/lib/commerce/fulfillment";
+import { SelectField, TextField } from "@/components/forms/fields";
+import { buttonClass } from "@/components/ui/primitives";
+import { type BagLine, formatCents } from "@/lib/commerce/catalog";
+import { type Fulfillment, type FulfillmentOptions, availableMethods, fulfillmentLabels } from "@/lib/commerce/fulfillment";
+import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
 const initial: CheckoutState = { status: "idle" };
 
-/** Sends the bag to the server, which redirects to Stripe Checkout. */
-export function CheckoutForm({ lines, methods, testMode }: { lines: BagLine[]; methods: Fulfillment[]; testMode: boolean }) {
+type Props = { lines: BagLine[]; options: FulfillmentOptions; testMode: boolean; cottage: boolean };
+
+const radioCard =
+  "flex cursor-pointer gap-3 rounded-xs border border-navy/30 p-4 has-checked:border-navy has-checked:bg-cream";
+
+/**
+ * Delivery or pickup details, then off to Stripe. The server re-checks every
+ * choice (delivery area, minimum order, days, locations, times).
+ */
+export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
   const [state, action, pending] = useActionState(startCheckout, initial);
+  const values = state.values ?? {};
+  const errors = state.fieldErrors ?? {};
+  const methods = availableMethods(options);
+  const [method, setMethod] = useState<Fulfillment | undefined>(methods[0]);
+  const [locationId, setLocationId] = useState(options.pickup[0]?.id);
   const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // After an error, restore the choices the shopper had made (adjusting state
+  // while rendering, as React recommends, rather than in an effect).
+  const [handled, setHandled] = useState(state);
+  if (handled !== state) {
+    setHandled(state);
+    if (values.fulfillment === "delivery" || values.fulfillment === "pickup") setMethod(values.fulfillment);
+    if (values.location) setLocationId(values.location);
+  }
 
   useEffect(() => {
     if (state.status === "error") errorRef.current?.focus();
   }, [state]);
 
-  if (methods.length === 0) {
+  if (methods.length === 0 || !method) {
     return (
       <>
         <button type="button" disabled className={buttonClass("primary", "mt-6 w-full")}>
@@ -28,45 +52,127 @@ export function CheckoutForm({ lines, methods, testMode }: { lines: BagLine[]; m
     );
   }
 
+  const delivery = options.delivery;
+  const location = options.pickup.find((l) => l.id === locationId) ?? options.pickup[0];
+
   return (
-    <form action={action} className="mt-6">
+    <form action={action} noValidate className="mt-6" key={JSON.stringify(values)}>
       <input type="hidden" name="bag" value={JSON.stringify(lines)} />
 
       {methods.length > 1 ? (
         <fieldset className="mb-6">
           <legend className="label-caps text-[0.75rem]">How would you like your order?</legend>
           <div className="mt-3 space-y-3">
-            {methods.map((method, i) => (
-              <label
-                key={method}
-                className="flex cursor-pointer gap-3 rounded-xs border border-navy/30 p-4 has-checked:border-navy has-checked:bg-cream"
-              >
-                <input type="radio" name="fulfillment" value={method} defaultChecked={i === 0} className="mt-1 accent-navy" />
-                <span>
-                  <span className="block font-semibold">{fulfillmentLabels[method].title}</span>
-                  <span className="block text-sm text-ink-muted">{fulfillmentLabels[method].detail}</span>
-                </span>
+            {methods.map((m) => (
+              <label key={m} className={radioCard}>
+                <input
+                  type="radio"
+                  name="fulfillment"
+                  value={m}
+                  checked={method === m}
+                  onChange={() => setMethod(m)}
+                  className="mt-1 accent-navy"
+                />
+                <span className="font-semibold">{fulfillmentLabels[m]}</span>
               </label>
             ))}
           </div>
         </fieldset>
       ) : (
         <>
-          <input type="hidden" name="fulfillment" value={methods[0]} />
-          <p className="mb-6 text-sm">
-            <span className="font-semibold">{fulfillmentLabels[methods[0]].title}.</span>{" "}
-            <span className="text-ink-muted">{fulfillmentLabels[methods[0]].detail}</span>
-          </p>
+          <input type="hidden" name="fulfillment" value={method} />
+          <p className="label-caps mb-4 text-[0.75rem]">{fulfillmentLabels[method]}</p>
         </>
       )}
 
+      {method === "delivery" && delivery && (
+        <div className="space-y-5">
+          <p className="text-sm text-ink-muted">
+            We deliver your order ourselves to {delivery.areaDescription}.{" "}
+            {delivery.feeCents > 0 ? `Delivery is ${formatCents(delivery.feeCents)}` : "Delivery is free"}
+            {delivery.minimumOrderCents > 0 && `, with a ${formatCents(delivery.minimumOrderCents)} minimum order`}.
+          </p>
+          <SelectField
+            id="day"
+            label="Delivery day"
+            required
+            options={delivery.days.map((d) => ({ value: d, label: d }))}
+            placeholder="Choose a day"
+            defaultValue={values.day ?? ""}
+            error={errors.day}
+          />
+          <TextField id="name" label="Name" required autoComplete="name" maxLength={100} defaultValue={values.name} error={errors.name} />
+          <TextField id="line1" label="Street address" required autoComplete="address-line1" maxLength={120} defaultValue={values.line1} error={errors.line1} />
+          <TextField id="line2" label="Apartment, suite, gate code" autoComplete="address-line2" maxLength={120} defaultValue={values.line2} error={errors.line2} />
+          <div className="grid grid-cols-[1fr_7rem] gap-4">
+            <TextField id="city" label="City" required autoComplete="address-level2" maxLength={60} defaultValue={values.city} error={errors.city} />
+            <TextField id="zip" label="ZIP" required autoComplete="postal-code" inputMode="numeric" maxLength={10} defaultValue={values.zip} error={errors.zip} />
+          </div>
+          <TextField id="phone" label="Phone" type="tel" required autoComplete="tel" maxLength={20} defaultValue={values.phone} error={errors.phone} hint="So we can reach you about the delivery." />
+        </div>
+      )}
+
+      {method === "pickup" && location && (
+        <div className="space-y-5">
+          {options.pickup.length > 1 ? (
+            <fieldset>
+              <legend className="label-caps text-[0.75rem]">Pickup location</legend>
+              <div className="mt-3 space-y-3">
+                {options.pickup.map((l) => (
+                  <label key={l.id} className={radioCard}>
+                    <input
+                      type="radio"
+                      name="location"
+                      value={l.id}
+                      checked={location.id === l.id}
+                      onChange={() => setLocationId(l.id)}
+                      className="mt-1 accent-navy"
+                    />
+                    <span>
+                      <span className="block font-semibold">{l.name}</span>
+                      <span className="block text-sm text-ink-muted">{l.description}</span>
+                      {l.address && <span className="block text-sm text-ink-muted">{l.address}</span>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <div className="text-sm">
+              <input type="hidden" name="location" value={location.id} />
+              <p className="font-semibold">{location.name}</p>
+              <p className="text-ink-muted">{location.description}</p>
+              {location.address && <p className="text-ink-muted">{location.address}</p>}
+            </div>
+          )}
+          <SelectField
+            key={location.id}
+            id="window"
+            label="Pickup time"
+            required
+            options={location.windows.map((w) => ({ value: w, label: w }))}
+            placeholder="Choose a time"
+            defaultValue={values.location === location.id ? (values.window ?? "") : ""}
+          />
+        </div>
+      )}
+
       {state.status === "error" && (
-        <p ref={errorRef} tabIndex={-1} role="alert" className="mb-4 border-l-2 border-red bg-cream px-4 py-3 text-sm focus:outline-none">
+        <p ref={errorRef} tabIndex={-1} role="alert" className="mt-6 border-l-2 border-red bg-cream px-4 py-3 text-sm focus:outline-none">
           {state.message}
         </p>
       )}
 
-      <button type="submit" disabled={pending} className={cx(buttonClass("primary", "w-full"))}>
+      {cottage && (
+        <div className="mt-6 border border-navy/30 p-4 text-sm">
+          <p className="font-semibold">{COTTAGE_FOOD_DISCLOSURE}</p>
+          <p className="mt-2 text-ink-muted">
+            Full label information, including ingredients and allergens, is on each product’s page.
+          </p>
+        </div>
+      )}
+
+      <button type="submit" disabled={pending} className={buttonClass("primary", "mt-6 w-full")}>
         {pending ? "Opening secure checkout…" : "Checkout"}
       </button>
       <p className="mt-3 text-center text-sm text-ink-muted">You’ll pay securely on Stripe.</p>

@@ -2,11 +2,22 @@ import { describe, expect, it } from "vitest";
 import { verified } from "@/content/helpers";
 import type { Product } from "@/content/schema";
 import { getCatalog, getProduct } from "@/lib/content";
-import { MAX_LINES, MAX_QUANTITY, buildCatalog, priceBag, sanitizeBag } from "./catalog";
+import { MAX_LINES, MAX_QUANTITY, buildCatalog, missingForOnlineSale, priceBag, sanitizeBag } from "./catalog";
 
 const original = getProduct("the-original")!;
-const priced = (overrides: Partial<Product> = {}): Product => ({
+/** The Original with every label field confirmed and signed off (test data, not real facts). */
+const labelled = (overrides: Partial<Product> = {}): Product => ({
   ...original,
+  ingredients: verified(["Almonds", "Cashews"]),
+  allergens: verified({ contains: ["Almonds", "Cashews"] }),
+  storage: verified("Store in a cool, dry place."),
+  tcs: verified("non-tcs" as const),
+  recipeVersion: "test-1",
+  review: { label: true, safety: true },
+  ...overrides,
+});
+const priced = (overrides: Partial<Product> = {}): Product => ({
+  ...labelled(),
   availability: "online",
   variants: [{ ...original.variants[0], price: verified({ amountCents: 1200, currency: "USD" as const }) }],
   ...overrides,
@@ -27,6 +38,7 @@ describe("buildCatalog", () => {
         sizeLabel: "4 oz (113 g)",
         unitAmountCents: 1200,
         currency: "USD",
+        recipeVersion: "test-1",
         image: expect.objectContaining({ src: "/images/products/the-original-4oz.png" }),
       },
     ]);
@@ -38,6 +50,36 @@ describe("buildCatalog", () => {
     expect(buildCatalog([priced({ availability: "farmers-markets" })], { commerceEnabled: true })).toEqual([]);
     expect(buildCatalog([priced({ availability: "coming-soon" })], { commerceEnabled: true })).toEqual([]);
     expect(buildCatalog([priced({ status: "draft" })], { commerceEnabled: true })).toEqual([]);
+  });
+});
+
+describe("missingForOnlineSale", () => {
+  it("lists everything the real Original still needs", () => {
+    expect(missingForOnlineSale(original)).toEqual([
+      "ingredients",
+      "allergens",
+      "storage instructions",
+      "TCS classification",
+      "recipe version",
+      "label approval",
+      "safety review",
+    ]);
+    expect(missingForOnlineSale(labelled())).toEqual([]);
+  });
+
+  it("keeps a product off sale until every label field and sign-off is in place", () => {
+    const blockers: Partial<Product>[] = [
+      { ingredients: original.ingredients },
+      { allergens: original.allergens },
+      { storage: original.storage },
+      { tcs: verified("tcs" as const) },
+      { recipeVersion: undefined },
+      { review: { label: false, safety: true } },
+      { review: { label: true, safety: false } },
+    ];
+    for (const blocker of blockers) {
+      expect(buildCatalog([priced(blocker)], { commerceEnabled: true })).toEqual([]);
+    }
   });
 });
 

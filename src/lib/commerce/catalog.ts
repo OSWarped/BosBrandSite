@@ -23,6 +23,8 @@ export type CatalogItem = {
   sizeLabel: string;
   unitAmountCents: number;
   currency: "USD";
+  /** Recipe version on the label, recorded with each order. */
+  recipeVersion: string;
   image?: { src: string; alt: string; width: number; height: number };
 };
 
@@ -39,14 +41,35 @@ export type PricedBag = {
 };
 
 /**
+ * What still stands between a product and online sale. Customers must be
+ * able to read the complete label information before they pay, so every
+ * label field must be confirmed, along with the label and safety sign-offs.
+ * Only non-TCS foods are sold online for now.
+ */
+export function missingForOnlineSale(product: Product): string[] {
+  const missing: string[] = [];
+  if (product.ingredients.status !== "verified") missing.push("ingredients");
+  if (product.allergens.status !== "verified") missing.push("allergens");
+  if (product.storage.status !== "verified") missing.push("storage instructions");
+  if (product.tcs.status !== "verified") missing.push("TCS classification");
+  else if (product.tcs.value !== "non-tcs") missing.push("TCS foods can't be sold online yet");
+  if (!product.recipeVersion) missing.push("recipe version");
+  if (!product.review.label) missing.push("label approval");
+  if (!product.review.safety) missing.push("safety review");
+  return missing;
+}
+
+/**
  * What can be bought online right now. A variant is listed only when commerce
- * is on, the product is published and set to sell online, and its price is
- * verified. Nothing is ever sold at a pending price.
+ * is on, the product is published and set to sell online, its label
+ * information is complete and approved (see missingForOnlineSale), and its
+ * price is verified. Nothing is ever sold at a pending price.
  */
 export function buildCatalog(products: Product[], opts: { commerceEnabled: boolean }): CatalogItem[] {
   if (!opts.commerceEnabled) return [];
   return products.flatMap((product) => {
     if (product.status !== "published" || product.availability !== "online") return [];
+    if (missingForOnlineSale(product).length > 0) return [];
     const photo = product.images.find((i) => i.kind === "image");
     return product.variants.flatMap((variant) =>
       variant.price.status === "verified"
@@ -59,6 +82,7 @@ export function buildCatalog(products: Product[], opts: { commerceEnabled: boole
               sizeLabel: variant.sizeLabel,
               unitAmountCents: variant.price.value.amountCents,
               currency: variant.price.value.currency,
+              recipeVersion: product.recipeVersion!,
               ...(photo?.kind === "image" && {
                 image: { src: photo.src, alt: photo.alt, width: photo.width, height: photo.height },
               }),

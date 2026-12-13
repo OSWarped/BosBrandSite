@@ -5,8 +5,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Container } from "@/components/ui/primitives";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
-import { fulfillmentMethods } from "@/lib/commerce/fulfillment";
-import { getCatalog } from "@/lib/content";
+import { fulfillmentOptions } from "@/lib/commerce/fulfillment";
+import { getCatalog, getFulfillmentSettings } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Your Bag", robots: { index: false } };
 
@@ -19,7 +19,11 @@ export default function CartPage() {
       <Container className="py-16 lg:py-20">
         <BagView
           catalog={getCatalog()}
-          checkout={{ methods: fulfillmentMethods(features), testMode: getEnv().stripeMode === "test" }}
+          checkout={{
+            options: fulfillmentOptions(features, getFulfillmentSettings()),
+            testMode: getEnv().stripeMode === "test",
+            cottage: features.regulatoryMode === "cottage",
+          }}
         />
       </Container>
     </>

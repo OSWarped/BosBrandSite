@@ -12,6 +12,7 @@ const PAGES = [
   "/find-us",
   "/faq",
   "/contact",
+  "/feedback",
   "/privacy",
   "/terms",
 ];

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink, Container } from "@/components/ui/primitives";
+import { features } from "@/config/features";
 import { getPublishedFaqs } from "@/lib/content";
+import { COTTAGE_FOOD_NOTICE } from "@/lib/regulatory";
 
 export const metadata: Metadata = pageMetadata({
   title: "Frequently Asked Questions",
@@ -19,6 +21,11 @@ export default function FaqPage() {
       <PageHeader eyebrow="FAQ" title="Questions & answers." lede="The things people ask us most often." />
 
       <Container className="max-w-3xl py-16 lg:py-24">
+        {features.commerce && features.regulatoryMode === "cottage" && (
+          <p role="note" className="mb-12 border-l-2 border-gold bg-paper px-5 py-4 text-ink-muted">
+            {COTTAGE_FOOD_NOTICE}
+          </p>
+        )}
         {faqs.length === 0 ? (
           <EmptyState title="Answers coming soon">In the meantime, feel free to send us a question.</EmptyState>
         ) : (

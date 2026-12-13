@@ -1,26 +1,23 @@
 import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import type { PricedLine } from "./catalog";
-import { CheckoutError, createCheckoutSession, findShippingRates, resolveStripePrices } from "./checkout";
+import { CheckoutError, createCheckoutSession, resolveStripePrices } from "./checkout";
+import type { FulfillmentChoice } from "./fulfillment";
 import { loadOrder, orderReference } from "./orders";
 
 const line = (sku: string, unitAmountCents = 1200, quantity = 1): PricedLine =>
-  ({ sku, unitAmountCents, quantity, lineTotalCents: unitAmountCents * quantity }) as PricedLine;
+  ({ sku, unitAmountCents, quantity, lineTotalCents: unitAmountCents * quantity, recipeVersion: "r1" }) as PricedLine;
 
 const price = (lookup_key: string, unit_amount = 1200, extra: Partial<Stripe.Price> = {}) =>
   ({ id: `price_${lookup_key}`, lookup_key, unit_amount, currency: "usd", type: "one_time", ...extra }) as Stripe.Price;
 
-const rate = (id: string, method: string, amount: number, currency = "usd") =>
-  ({ id, metadata: { bos_method: method }, fixed_amount: { amount, currency } }) as unknown as Stripe.ShippingRate;
-
-function fakeStripe({ prices = [price("BOS-ORIGINAL-4OZ")], rates = [rate("shr_ship", "shipping", 800)] } = {}) {
+function fakeStripe({ prices = [price("BOS-ORIGINAL-4OZ")] } = {}) {
   return {
     prices: {
       list: vi.fn(async (params: Stripe.PriceListParams) => ({
         data: prices.filter((p) => params.lookup_keys?.includes(p.lookup_key!)),
       })),
     },
-    shippingRates: { list: vi.fn(async () => ({ data: rates })) },
     checkout: {
       sessions: {
         create: vi.fn<(params: Stripe.Checkout.SessionCreateParams) => Promise<Stripe.Checkout.Session>>(
@@ -31,7 +28,17 @@ function fakeStripe({ prices = [price("BOS-ORIGINAL-4OZ")], rates = [rate("shr_s
   };
 }
 
-const options = { siteUrl: new URL("https://bos.example"), fulfillment: "shipping" as const, automaticTax: false, promotionCodes: false };
+const options = {
+  siteUrl: new URL("https://bos.example"),
+  fulfillment: {
+    method: "pickup",
+    location: { id: "x", name: "X", description: "", windows: ["Now"] },
+    window: "Now",
+  } as FulfillmentChoice,
+  automaticTax: false,
+  promotionCodes: false,
+  disclosure: null,
+};
 
 describe("resolveStripePrices", () => {
   it("maps each SKU to its Stripe Price", async () => {
@@ -67,57 +74,86 @@ describe("resolveStripePrices", () => {
   });
 });
 
-describe("findShippingRates", () => {
-  const rates = [
-    rate("shr_ship_fast", "shipping", 1500),
-    rate("shr_ship", "shipping", 800),
-    rate("shr_pickup", "pickup", 0),
-    rate("shr_cad", "shipping", 500, "cad"),
-    { id: "shr_untagged", metadata: {}, fixed_amount: { amount: 100, currency: "usd" } } as unknown as Stripe.ShippingRate,
-  ];
-
-  it("picks this method's USD rates, cheapest first", async () => {
-    const stripe = fakeStripe({ rates });
-    expect(await findShippingRates(stripe, "shipping")).toEqual(["shr_ship", "shr_ship_fast"]);
-    expect(await findShippingRates(stripe, "pickup")).toEqual(["shr_pickup"]);
-  });
-
-  it("refuses when no rate is set up for the method", async () => {
-    await expect(findShippingRates(fakeStripe({ rates: [] }), "pickup")).rejects.toBeInstanceOf(CheckoutError);
-  });
-});
-
 describe("createCheckoutSession", () => {
-  it("creates a payment session from Stripe's own prices and rates", async () => {
+  const delivery: FulfillmentChoice = {
+    method: "delivery",
+    day: "Tuesday evening",
+    feeCents: 500,
+    address: { name: "A Shopper", line1: "1 Main St", line2: "", city: "Fulshear", zip: "77441", phone: "2815550100" },
+  };
+  const pickup: FulfillmentChoice = {
+    method: "pickup",
+    location: { id: "market", name: "Market booth", description: "", windows: ["Saturday, 9–11 am"] },
+    window: "Saturday, 9–11 am",
+  };
+
+  it("creates a payment session from Stripe's own prices, with a local delivery fee", async () => {
     const stripe = fakeStripe();
-    const url = await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ", 1200, 3)], options);
+    const url = await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ", 1200, 3)], { ...options, fulfillment: delivery });
     expect(url).toBe("https://checkout.stripe.com/c/pay/cs_test_1");
 
     const params = stripe.checkout.sessions.create.mock.calls[0][0];
     expect(params).toMatchObject({
       mode: "payment",
-      line_items: [{ price: "price_BOS-ORIGINAL-4OZ", quantity: 3 }],
-      shipping_options: [{ shipping_rate: "shr_ship" }],
-      shipping_address_collection: { allowed_countries: ["US"] },
+      line_items: [
+        { price: "price_BOS-ORIGINAL-4OZ", quantity: 3 },
+        { price_data: { unit_amount: 500, currency: "usd", product_data: { name: "Local delivery by Bo’s" } }, quantity: 1 },
+      ],
+      payment_intent_data: {
+        shipping: {
+          name: "A Shopper",
+          address: { line1: "1 Main St", city: "Fulshear", state: "TX", postal_code: "77441", country: "US" },
+        },
+      },
       automatic_tax: { enabled: false },
       success_url: "https://bos.example/order/confirmed?session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://bos.example/cart",
-      metadata: { source: "bos-website", fulfillment: "shipping" },
+      metadata: {
+        source: "bos-website",
+        fulfillment: "delivery",
+        delivery_day: "Tuesday evening",
+        delivery_zip: "77441",
+        labels: "BOS-ORIGINAL-4OZ@r1",
+      },
     });
+    expect(params.payment_intent_data?.shipping?.address).not.toHaveProperty("line2");
     expect(params).not.toHaveProperty("allow_promotion_codes");
   });
 
-  it("skips the delivery address for pickup and passes the tax and promo settings", async () => {
-    const stripe = fakeStripe({ rates: [rate("shr_pickup", "pickup", 0)] });
+  it("never asks Stripe to collect or ship to an address", async () => {
+    const stripe = fakeStripe();
+    for (const fulfillment of [delivery, pickup]) {
+      await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ")], { ...options, fulfillment });
+    }
+    for (const [params] of stripe.checkout.sessions.create.mock.calls) {
+      expect(params).not.toHaveProperty("shipping_address_collection");
+      expect(params).not.toHaveProperty("shipping_options");
+    }
+  });
+
+  it("shows the cottage food disclosure next to the Pay button", async () => {
+    const stripe = fakeStripe();
+    await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ")], { ...options, fulfillment: pickup, disclosure: "DISCLOSURE." });
+    const params = stripe.checkout.sessions.create.mock.calls[0][0];
+        expect((params.custom_text?.submit as { message: string }).message).toBe("Pickup at Market booth, Saturday, 9–11 am. DISCLOSURE.");
+  });
+
+  it("adds no fee or address for pickup, and passes the tax and promo settings", async () => {
+    const stripe = fakeStripe();
     await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ")], {
       ...options,
-      fulfillment: "pickup",
+      fulfillment: pickup,
       automaticTax: true,
       promotionCodes: true,
     });
     const params = stripe.checkout.sessions.create.mock.calls[0][0];
-    expect(params).not.toHaveProperty("shipping_address_collection");
-    expect(params).toMatchObject({ automatic_tax: { enabled: true }, allow_promotion_codes: true });
+    expect(params.line_items).toHaveLength(1);
+    expect(params).not.toHaveProperty("payment_intent_data");
+    expect(params).toMatchObject({
+      automatic_tax: { enabled: true },
+      allow_promotion_codes: true,
+      metadata: { fulfillment: "pickup", pickup_location: "Market booth", pickup_window: "Saturday, 9–11 am" },
+    });
   });
 
   it("never creates a session when a price doesn't match", async () => {
@@ -138,7 +174,7 @@ describe("loadOrder", () => {
       id: ID,
       status: "complete",
       payment_status: "paid",
-      metadata: { source: "bos-website", fulfillment: "pickup" },
+      metadata: { source: "bos-website", fulfillment: "pickup", pickup_location: "Market booth", pickup_window: "Sat 9am" },
       amount_subtotal: 2400,
       amount_total: 2400,
       total_details: { amount_shipping: 0, amount_tax: 0, amount_discount: 0 },
@@ -155,7 +191,7 @@ describe("loadOrder", () => {
     expect(order).toEqual({
       reference: orderReference(ID),
       payment: "paid",
-      fulfillment: "pickup",
+      fulfillment: { method: "pickup", location: "Market booth", window: "Sat 9am" },
       lines: [{ description: "The Original", quantity: 2, totalCents: 2400 }],
       subtotalCents: 2400,
       shippingCents: 0,

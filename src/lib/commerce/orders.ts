@@ -1,6 +1,5 @@
 import "server-only";
 import type Stripe from "stripe";
-import type { Fulfillment } from "./fulfillment";
 
 /** Checkout Session IDs as Stripe issues them. Anything else is rejected before calling Stripe. */
 const SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
@@ -11,7 +10,10 @@ export const orderReference = (sessionId: string) => sessionId.slice(-8).toUpper
 export type OrderSummary = {
   reference: string;
   payment: "paid" | "processing";
-  fulfillment: Fulfillment | null;
+  fulfillment:
+    | { method: "delivery"; day: string }
+    | { method: "pickup"; location: string; window: string }
+    | null;
   lines: { description: string; quantity: number; totalCents: number }[];
   subtotalCents: number;
   shippingCents: number;
@@ -44,11 +46,17 @@ export async function loadOrder(stripe: StripeLike, sessionId: unknown): Promise
   }
   if (session.status !== "complete" || session.metadata?.source !== "bos-website") return null;
 
-  const fulfillment = session.metadata?.fulfillment;
+  const m = session.metadata ?? {};
+  const fulfillment =
+    m.fulfillment === "delivery"
+      ? { method: "delivery" as const, day: m.delivery_day ?? "" }
+      : m.fulfillment === "pickup"
+        ? { method: "pickup" as const, location: m.pickup_location ?? "", window: m.pickup_window ?? "" }
+        : null;
   return {
     reference: orderReference(session.id),
     payment: session.payment_status === "unpaid" ? "processing" : "paid",
-    fulfillment: fulfillment === "shipping" || fulfillment === "pickup" ? fulfillment : null,
+    fulfillment,
     lines: (session.line_items?.data ?? []).map((item) => ({
       description: item.description ?? "Item",
       quantity: item.quantity ?? 1,

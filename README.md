@@ -28,7 +28,8 @@ With no settings at all, the site runs in its launch configuration:
 | [Deployment](docs/deployment.md) | Putting the site online (Vercel recommended), domains and post-launch checks |
 | [Environment variables](docs/environment.md) | Every setting in `.env.example`: what it does and when it's required |
 | [Testing](docs/testing.md) | Unit, browser and accessibility tests, and how to run them |
-| [E-commerce roadmap](docs/ecommerce-roadmap.md) | Phases 2 and 3: online sales with Stripe Checkout, shipping, subscriptions, wholesale |
+| [E-commerce roadmap](docs/ecommerce-roadmap.md) | Phases 2 and 3: online sales with Stripe Checkout, local delivery and pickup, subscriptions, wholesale |
+| [Regulatory compliance](docs/regulatory-compliance.md) | How the site meets the Texas Cottage Food Law requirements in [website-regulations.md](docs/website-regulations.md), and what's still open |
 | [QA report](docs/qa-report.md) | Stage 8 results, fixes, performance and remaining manual checks |
 | [Brand assets](brand-assets/README.md) | Where original photos live and how to add new ones |
 

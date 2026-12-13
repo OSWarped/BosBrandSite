@@ -36,4 +36,7 @@ export const legalNav: NavItem[] = [
 ];
 
 /** Only shown when commerce is enabled. */
-export const commerceLegalNav: NavItem[] = [{ label: "Shipping & Returns", href: "/shipping-returns" }];
+export const commerceLegalNav: NavItem[] = [
+  { label: "Delivery & Pickup", href: "/delivery" },
+  { label: "Refund Policy", href: "/refunds" },
+];

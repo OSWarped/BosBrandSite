@@ -46,6 +46,23 @@ const schema = z
     /** "true" asks Stripe Tax to calculate sales tax at checkout (Stripe Tax must be set up first). */
     STRIPE_AUTOMATIC_TAX: z.preprocess(blankToUndefined, z.enum(["true", "false"]).default("false")),
 
+    /** "cottage" (Texas Cottage Food Law, the default) or "commercial" (needs COMMERCIAL_LICENSING_CONFIRMED). */
+    REGULATORY_MODE: z.preprocess(blankToUndefined, z.enum(["cottage", "commercial"]).default("cottage")),
+    /**
+     * Shown to the customer after payment, as the label requires: the DSHS
+     * cottage food registration number, or else the operator's address.
+     * Never shown before payment. One is required when commerce is on.
+     */
+    DSHS_REGISTRATION_NUMBER: optional(z.string().max(60)),
+    OPERATOR_LABEL_ADDRESS: optional(z.string().max(200)),
+    /**
+     * Gross sales this calendar year from everything except the website
+     * (markets, wholesale, other direct sales), as "YEAR:DOLLARS", e.g.
+     * "2027:1834.50". Counted toward the cottage food annual limit. Required
+     * when commerce is on; checkout stops if the year is out of date.
+     */
+    OTHER_SALES_YTD: optional(z.string().regex(/^\d{4}:\d+(\.\d{1,2})?$/, "must look like 2027:1834.50")),
+
     NEXT_PUBLIC_ANALYTICS_PROVIDER: z.preprocess(
       blankToUndefined,
       z.enum(["none", "vercel", "plausible", "ga4"]).default("none"),
@@ -94,7 +111,26 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
 
   // Payment safety rules (they need the feature flags, so they run after parsing).
   const problems: string[] = [];
-  if (resolveFeatures(source).commerce) {
+  const features = resolveFeatures(source);
+  if (env.REGULATORY_MODE === "commercial" && features.regulatoryMode !== "commercial") {
+    problems.push(
+      "REGULATORY_MODE: commercial mode needs COMMERCIAL_LICENSING_CONFIRMED=true, set only once licensing, manufacturing and labeling requirements are met",
+    );
+  }
+  if (source.FEATURE_SHIPPING?.trim().toLowerCase() === "true") {
+    problems.push(
+      features.regulatoryMode === "cottage"
+        ? "FEATURE_SHIPPING: conventional shipping isn't allowed under the Texas Cottage Food Law. Use FEATURE_LOCAL_DELIVERY and FEATURE_LOCAL_PICKUP"
+        : "FEATURE_SHIPPING: shipping hasn't been built yet",
+    );
+  }
+  if (features.commerce && features.regulatoryMode === "cottage") {
+    if (!env.DSHS_REGISTRATION_NUMBER && !env.OPERATOR_LABEL_ADDRESS) {
+      problems.push("DSHS_REGISTRATION_NUMBER or OPERATOR_LABEL_ADDRESS: one is required when commerce is on");
+    }
+    if (!env.OTHER_SALES_YTD) problems.push("OTHER_SALES_YTD: Required when commerce is on (use YEAR:0 if none)");
+  }
+  if (features.commerce) {
     if (!stripeMode) problems.push("STRIPE_SECRET_KEY: Required when commerce is on");
     if (env.VERCEL_ENV === "production" && stripeMode === "test") {
       problems.push("STRIPE_SECRET_KEY: Production must use a live key (sk_live_…), or customers can't actually pay");

@@ -26,7 +26,9 @@ describe("sitemap", () => {
     expect(urls).not.toContain("/products/cinnamon");
     expect(urls).not.toContain("/privacy");
     expect(urls).not.toContain("/terms");
-    expect(urls).not.toContain("/shipping-returns");
+    expect(urls).not.toContain("/delivery");
+    expect(urls).not.toContain("/refunds");
+    expect(urls).not.toContain("/feedback");
     expect(urls).not.toContain("/cart");
   });
 

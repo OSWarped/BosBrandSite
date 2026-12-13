@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { features } from "@/config/features";
-import { privacyPolicy, shippingAndReturns, termsAndConditions } from "@/content/legal";
+import { privacyPolicy, refundPolicy, termsAndConditions } from "@/content/legal";
 import { getProducts, getRecipes } from "@/lib/content";
 import { seoContext } from "@/lib/seo";
 
@@ -31,12 +31,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: url("/find-us"), priority: 0.8 },
     { url: url("/faq"), priority: 0.5 },
     { url: url("/contact"), priority: 0.5 },
+    ...(features.commerce ? [{ url: url("/delivery"), priority: 0.5 }] : []),
   ];
 
   const legal = [
     { path: "/privacy", doc: privacyPolicy, live: true },
     { path: "/terms", doc: termsAndConditions, live: true },
-    { path: "/shipping-returns", doc: shippingAndReturns, live: features.commerce },
+    { path: "/refunds", doc: refundPolicy, live: features.commerce },
   ];
   for (const { path, doc, live } of legal) {
     if (live && doc.approved) pages.push({ url: url(path), priority: 0.2 });

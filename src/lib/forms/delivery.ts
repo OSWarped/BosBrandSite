@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { ServerEnv } from "@/config/env";
 import { inquiryCategories } from "@/content/contact";
-import type { ContactInput } from "./schemas";
+import { type ContactInput, type FeedbackInput, feedbackTopics } from "./schemas";
 
 /**
  * Delivery adapters for the contact form and newsletter. They call each
@@ -48,8 +48,52 @@ export function formatContactEmail(input: ContactInput) {
 }
 
 export async function deliverContactMessage(env: ServerEnv, input: ContactInput, fetchImpl: Fetch = fetch) {
-  const { subject, text } = formatContactEmail(input);
+  return sendSiteEmail(env, { ...formatContactEmail(input), replyTo: input.email }, "contact form", fetchImpl);
+}
 
+// ---------------------------------------------------------------------------
+// Private feedback
+// ---------------------------------------------------------------------------
+
+export function formatFeedbackEmail(input: FeedbackInput, productName: string) {
+  const topic = feedbackTopics.find((t) => t.value === input.topic)?.label ?? input.topic;
+  const urgent = input.topic === "food-safety";
+  return {
+    urgent,
+    subject: `${urgent ? "[URGENT: food safety] " : ""}[Bo’s feedback] ${topic}: ${productName}`,
+    text: [
+      urgent ? "POSSIBLE FOOD SAFETY ISSUE: review immediately.\n" : null,
+      `Topic: ${topic}`,
+      `Product: ${productName}`,
+      `Batch number: ${input.batch || "not given"}`,
+      `Rating: ${input.rating ? `${input.rating} of 5` : "not given"}`,
+      `Name: ${input.name || "not given"}`,
+      `Email: ${input.email || "not given (no reply possible)"}`,
+      "",
+      input.message,
+      "",
+      "—",
+      "Sent privately from the feedback form on the Bo’s website. Never published.",
+    ]
+      .filter((line) => line !== null)
+      .join("\n"),
+  };
+}
+
+export async function deliverFeedback(env: ServerEnv, input: FeedbackInput, productName: string, fetchImpl: Fetch = fetch) {
+  const { subject, text } = formatFeedbackEmail(input, productName);
+  return sendSiteEmail(env, { subject, text, replyTo: input.email || undefined }, "feedback form", fetchImpl);
+}
+
+// ---------------------------------------------------------------------------
+
+/** Sends a plain-text email to the business inbox (CONTACT_TO_EMAIL). */
+async function sendSiteEmail(
+  env: ServerEnv,
+  email: { subject: string; text: string; replyTo?: string },
+  source: string,
+  fetchImpl: Fetch,
+) {
   switch (env.CONTACT_EMAIL_PROVIDER) {
     case "resend": {
       const res = await fetchImpl("https://api.resend.com/emails", {
@@ -59,15 +103,15 @@ export async function deliverContactMessage(env: ServerEnv, input: ContactInput,
         body: JSON.stringify({
           from: env.CONTACT_FROM_EMAIL,
           to: [env.CONTACT_TO_EMAIL],
-          reply_to: input.email,
-          subject,
-          text,
+          ...(email.replyTo && { reply_to: email.replyTo }),
+          subject: email.subject,
+          text: email.text,
         }),
       });
       return expectOk(res, "Resend");
     }
     case "log":
-      console.info(`\n[contact form — log provider, not delivered]\nSubject: ${subject}\n${text}\n`);
+      console.info(`\n[${source}: log provider, not delivered]\nSubject: ${email.subject}\n${email.text}\n`);
       return;
     case "none":
       throw new DeliveryError("Contact email is not configured");

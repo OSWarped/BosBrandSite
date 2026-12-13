@@ -14,9 +14,10 @@ const item: CatalogItem = {
   sizeLabel: "4 oz (113 g)",
   unitAmountCents: 1200,
   currency: "USD",
+  recipeVersion: "test-1",
 };
 
-const noCheckout = { methods: [], testMode: false };
+const noCheckout = { options: { delivery: null, pickup: [] }, testMode: false, cottage: true };
 
 const stored = () => JSON.parse(localStorage.getItem("bos-bag-v1") ?? "[]");
 
@@ -85,16 +86,29 @@ describe("BagView", () => {
       ]),
     );
     render(<BagView catalog={[item]} checkout={noCheckout} />);
-    expect(screen.getByRole("note")).toHaveTextContent("One item in your bag isn’t available online right now.");
+    expect(screen.getByText(/One item in your bag isn’t/).closest("[role=note]")).toHaveTextContent(
+      "One item in your bag isn’t available online right now.",
+    );
     expect(screen.getByText("Subtotal (1 item)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove unavailable item" }));
     expect(stored()).toEqual([{ sku: item.sku, quantity: 1 }]);
   });
 
-  it("keeps checkout disabled until Stripe Checkout is connected", () => {
+  it("keeps checkout disabled until delivery or pickup is set up", () => {
     localStorage.setItem("bos-bag-v1", JSON.stringify([{ sku: item.sku, quantity: 1 }]));
     render(<BagView catalog={[item]} checkout={noCheckout} />);
     expect(screen.getByRole("button", { name: "Checkout" })).toBeDisabled();
+  });
+
+  it("links to each product's label information and shows the cottage food notice", () => {
+    localStorage.setItem("bos-bag-v1", JSON.stringify([{ sku: item.sku, quantity: 1 }]));
+    render(<BagView catalog={[item]} checkout={noCheckout} />);
+    expect(screen.getByRole("link", { name: /label information for The Original/i })).toHaveAttribute(
+      "href",
+      "/products/the-original#label-information",
+    );
+    expect(screen.getByText(/operates under the Texas Cottage Food Law/)).toBeInTheDocument();
+    expect(screen.getByText(/Conventional shipping is not currently available/)).toBeInTheDocument();
   });
 });

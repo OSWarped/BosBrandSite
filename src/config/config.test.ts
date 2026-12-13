@@ -5,8 +5,17 @@ import { resolveFeatures } from "./features";
 import { contentSecurityPolicy, securityHeaders } from "./security-headers";
 
 describe("feature flags", () => {
-  it("is fully off by default (Phase 1)", () => {
-    expect(Object.values(resolveFeatures({})).every((v) => v === false)).toBe(true);
+  it("is fully off by default (Phase 1), in cottage food mode", () => {
+    const { regulatoryMode, ...flags } = resolveFeatures({});
+    expect(regulatoryMode).toBe("cottage");
+    expect(Object.values(flags).every((v) => v === false)).toBe(true);
+  });
+
+  it("stays in cottage food mode unless commercial production is confirmed", () => {
+    expect(resolveFeatures({ REGULATORY_MODE: "commercial" }).regulatoryMode).toBe("cottage");
+    expect(resolveFeatures({ REGULATORY_MODE: "commercial", COMMERCIAL_LICENSING_CONFIRMED: "true" }).regulatoryMode).toBe(
+      "commercial",
+    );
   });
 
   it("requires regulatory confirmation before commerce turns on", () => {
@@ -14,16 +23,12 @@ describe("feature flags", () => {
     expect(resolveFeatures({ FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true" }).commerce).toBe(true);
   });
 
-  it("never enables shipping or other transactional features without commerce", () => {
-    const f = resolveFeatures({ FEATURE_SHIPPING: "true", FEATURE_SUBSCRIPTIONS: "true", FEATURE_ACCOUNTS: "true" });
-    expect(f.shipping || f.subscriptions || f.accounts).toBe(false);
+  it("never enables delivery or other transactional features without commerce", () => {
+    const f = resolveFeatures({ FEATURE_LOCAL_DELIVERY: "true", FEATURE_SUBSCRIPTIONS: "true", FEATURE_ACCOUNTS: "true" });
+    expect(f.localDelivery || f.subscriptions || f.accounts).toBe(false);
 
-    const g = resolveFeatures({
-      FEATURE_COMMERCE: "true",
-      REGULATORY_CONFIRMED: "true",
-      FEATURE_SHIPPING: "true",
-    });
-    expect(g.shipping).toBe(true);
+    const g = resolveFeatures({ FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true", FEATURE_LOCAL_DELIVERY: "true" });
+    expect(g.localDelivery).toBe(true);
   });
 
   it("treats anything other than 'true' as off", () => {
@@ -50,7 +55,12 @@ describe("environment", () => {
   });
 
   describe("Stripe", () => {
-    const on = { FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true" };
+    const on = {
+      FEATURE_COMMERCE: "true",
+      REGULATORY_CONFIRMED: "true",
+      DSHS_REGISTRATION_NUMBER: "TEST-0000",
+      OTHER_SALES_YTD: "2027:0",
+    };
     // Fake keys: shaped like Stripe's, but not real.
     const test = "sk_test_FAKE0000";
     const live = "sk_live_FAKE0000";
@@ -69,6 +79,26 @@ describe("environment", () => {
       expect(() => parseEnv({ ...on, VERCEL_ENV: "production", STRIPE_SECRET_KEY: test })).toThrow(/live key/);
       expect(parseEnv({ ...on, VERCEL_ENV: "production", STRIPE_SECRET_KEY: live }).stripeMode).toBe("live");
       expect(() => parseEnv({ VERCEL_ENV: "preview", STRIPE_SECRET_KEY: live })).toThrow(/test key/);
+    });
+  });
+
+  describe("Texas Cottage Food Law", () => {
+    const on = { FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true", STRIPE_SECRET_KEY: "sk_test_FAKE0000" };
+
+    it("refuses conventional shipping", () => {
+      expect(() => parseEnv({ FEATURE_SHIPPING: "true" })).toThrow(/isn't allowed under the Texas Cottage Food Law/);
+    });
+
+    it("refuses commercial mode without confirmation", () => {
+      expect(() => parseEnv({ REGULATORY_MODE: "commercial" })).toThrow(/COMMERCIAL_LICENSING_CONFIRMED/);
+      expect(() => parseEnv({ REGULATORY_MODE: "commercial", COMMERCIAL_LICENSING_CONFIRMED: "true" })).not.toThrow();
+    });
+
+    it("needs the label identification and other sales before selling", () => {
+      expect(() => parseEnv(on)).toThrow(/DSHS_REGISTRATION_NUMBER or OPERATOR_LABEL_ADDRESS/);
+      expect(() => parseEnv(on)).toThrow(/OTHER_SALES_YTD: Required/);
+      expect(() => parseEnv({ ...on, OPERATOR_LABEL_ADDRESS: "x", OTHER_SALES_YTD: "2027:12.5" })).not.toThrow();
+      expect(() => parseEnv({ OTHER_SALES_YTD: "12.50" })).toThrow(/2027:1834.50/);
     });
   });
 

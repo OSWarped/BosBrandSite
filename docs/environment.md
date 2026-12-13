@@ -65,7 +65,9 @@ Anything other than `true` counts as off. All off is Phase 1, the local launch.
 | --- | --- |
 | `FEATURE_COMMERCE` | Turns on the shopping bag, cart page, Shipping & Returns page and “Add to bag” for online products. **Only works together with `REGULATORY_CONFIRMED`.** |
 | `REGULATORY_CONFIRMED` | A deliberate second switch. Set it to `true` only once the business has confirmed the food-sales, labeling, tax and shipping rules that apply. Without it, commerce stays off whatever the other flags say. |
-| `FEATURE_SHIPPING`, `FEATURE_LOCAL_PICKUP` | The ways a shopper can receive an order. Each needs matching Shipping Rates in Stripe (see below). With neither on, the bag works but checkout stays disabled. |
+| `FEATURE_LOCAL_DELIVERY`, `FEATURE_LOCAL_PICKUP` | The ways a shopper can receive an order: personal delivery by Bo’s, or in-person pickup. Each also needs confirmed settings in [`fulfillment.ts`](../src/content/fulfillment.ts). With neither available, the bag works but checkout stays disabled. |
+| `FEATURE_SHIPPING` | **Refused.** Conventional shipping isn't allowed under the Texas Cottage Food Law, so the site won't start with it on. |
+| `REGULATORY_MODE` | `cottage` (default): Texas Cottage Food Law rules: local delivery and pickup only, the required disclosure, and the annual sales limit. `commercial` is reserved for licensed commercial production; it also needs `COMMERCIAL_LICENSING_CONFIRMED=true`, and adds nothing yet. |
 | `FEATURE_DISCOUNT_CODES` | Shows Stripe's promotion-code box at checkout. Codes are created in the Stripe Dashboard. |
 | `FEATURE_ACCOUNTS`, `FEATURE_BUNDLES`, `FEATURE_SUBSCRIPTIONS`, `FEATURE_GIFT_PACKAGES` | Reserved for Phase 2. They have no effect yet, and only ever turn on when commerce is on. See the [E-commerce roadmap](ecommerce-roadmap.md). |
 | `FEATURE_STORE_LOCATOR`, `FEATURE_WHOLESALE` | Reserved for Phase 3. They have no effect yet. |
@@ -84,9 +86,19 @@ Needed only when commerce is on. Get the keys from the Stripe Dashboard → Deve
 | `STRIPE_WEBHOOK_SECRET` | **Secret.** `whsec_…`. For order notifications (stage 3). |
 | `STRIPE_AUTOMATIC_TAX` | `true` asks Stripe Tax to add sales tax at checkout. Set up Stripe Tax (and confirm Texas sales-tax rules) first. Default `false`. |
 
-Set up in Stripe, in test mode first and again in live mode:
-1. **Products and prices:** each Price's lookup key is the site's SKU (e.g. `BOS-ORIGINAL-4OZ`), with the same amount as the site's confirmed price.
-2. **Shipping rates:** one or more per fulfillment method, each with metadata `bos_method` = `shipping` or `pickup`.
+Set up in Stripe, in test mode first and again in live mode: **products and prices**, where each Price's lookup key is the site's SKU (e.g. `BOS-ORIGINAL-4OZ`), with the same amount as the site's confirmed price. Delivery fees come from the site's own settings, so no shipping rates are needed in Stripe.
+
+## Cottage food compliance
+
+Required when commerce is on in cottage food mode.
+
+| Variable | Purpose |
+| --- | --- |
+| `DSHS_REGISTRATION_NUMBER` | Your DSHS cottage food registration number. Shown to the customer **after** payment, as the label identification. |
+| `OPERATOR_LABEL_ADDRESS` | Only if you aren't registered: the address the label must carry. Shown only after payment. Prefer registering, so your home address isn't used. |
+| `OTHER_SALES_YTD` | Gross sales this calendar year from everything **except** the website (markets, wholesale, other direct sales), as `YEAR:DOLLARS`, e.g. `2027:1834.50`. Update it regularly. Website sales come from Stripe automatically. Checkout refuses any order that would take the year past $150,000, and stops entirely if this is missing or from last year, so **update it on January 1** (e.g. `2028:0`). |
+
+At $75,000, $100,000, $125,000 and $140,000 of combined sales the server log records a warning (order emails will carry it too, from stage 3).
 
 ## Set by the host
 

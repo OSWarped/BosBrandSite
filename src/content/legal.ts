@@ -117,23 +117,37 @@ export const termsAndConditions: LegalDoc = {
   ],
 };
 
-/** Only published when commerce is enabled. */
-export const shippingAndReturns: LegalDoc = {
+/** Only published when commerce is enabled. Delivery and pickup details live on /delivery. */
+export const refundPolicy: LegalDoc = {
   approved: false,
-  title: "Shipping & Returns",
+  title: "Refund Policy",
   effectiveDate: null,
   sections: [
     {
-      heading: "Shipping",
-      body: ["[Shipping areas, carriers, timing and costs, once confirmed with applicable regulations.]"],
+      heading: "Damaged products",
+      body: ["[What to do if a jar arrives or is handed over damaged, and how soon to tell us.]"],
     },
     {
-      heading: "Local pickup",
-      body: ["[Pickup locations, hours and instructions, if offered.]"],
+      heading: "Incorrect orders",
+      body: ["[How missing or wrong items are put right.]"],
     },
     {
-      heading: "Returns and refunds",
-      body: ["[Return and refund policy for food products, to be confirmed by Bo’s and counsel.]"],
+      heading: "Product quality concerns",
+      body: [
+        "[How to report a quality concern, and what information helps, such as the batch number on the jar.] You can tell us privately through our feedback form.",
+      ],
+    },
+    {
+      heading: "Refund requests",
+      body: ["[When refunds are given, how to ask for one, and how long they take to reach the original payment method.]"],
+    },
+    {
+      heading: "Replacement products",
+      body: ["[When a replacement is offered instead of a refund, and how it is delivered or collected.]"],
+    },
+    {
+      heading: "Subscription cancellations",
+      body: ["[Only if subscriptions are offered: how to cancel, and what happens to an order already being prepared.]"],
     },
   ],
 };

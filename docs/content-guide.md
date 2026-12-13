@@ -41,12 +41,28 @@ price: verified({ amountCents: 1200, currency: "USD" }),   // $12.00
 The product page shows it, and search results can show it too (the price is added to the page's structured data).
 
 ### Sell a product online
-Only once online sales are switched on (see the [E-commerce roadmap](ecommerce-roadmap.md)):
-1. Give the jar size a `verified` price.
-2. Set the product's `availability: "online"`.
-3. In Stripe, set that price's **lookup key** to the variant's `sku` (e.g. `BOS-ORIGINAL-4OZ`).
+Only once online sales are switched on (see the [E-commerce roadmap](ecommerce-roadmap.md)). Under the Texas Cottage Food Law, customers must be able to read the full label information **before they pay**, so the site refuses to sell a product until all of it is confirmed. In `products.ts`:
+1. `ingredients`, `allergens` and `storage`: `verified`, copied exactly from the approved label (see below). Add `crossContact` to `allergens` if the label carries an advisory.
+2. `tcs: verified("non-tcs")`, once product safety validation confirms it. TCS foods can't be sold online yet.
+3. `recipeVersion`: the recipe on the current label, e.g. `"2027-01"`. Each online order records it.
+4. `review: { label: true, safety: true }`, once the label is approved and safety and storage requirements are established.
+5. A `verified` price for the jar size.
+6. `availability: "online"`.
+7. In Stripe, set that price's **lookup key** to the variant's `sku` (e.g. `BOS-ORIGINAL-4OZ`).
 
-“Add to bag” appears on the product page by itself. Products sold only at markets stay `"farmers-markets"`.
+“Add to bag” appears on the product page by itself once everything above is in place. Products sold only at markets stay `"farmers-markets"`.
+
+Never claim a product is free of an allergen, or make health or diet claims (sugar-free, keto, gluten-free, heart healthy…), unless they've been verified.
+
+### Set up delivery and pickup
+In [`fulfillment.ts`](../src/content/fulfillment.ts). Orders are only ever delivered by Bo’s or handed over in person; there is no shipping.
+- **Local delivery:** the ZIP codes you deliver to, a plain description of the area, the fee, the minimum order and the delivery days, each `verified`. Checkout refuses any other ZIP code. Set `enabled: false` to pause delivery.
+- **Pickup locations:** a name, a description, the pickup times shoppers can choose (`windows`), and an `address` **only for public places** such as a market. Never enter the family's home address: describe it instead (“in Fulshear, by appointment”). Set `enabled: false` to pause a location.
+
+The flags `FEATURE_LOCAL_DELIVERY` and `FEATURE_LOCAL_PICKUP` must also be on. Everything shows on the [Delivery & Pickup page](../src/app/delivery/page.tsx) and at checkout.
+
+### Jar QR codes
+Each product's `qrCode` (e.g. `original`) makes a permanent short link, `yourdomain.com/p/original`, that opens the product page. Print that link in the QR code, and never change or reuse a code while jars carrying it are still around.
 
 ### Publish ingredients, allergens or nutrition
 Also in `products.ts`, copied exactly from the final label:

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { parseEnv } from "@/config/env";
-import { deliverContactMessage, formatContactEmail, subscribeToNewsletter } from "./delivery";
-import { contactSchema, fieldErrorsFrom, newsletterSchema } from "./schemas";
+import { deliverContactMessage, deliverFeedback, formatContactEmail, formatFeedbackEmail, subscribeToNewsletter } from "./delivery";
+import { contactSchema, feedbackSchema, fieldErrorsFrom, newsletterSchema } from "./schemas";
 import { HONEYPOT_FIELD, MIN_FILL_MS, STARTED_AT_FIELD, checkSubmission, createRateLimiter } from "./spam";
 
 const form = (fields: Record<string, string>) => {
@@ -105,6 +105,34 @@ describe("contact delivery", () => {
     const env = parseEnv({ CONTACT_EMAIL_PROVIDER: "resend", RESEND_API_KEY: "k", CONTACT_TO_EMAIL: "o@example.com", CONTACT_FROM_EMAIL: "w@example.com" });
     const fetchMock = vi.fn().mockResolvedValue(new Response("nope", { status: 500 }));
     await expect(deliverContactMessage(env, contactSchema.parse(validContact), fetchMock)).rejects.toThrow(/^Resend responded with HTTP 500$/);
+  });
+});
+
+describe("private feedback", () => {
+  const valid = { product: "the-original", topic: "flavor", message: "Loved it. Maybe a honey version?" };
+
+  it("needs only a product, topic and message; contact details are optional", () => {
+    expect(feedbackSchema.parse(valid)).toMatchObject({ batch: "", rating: "", name: "", email: "" });
+    const bad = feedbackSchema.safeParse({ ...valid, rating: "6", email: "nope", topic: "", message: "hi" });
+    expect(bad.success).toBe(false);
+    if (!bad.success) expect(Object.keys(fieldErrorsFrom(bad.error)).sort()).toEqual(["email", "message", "rating", "topic"]);
+  });
+
+  it("flags possible food safety issues as urgent", () => {
+    const safety = formatFeedbackEmail(feedbackSchema.parse({ ...valid, topic: "food-safety", batch: "B-12" }), "The Original");
+    expect(safety.urgent).toBe(true);
+    expect(safety.subject).toMatch(/^\[URGENT: food safety\]/);
+    expect(safety.text).toContain("Batch number: B-12");
+    expect(formatFeedbackEmail(feedbackSchema.parse(valid), "The Original").subject).not.toContain("URGENT");
+  });
+
+  it("only sets reply-to when an email was given", async () => {
+    const env = parseEnv({ CONTACT_EMAIL_PROVIDER: "resend", RESEND_API_KEY: "k", CONTACT_TO_EMAIL: "o@example.com", CONTACT_FROM_EMAIL: "w@example.com" });
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    await deliverFeedback(env, feedbackSchema.parse(valid), "The Original", fetchMock);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty("reply_to");
+    await deliverFeedback(env, feedbackSchema.parse({ ...valid, email: "a@example.com" }), "The Original", fetchMock);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ reply_to: "a@example.com" });
   });
 });
 

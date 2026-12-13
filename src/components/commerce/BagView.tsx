@@ -6,12 +6,13 @@ import { useId } from "react";
 import { ButtonLink } from "@/components/ui/primitives";
 import { bag, useBag, useHydrated } from "@/lib/commerce/bag-store";
 import { type CatalogItem, MAX_QUANTITY, formatCents, priceBag } from "@/lib/commerce/catalog";
-import type { Fulfillment } from "@/lib/commerce/fulfillment";
+import type { FulfillmentOptions } from "@/lib/commerce/fulfillment";
+import { COTTAGE_FOOD_NOTICE } from "@/lib/regulatory";
 import { CheckoutForm } from "./CheckoutForm";
 
 const quantities = Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1);
 
-type CheckoutConfig = { methods: Fulfillment[]; testMode: boolean };
+type CheckoutConfig = { options: FulfillmentOptions; testMode: boolean; cottage: boolean };
 
 /**
  * The bag page body. Prices come from the server-built catalog; checkout
@@ -64,6 +65,15 @@ export function BagView({ catalog, checkout }: { catalog: CatalogItem[]; checkou
                     {line.category} · <span className="whitespace-nowrap">{line.sizeLabel}</span> ·{" "}
                     <span className="whitespace-nowrap">{formatCents(line.unitAmountCents)} each</span>
                   </p>
+                  <p className="mt-1 text-sm">
+                    <Link
+                      href={`/products/${line.productSlug}#label-information`}
+                      aria-label={`Ingredients, allergens and label information for ${line.name}`}
+                      className="underline decoration-gold underline-offset-4 hover:text-red"
+                    >
+                      Ingredients, allergens and label information
+                    </Link>
+                  </p>
                   <div className="mt-4 flex items-center gap-5">
                     <label className="flex items-center gap-2 text-sm">
                       <span aria-hidden="true">Quantity</span>
@@ -111,6 +121,12 @@ export function BagView({ catalog, checkout }: { catalog: CatalogItem[]; checkou
             </button>
           </div>
         )}
+
+        {checkout.cottage && (
+          <p role="note" className="mt-8 border-l-2 border-gold bg-paper px-5 py-4 text-sm text-ink-muted">
+            {COTTAGE_FOOD_NOTICE}
+          </p>
+        )}
       </section>
 
       <aside aria-labelledby={summaryId} className="lg:col-span-4">
@@ -124,11 +140,11 @@ export function BagView({ catalog, checkout }: { catalog: CatalogItem[]; checkou
             </dt>
             <dd className="font-serif text-2xl">{formatCents(subtotalCents)}</dd>
           </dl>
-          <p className="mt-4 text-sm text-ink-muted">Shipping and any sales tax are calculated at checkout.</p>
+          <p className="mt-4 text-sm text-ink-muted">Any delivery fee and sales tax are added at checkout.</p>
           {unavailable.length > 0 ? (
             <p className="mt-6 text-sm text-ink-muted">Remove unavailable items to continue to checkout.</p>
           ) : (
-            <CheckoutForm lines={stored} methods={checkout.methods} testMode={checkout.testMode} />
+            <CheckoutForm lines={stored} options={checkout.options} testMode={checkout.testMode} cottage={checkout.cottage} />
           )}
         </div>
       </aside>

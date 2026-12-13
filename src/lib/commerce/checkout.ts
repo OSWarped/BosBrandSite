@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import type { PricedLine } from "./catalog";
-import type { Fulfillment } from "./fulfillment";
+import type { FulfillmentChoice } from "./fulfillment";
 
 /**
  * Builds a Stripe Checkout Session for a bag that has already been priced on
@@ -11,9 +11,9 @@ import type { Fulfillment } from "./fulfillment";
  * Safety rules:
  * - Stripe charges its own Price, so the Price found by lookup key (= SKU)
  *   must match the site's confirmed price exactly, or checkout is refused.
- * - Shipping and pickup charges are Shipping Rates set up in the Stripe
- *   Dashboard (never invented here), marked with metadata
- *   `bos_method = shipping | pickup`.
+ * - Orders are delivered by Bo’s or picked up in person (Texas Cottage Food
+ *   Law). Stripe never collects a shipping address; the delivery address is
+ *   checked against the delivery area before the session is created.
  */
 
 export class CheckoutError extends Error {
@@ -31,7 +31,6 @@ const UNAVAILABLE = "Online checkout isn’t available right now. Please try aga
 
 type StripeLike = {
   prices: { list: (params: Stripe.PriceListParams) => PromiseLike<{ data: Stripe.Price[] }> };
-  shippingRates: { list: (params: Stripe.ShippingRateListParams) => PromiseLike<{ data: Stripe.ShippingRate[] }> };
   checkout: {
     sessions: { create: (params: Stripe.Checkout.SessionCreateParams) => PromiseLike<Stripe.Checkout.Session> };
   };
@@ -59,26 +58,17 @@ export async function resolveStripePrices(stripe: StripeLike, lines: PricedLine[
   return ids;
 }
 
-/** Active Shipping Rates set up in Stripe for this fulfillment method (Checkout allows up to 5). */
-export async function findShippingRates(stripe: StripeLike, method: Fulfillment): Promise<string[]> {
-  const { data } = await stripe.shippingRates.list({ active: true, limit: 100 });
-  const ids = data
-    .filter((rate) => rate.metadata?.bos_method === method && rate.fixed_amount?.currency === "usd")
-    .sort((a, b) => (a.fixed_amount?.amount ?? 0) - (b.fixed_amount?.amount ?? 0))
-    .slice(0, 5)
-    .map((rate) => rate.id);
-  if (ids.length === 0) {
-    throw new CheckoutError(UNAVAILABLE, `No active Stripe Shipping Rate with metadata bos_method=${method}`);
-  }
-  return ids;
-}
-
 export type CheckoutOptions = {
   siteUrl: URL;
-  fulfillment: Fulfillment;
+  fulfillment: FulfillmentChoice;
   automaticTax: boolean;
   promotionCodes: boolean;
+  /** Cottage food mode: show the required disclosure on Stripe's page, before payment. */
+  disclosure: string | null;
 };
+
+/** Stripe metadata values are limited to 500 characters. */
+const meta = (value: string) => value.slice(0, 500);
 
 export async function createCheckoutSession(
   stripe: StripeLike,
@@ -87,25 +77,79 @@ export async function createCheckoutSession(
 ): Promise<string> {
   if (lines.length === 0) throw new CheckoutError("Your bag is empty.", "Empty bag");
 
-  const [priceIds, shippingRates] = await Promise.all([
-    resolveStripePrices(stripe, lines),
-    findShippingRates(stripe, options.fulfillment),
-  ]);
-
+  const priceIds = await resolveStripePrices(stripe, lines);
+  const choice = options.fulfillment;
   const url = (path: string) => new URL(path, options.siteUrl).toString();
+
+  // The delivery fee comes from the site's verified settings (never a carrier
+  // rate). It's a line item, so it shows on Stripe's page and the receipt.
+  const deliveryFee: Stripe.Checkout.SessionCreateParams.LineItem[] =
+    choice.method === "delivery" && choice.feeCents > 0
+      ? [
+          {
+            price_data: {
+              currency: "usd",
+              unit_amount: choice.feeCents,
+              tax_behavior: "exclusive",
+              product_data: { name: "Local delivery by Bo’s" },
+            },
+            quantity: 1,
+          },
+        ]
+      : [];
+
+  // What the shopper sees beside the Pay button: how they'll get the order,
+  // then (in cottage food mode) the required label disclosure.
+  const submitMessage = [
+    choice.method === "delivery"
+      ? `Local delivery by Bo’s on ${choice.day}.`
+      : `Pickup at ${choice.location.name}, ${choice.window}.`,
+    options.disclosure,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 1200);
+
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    line_items: lines.map((line) => ({ price: priceIds.get(line.sku)!, quantity: line.quantity })),
-    shipping_options: shippingRates.map((id) => ({ shipping_rate: id })),
-    // Pickup orders don't need a delivery address.
-    ...(options.fulfillment === "shipping" && { shipping_address_collection: { allowed_countries: ["US"] } }),
+    line_items: [
+      ...lines.map((line) => ({ price: priceIds.get(line.sku)!, quantity: line.quantity })),
+      ...deliveryFee,
+    ],
+    // The delivery address was collected and checked against the delivery area
+    // on this site; Stripe's own address form can't be limited to ZIP codes.
+    ...(choice.method === "delivery" && {
+      payment_intent_data: {
+        shipping: {
+          name: choice.address.name,
+          phone: choice.address.phone,
+          address: {
+            line1: choice.address.line1,
+            ...(choice.address.line2 && { line2: choice.address.line2 }),
+            city: choice.address.city,
+            state: "TX",
+            postal_code: choice.address.zip,
+            country: "US",
+          },
+        },
+      },
+    }),
     billing_address_collection: "auto",
     automatic_tax: { enabled: options.automaticTax },
     ...(options.promotionCodes && { allow_promotion_codes: true }),
+    custom_text: { submit: { message: submitMessage } },
     // Stripe fills in {CHECKOUT_SESSION_ID} itself.
     success_url: `${url("/order/confirmed")}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: url("/cart"),
-    metadata: { source: "bos-website", fulfillment: options.fulfillment },
+    metadata: {
+      source: "bos-website",
+      fulfillment: choice.method,
+      ...(choice.method === "delivery"
+        ? { delivery_day: meta(choice.day), delivery_zip: choice.address.zip }
+        : { pickup_location: meta(choice.location.name), pickup_window: meta(choice.window) }),
+      // The label (recipe version) each product was sold under, for traceability.
+      labels: meta(lines.map((l) => `${l.sku}@${l.recipeVersion}`).join(",")),
+    },
   });
 
   if (!session.url) throw new CheckoutError(UNAVAILABLE, "Stripe returned a session without a URL");

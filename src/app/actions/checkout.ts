@@ -5,59 +5,94 @@ import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { priceBag, sanitizeBag } from "@/lib/commerce/catalog";
 import { CheckoutError, createCheckoutSession } from "@/lib/commerce/checkout";
-import { type Fulfillment, fulfillmentMethods } from "@/lib/commerce/fulfillment";
+import { type DeliveryField, availableMethods, fulfillmentOptions, parseFulfillmentChoice } from "@/lib/commerce/fulfillment";
+import { SalesLimitError, assertWithinSalesLimit } from "@/lib/commerce/revenue";
 import { getStripe } from "@/lib/commerce/stripe";
 import { clientKey } from "@/lib/client-key";
-import { getCatalog } from "@/lib/content";
+import { getCatalog, getFulfillmentSettings, todayInTexas } from "@/lib/content";
 import { createRateLimiter } from "@/lib/forms/spam";
+import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
-export type CheckoutState = { status: "idle" | "error"; message?: string };
+/** Fields echoed back after an error, so the shopper doesn't retype them. */
+const ECHO = ["fulfillment", "day", "name", "line1", "line2", "city", "zip", "phone", "location", "window"] as const;
+
+export type CheckoutState = {
+  status: "idle" | "error";
+  message?: string;
+  fieldErrors?: Partial<Record<DeliveryField, string>>;
+  values?: Partial<Record<(typeof ECHO)[number], string>>;
+};
 
 const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 });
 const UNAVAILABLE = "Online checkout isn’t available right now. Please try again later, or find us at the market.";
+const PAUSED = "Online ordering is paused right now. Please contact us, or find us at the market.";
 
 /**
- * Re-prices the bag on the server, checks it against Stripe and sends the
- * shopper to Stripe Checkout. Nothing from the browser is trusted except
- * which SKUs, how many, and the fulfillment choice.
+ * Re-prices the bag on the server, checks the delivery or pickup choice and
+ * the annual sales limit, checks prices against Stripe and sends the shopper
+ * to Stripe Checkout. Nothing from the browser is trusted.
  */
 export async function startCheckout(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
-  const methods = fulfillmentMethods(features);
-  if (!features.commerce || methods.length === 0) return { status: "error", message: UNAVAILABLE };
+  const get = (key: string) => {
+    const v = formData.get(key);
+    return typeof v === "string" ? v : "";
+  };
+  const values = Object.fromEntries(ECHO.map((key) => [key, get(key)]));
 
-  const choice = formData.get("fulfillment");
-  const fulfillment = (typeof choice === "string" ? choice : methods[0]) as Fulfillment;
-  if (!methods.includes(fulfillment)) return { status: "error", message: "Please choose shipping or pickup." };
+  const options = fulfillmentOptions(features, getFulfillmentSettings());
+  if (!features.commerce || availableMethods(options).length === 0) return { status: "error", message: UNAVAILABLE };
 
   let raw: unknown = [];
   try {
-    raw = JSON.parse(String(formData.get("bag") ?? "[]"));
+    raw = JSON.parse(get("bag") || "[]");
   } catch {
     // Treated as an empty bag below.
   }
-  const { lines, unavailable } = priceBag(sanitizeBag(raw), getCatalog());
+  const { lines, unavailable, subtotalCents } = priceBag(sanitizeBag(raw), getCatalog());
   if (unavailable.length > 0) {
-    return { status: "error", message: "Some items in your bag aren’t available. Please remove them and try again." };
+    return { status: "error", message: "Some items in your bag aren’t available. Please remove them and try again.", values };
   }
   if (lines.length === 0) return { status: "error", message: "Your bag is empty." };
 
+  const result = parseFulfillmentChoice(get, options, subtotalCents);
+  if (!result.ok) return { status: "error", message: result.message, fieldErrors: result.fieldErrors, values };
+  const choice = result.choice;
+
   if (!limiter.hit(await clientKey())) {
-    return { status: "error", message: "Too many checkout attempts. Please wait a few minutes and try again." };
+    return { status: "error", message: "Too many checkout attempts. Please wait a few minutes and try again.", values };
   }
 
   let url: string;
   try {
     const env = getEnv();
-    url = await createCheckoutSession(getStripe(), lines, {
+    const stripe = getStripe();
+    const cottage = features.regulatoryMode === "cottage";
+    if (cottage) {
+      const status = await assertWithinSalesLimit(stripe, {
+        year: Number(todayInTexas().slice(0, 4)),
+        otherSales: env.OTHER_SALES_YTD,
+        orderCents: subtotalCents + (choice.method === "delivery" ? choice.feeCents : 0),
+      });
+      if (status.threshold) {
+        console.warn(`[sales limit] ${status.year} gross sales ${status.totalCents} cents: ${status.threshold.action}`);
+      }
+    }
+    url = await createCheckoutSession(stripe, lines, {
       siteUrl: env.siteUrl,
-      fulfillment,
+      fulfillment: choice,
       automaticTax: env.STRIPE_AUTOMATIC_TAX === "true",
       promotionCodes: features.discountCodes,
+      disclosure: cottage ? COTTAGE_FOOD_DISCLOSURE : null,
     });
   } catch (error) {
-    // Log the reason (no customer data is involved yet); show a safe message.
-    console.error(`[checkout] could not start: ${error instanceof Error ? error.message : "unknown error"}`);
-    return { status: "error", message: error instanceof CheckoutError ? error.publicMessage : UNAVAILABLE };
+    // Log the reason only: never the shopper's address or phone number.
+    const reason = error instanceof Error ? error.message : "unknown error";
+    if (error instanceof SalesLimitError) {
+      console.error(`[sales limit] checkout refused: ${reason}`);
+      return { status: "error", message: PAUSED, values };
+    }
+    console.error(`[checkout] could not start: ${reason}`);
+    return { status: "error", message: error instanceof CheckoutError ? error.publicMessage : UNAVAILABLE, values };
   }
 
   // Outside the try: redirect() works by throwing.

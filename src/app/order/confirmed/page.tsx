@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ClearBag } from "@/components/commerce/ClearBag";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink, Container } from "@/components/ui/primitives";
+import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { formatCents } from "@/lib/commerce/catalog";
 import { loadOrder } from "@/lib/commerce/orders";
@@ -48,6 +49,17 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
     );
   }
 
+  // The label's operator identification, given only after payment (cottage food rules).
+  const env = getEnv();
+  const producer =
+    features.regulatoryMode !== "cottage"
+      ? null
+      : env.DSHS_REGISTRATION_NUMBER
+        ? `Bo’s, Texas cottage food registration ${env.DSHS_REGISTRATION_NUMBER}`
+        : env.OPERATOR_LABEL_ADDRESS
+          ? `Bo’s, ${env.OPERATOR_LABEL_ADDRESS}`
+          : null;
+
   return (
     <div className="max-w-2xl">
       <ClearBag />
@@ -58,8 +70,15 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
         Order reference <strong className="text-navy">{order.reference}</strong>. A receipt is on its way to the email
         you gave at checkout.
       </p>
-      {order.fulfillment === "pickup" && (
-        <p className="mt-3 text-ink-muted">You chose local pickup in Fulshear, Texas. We’ll contact you to arrange a time.</p>
+      {order.fulfillment?.method === "delivery" && (
+        <p className="mt-3 text-ink-muted">
+          We’ll deliver your order ourselves on {order.fulfillment.day}, and contact you if anything changes.
+        </p>
+      )}
+      {order.fulfillment?.method === "pickup" && (
+        <p className="mt-3 text-ink-muted">
+          Pickup: {order.fulfillment.location}, {order.fulfillment.window}. We’ll contact you if anything changes.
+        </p>
       )}
 
       <section aria-labelledby="order-items" className="mt-10 border-y border-navy/15 py-6">
@@ -87,6 +106,12 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
           </div>
         </dl>
       </section>
+
+      {producer && (
+        <p className="mt-8 text-sm text-ink-muted">
+          <span className="font-semibold text-navy">Producer:</span> {producer}
+        </p>
+      )}
 
       <ButtonLink href="/products" variant="secondary" className="mt-10">
         Back to our products
