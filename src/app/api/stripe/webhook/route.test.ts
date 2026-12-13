@@ -3,10 +3,10 @@ import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-const SECRET = "whsec_FAKE0000";
+// vi.mock factories run before this file's other code, so values they use must be hoisted too.
+const { SECRET } = vi.hoisted(() => ({ SECRET: "whsec_FAKE0000" }));
 // A real SDK instance with a fake key: verifying a signature needs no network.
 const stripe = new Stripe("sk_test_FAKE0000");
-// vi.mock factories are hoisted above the imports, so their state must be too.
 const state = vi.hoisted(() => ({ commerce: true, handle: vi.fn() }));
 
 vi.mock("@/config/features", () => ({ features: { get commerce() { return state.commerce; }, regulatoryMode: "cottage" } }));

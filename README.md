@@ -29,6 +29,7 @@ With no settings at all, the site runs in its launch configuration:
 | [Environment variables](docs/environment.md) | Every setting in `.env.example`: what it does and when it's required |
 | [Testing](docs/testing.md) | Unit, browser and accessibility tests, and how to run them |
 | [E-commerce roadmap](docs/ecommerce-roadmap.md) | Phases 2 and 3: online sales with Stripe Checkout, local delivery and pickup, subscriptions, wholesale |
+| [Launching online ordering](docs/launch-online-ordering.md) | Step-by-step: rehearse in Stripe test mode, preview, go live, run day to day, pause or roll back |
 | [Regulatory compliance](docs/regulatory-compliance.md) | How the site meets the Texas Cottage Food Law requirements in [website-regulations.md](docs/website-regulations.md), and what's still open |
 | [QA report](docs/qa-report.md) | Stage 8 results, fixes, performance and remaining manual checks |
 | [Brand assets](brand-assets/README.md) | Where original photos live and how to add new ones |
@@ -42,6 +43,7 @@ With no settings at all, the site runs in its launch configuration:
 | `npm run check` | Lint, typecheck and unit tests: run before every commit |
 | `npm run test:e2e` | Browser tests in Chrome (desktop and Android) against a production build |
 | `npm run test:e2e:browsers` | The same plus Safari, iPhone, iPad and Firefox |
+| `npm run test:e2e:commerce` | The whole purchase (bag, delivery or pickup, checkout, order emails) against a fake Stripe |
 
 ## How the project is organized
 

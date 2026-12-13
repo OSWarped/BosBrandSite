@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Build used by the commerce test suite.
+    ".next-commerce-e2e/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

@@ -63,6 +63,14 @@ const schema = z
      */
     OTHER_SALES_YTD: optional(z.string().regex(/^\d{4}:\d+(\.\d{1,2})?$/, "must look like 2027:1834.50")),
 
+    /**
+     * TEST HARNESS ONLY (npm run test:e2e:commerce). Sends Stripe API calls to
+     * a local fake Stripe, and swaps in test content. Refused on any
+     * deployment and with live keys.
+     */
+    STRIPE_API_BASE: optional(z.url()),
+    CONTENT_FIXTURES: optional(z.enum(["e2e"])),
+
     NEXT_PUBLIC_ANALYTICS_PROVIDER: z.preprocess(
       blankToUndefined,
       z.enum(["none", "vercel", "plausible", "ga4"]).default("none"),
@@ -139,6 +147,11 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
     }
     if (env.VERCEL_ENV === "production" && stripeMode === "test") {
       problems.push("STRIPE_SECRET_KEY: Production must use a live key (sk_live_…), or customers can't actually pay");
+    }
+  }
+  for (const key of ["STRIPE_API_BASE", "CONTENT_FIXTURES"] as const) {
+    if (env[key] && (env.VERCEL_ENV || source.VERCEL || stripeMode === "live")) {
+      problems.push(`${key}: for local automated tests only; never set it on a deployment or with a live key`);
     }
   }
   if (env.VERCEL_ENV && env.VERCEL_ENV !== "production" && stripeMode === "live") {

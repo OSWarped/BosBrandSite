@@ -6,6 +6,7 @@ import { SelectField, TextField } from "@/components/forms/fields";
 import { buttonClass } from "@/components/ui/primitives";
 import { type BagLine, formatCents } from "@/lib/commerce/catalog";
 import { type Fulfillment, type FulfillmentOptions, availableMethods, fulfillmentLabels } from "@/lib/commerce/fulfillment";
+import { trackEvent } from "@/lib/analytics";
 import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
 const initial: CheckoutState = { status: "idle" };
@@ -56,7 +57,13 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
   const location = options.pickup.find((l) => l.id === locationId) ?? options.pickup[0];
 
   return (
-    <form action={action} noValidate className="mt-6" key={JSON.stringify(values)}>
+    <form
+      action={action}
+      onSubmit={() => trackEvent({ name: "begin_checkout", props: { method } })}
+      noValidate
+      className="mt-6"
+      key={JSON.stringify(values)}
+    >
       <input type="hidden" name="bag" value={JSON.stringify(lines)} />
 
       {methods.length > 1 ? (

@@ -54,7 +54,7 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
 
   return (
     <div className="max-w-2xl">
-      <ClearBag />
+      <ClearBag order={{ reference: order.reference, totalCents: order.totalCents }} />
       <h2 className="font-serif text-title">
         {order.payment === "paid" ? "Thank you, your order is placed" : "Thank you, your payment is processing"}
       </h2>

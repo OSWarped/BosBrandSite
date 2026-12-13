@@ -23,7 +23,8 @@ export type CheckoutState = {
   values?: Partial<Record<(typeof ECHO)[number], string>>;
 };
 
-const limiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 });
+// At least 10 attempts per visitor per 10 minutes (more if FORM_RATE_LIMIT is raised, e.g. for tests).
+const limiter = createRateLimiter({ limit: Math.max(10, getEnv().FORM_RATE_LIMIT), windowMs: 10 * 60 * 1000 });
 const UNAVAILABLE = "Online checkout isn’t available right now. Please try again later, or find us at the market.";
 const PAUSED = "Online ordering is paused right now. Please contact us, or find us at the market.";
 

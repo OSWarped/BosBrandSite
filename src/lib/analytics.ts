@@ -7,7 +7,10 @@
 export type AnalyticsEvent =
   | { name: "newsletter_signup"; props: { placement: "section" | "footer" } }
   | { name: "contact_submitted"; props: { category: string } }
-  | { name: "add_to_bag"; props: { sku: string } };
+  | { name: "add_to_bag"; props: { sku: string } }
+  | { name: "begin_checkout"; props: { method: string } }
+  /** `value` is the order total in dollars, e.g. "17.34". */
+  | { name: "purchase"; props: { value: string; currency: "USD" } };
 
 type Props = Record<string, string>;
 

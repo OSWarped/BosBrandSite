@@ -115,6 +115,15 @@ describe("environment", () => {
     });
   });
 
+  it("keeps the test-harness switches off deployments and away from live keys", () => {
+    expect(() => parseEnv({ CONTENT_FIXTURES: "e2e" })).not.toThrow();
+    expect(() => parseEnv({ CONTENT_FIXTURES: "e2e", VERCEL_ENV: "preview" })).toThrow(/local automated tests only/);
+    expect(() => parseEnv({ STRIPE_API_BASE: "http://localhost:12111", VERCEL: "1" })).toThrow(/local automated tests only/);
+    expect(() => parseEnv({ STRIPE_API_BASE: "http://localhost:12111", STRIPE_SECRET_KEY: "sk_live_FAKE0000" })).toThrow(
+      /local automated tests only/,
+    );
+  });
+
   it("treats blank values as unset", () => {
     expect(parseEnv({ SITE_URL: "", CONTACT_EMAIL_PROVIDER: "" }).CONTACT_EMAIL_PROVIDER).toBe("none");
   });

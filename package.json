@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=desktop --project=mobile",
     "test:e2e:browsers": "playwright test --workers=50%",
+    "test:e2e:commerce": "playwright test -c playwright.commerce.config.ts",
     "check": "npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {

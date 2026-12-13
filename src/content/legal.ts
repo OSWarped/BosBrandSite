@@ -47,7 +47,7 @@ export const privacyPolicy: LegalDoc = {
     {
       heading: "Service providers",
       body: [
-        "We rely on trusted providers to run this website and deliver messages, such as our hosting provider, email delivery service and email newsletter service [list providers before launch]. If online ordering is introduced, payments will be processed by our payment processor, and we will update this policy at that time.",
+        "We rely on trusted providers to run this website and deliver messages, such as our hosting provider, email delivery service and email newsletter service [list providers before launch]. [Once online ordering opens:] Payments are processed by Stripe, Inc., under its own privacy policy.",
       ],
     },
     {
@@ -98,6 +98,15 @@ export const termsAndConditions: LegalDoc = {
       heading: "Our brand and content",
       body: [
         "The Bo’s name, logos, mascot artwork, packaging, photographs and website content belong to Bo’s and may not be used without our permission.",
+      ],
+    },
+    {
+      heading: "Online orders",
+      body: [
+        "[Only once online ordering opens; to be reviewed by counsel.] Prices are shown in U.S. dollars and charged when you place your order. Payments are processed securely by Stripe.",
+        "Bo’s currently operates under the Texas Cottage Food Law. Orders are delivered personally by Bo’s within our local delivery area, or picked up in person at the times and places shown at checkout. We do not ship orders. [What happens if a delivery or pickup is missed.]",
+        "THIS PRODUCT WAS PRODUCED IN A PRIVATE RESIDENCE THAT IS NOT SUBJECT TO GOVERNMENTAL LICENSING OR INSPECTION.",
+        "Refunds and replacements are covered by our Refund Policy.",
       ],
     },
     {

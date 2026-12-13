@@ -53,9 +53,10 @@ Before turning analytics on:
 - **GA4 sets cookies; Plausible and Vercel don't.**
 - **For Vercel**, also enable Web Analytics in the project dashboard.
 
-The site's security policy automatically allows only the chosen provider's domains. Besides page views, the site sends two events with no personal data:
+The site's security policy automatically allows only the chosen provider's domains. Besides page views, the site sends these events, with no personal data:
 - `newsletter_signup`, with the placement (section or footer);
-- `contact_submitted`, with the topic.
+- `contact_submitted`, with the topic;
+- with online ordering on: `add_to_bag` (SKU), `begin_checkout` (delivery or pickup) and `purchase` (order total).
 
 ## Feature flags
 

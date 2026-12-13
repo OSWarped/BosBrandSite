@@ -1,8 +1,10 @@
 import "server-only";
 import { z } from "zod";
+import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { buildCatalog } from "@/lib/commerce/catalog";
 import { faqs as rawFaqs } from "@/content/faq";
+import { e2eFulfillment, e2eProduct } from "@/content/fixtures/e2e";
 import { fulfillment as rawFulfillment } from "@/content/fulfillment";
 import { ingredients as rawIngredients } from "@/content/ingredients";
 import { media as rawMedia } from "@/content/media";
@@ -18,16 +20,19 @@ import { story as rawStory } from "@/content/story";
  * (an invalid edit fails the build), and drafts are filtered out unless
  * PREVIEW_DRAFTS is enabled.
  */
+// Automated commerce tests only (CONTENT_FIXTURES=e2e is refused on deployments).
+const fixtures = getEnv().CONTENT_FIXTURES === "e2e";
+
 export const content = {
   site: schema.siteSettings.parse(rawSite),
   ingredients: z.array(schema.ingredient).parse(rawIngredients),
-  products: z.array(schema.product).parse(rawProducts),
+  products: z.array(schema.product).parse(fixtures ? rawProducts.map(e2eProduct) : rawProducts),
   recipes: z.array(schema.recipe).parse(rawRecipes),
   markets: z.array(schema.market).parse(rawMarkets),
   marketEvents: z.array(schema.marketEvent).parse(rawEvents),
   retailPartners: z.array(schema.retailPartner).parse(rawPartners),
   faqs: z.array(schema.faq).parse(rawFaqs),
-  fulfillment: schema.fulfillmentSettings.parse(rawFulfillment),
+  fulfillment: schema.fulfillmentSettings.parse(fixtures ? e2eFulfillment : rawFulfillment),
   story: z.array(schema.storySection).parse(rawStory),
   media: z.object({ bo: schema.imageAsset, marketBooth: schema.imageAsset, family: schema.imageAsset }).parse(rawMedia),
 };

@@ -85,19 +85,14 @@ Requirements: [website-regulations.md](website-regulations.md). Status of each: 
 - **No duplicates:** each email has an idempotency key, and the payment is marked `bos_notified` once announced. Test-mode orders are marked [TEST].
 - **Fulfilment happens from the Stripe dashboard at first:** the delivery address, day or pickup time is on each payment. Track deliveries there or in a simple spreadsheet. No shipping labels or carriers while operating under the Cottage Food Law.
 
-### Step 5: site updates
+### Step 5: site updates ✅ built (Phase 2, stage 4)
 - ✅ **Security policy:** [`security-headers.ts`](../src/config/security-headers.ts) adds `https://checkout.stripe.com` to `form-action` when commerce is on.
-- **Legal:** approve the Shipping & Returns page, and update the Privacy Policy and Terms to cover purchases and Stripe.
-- **Analytics:** add `begin_checkout` and `purchase` events.
+- ✅ **Legal templates:** the Privacy Policy covers order and feedback data and Stripe; the Terms have an "Online orders" section; the Refund Policy template covers every required topic. All still need Bo’s and counsel to complete and approve them.
+- ✅ **Analytics:** `begin_checkout` and `purchase` events (no personal data).
 
 ### Step 6: test, then switch on
-- **Test in Stripe test mode first:** add browser tests for the bag and the redirect, and a webhook test using Stripe's CLI.
-- **Rehearse on a preview deployment** with test keys.
-- **Then switch production on:**
-  1. Live keys.
-  2. Product `availability: "online"`.
-  3. `FEATURE_COMMERCE=true`.
-  4. `REGULATORY_CONFIRMED=true`.
+- ✅ **Automated purchase rehearsal** against a fake Stripe: `npm run test:e2e:commerce` ([Testing](testing.md)).
+- **Rehearse against real Stripe test mode, then on a preview deployment, then switch production on:** follow [Launching online ordering](launch-online-ordering.md).
 
 ### Phase 2 options (each behind its flag)
 | Flag | With Stripe |

@@ -8,6 +8,7 @@ There are two layers:
 npm run check               # lint + typecheck + unit tests (about 15 s)
 npm run test:e2e            # browser tests: Chrome desktop + Android (about 1 min)
 npm run test:e2e:browsers   # + Safari, iPhone, iPad, Firefox (about 3 min)
+npm run test:e2e:commerce   # the whole purchase against a fake Stripe (about 2 min, builds separately)
 ```
 
 **First time only:** run `npx playwright install` to download the test browsers.
@@ -39,6 +40,24 @@ These run against a production build on port 3100. Forms use the `log` providers
 | `forms.spec.ts` | Errors, success, honeypot, too-fast resend, and sending with JavaScript off |
 | `seo.spec.ts` | Descriptions, canonical URLs, working social images, structured data, robots.txt, sitemap |
 | `quality.spec.ts` | Every internal link works, titles are unique, security headers, no leaked placeholders, reduced motion, 320 px reflow |
+
+## Purchase rehearsal: `e2e-commerce/`
+
+`npm run test:e2e:commerce` builds the site with online ordering switched on into `.next-commerce-e2e/`, so it doesn't replace the normal build. It runs it on port 3101 next to [`fake-stripe.mjs`](../e2e-commerce/fake-stripe.mjs), a small local stand-in for the Stripe API on port 12111. Nothing touches a real Stripe account.
+
+- **Test content:** the product and delivery details come from [`src/content/fixtures/e2e.ts`](../src/content/fixtures/e2e.ts). Every value is fake and labelled "E2E".
+- **Two switches make this possible:** `CONTENT_FIXTURES=e2e` and `STRIPE_API_BASE`. The site refuses to start with either on any deployment or with a live key.
+
+| Test | Covers |
+| --- | --- |
+| Label before purchase | Label information, allergens, cross-contact advisory, storage, disclosure, notice, accessibility |
+| Local delivery | Bag → delivery details → Stripe (disclosure beside Pay) → confirmation (producer ID, no address shown, bag emptied) → signed webhook → order marked announced; a resent event is accepted |
+| Pickup | No address sent to Stripe; place and time recorded |
+| Outside the area | ZIP refused on the server before Stripe is called; input kept |
+| Cancel | Returns to the bag unchanged |
+| Webhook security | Unsigned requests refused; unknown orders show nothing |
+
+This suite uses a fake Stripe. Before launch, also rehearse once against **real Stripe test mode**: see [Launching online ordering](launch-online-ordering.md).
 
 When a test fails, Playwright saves a screenshot and an error report in `test-results/`. Run `npx playwright test --reporter=html` and then `npx playwright show-report` for a browsable report.
 
