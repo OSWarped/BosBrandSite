@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
   if (!getEnv().allowIndexing) return { rules: { userAgent: "*", disallow: "/" } };
 
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/cart"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/cart", "/order"] },
     sitemap: new URL("/sitemap.xml", seoContext().baseUrl).toString(),
   };
 }

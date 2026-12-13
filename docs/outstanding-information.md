@@ -97,6 +97,7 @@ I wrote this wording during the build from the brief. It's marked as confirmed s
 - **Ingredient flavor notes** ([`ingredients.ts`](../src/content/ingredients.ts)), e.g. “Rich and buttery”.
 - **The three published FAQ answers** ([`faq.ts`](../src/content/faq.ts)).
 - **Image descriptions** (`alt` text) for the jar and for Bo's photo.
+- **Checkout wording** (Phase 2, [`fulfillment.ts`](../src/lib/commerce/fulfillment.ts) and the [order page](../src/app/order/confirmed/page.tsx)): “Collect your order in Fulshear, Texas. We’ll contact you to arrange a time.” Please confirm that's how pickup will work.
 
 ## 10. Before selling online (Phase 2)
 
@@ -107,6 +108,7 @@ Not needed for launch. These come first when online sales are planned (see the [
 - [ ] **Online prices, shipping rates and areas, local pickup details**, and a returns/refund policy.
 - [ ] **Packaging for shipping** in Texas heat.
 - [ ] **Stripe:** the account is already tied to the LLC's bank account. Confirm the business details in Stripe match the LLC's legal name.
+- [ ] **Stripe setup** (test mode first, then live): a Price per SKU with the SKU as its lookup key, Shipping Rates tagged `bos_method`, and optionally Stripe Tax. See [Environment](environment.md#stripe).
 
 ## When chocolate and cinnamon are ready
 

@@ -49,6 +49,29 @@ describe("environment", () => {
     expect(() => parseEnv({ NEWSLETTER_PROVIDER: "kit" })).toThrow(/NEWSLETTER_API_KEY/);
   });
 
+  describe("Stripe", () => {
+    const on = { FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true" };
+    // Fake keys: shaped like Stripe's, but not real.
+    const test = "sk_test_FAKE0000";
+    const live = "sk_live_FAKE0000";
+
+    it("needs a secret key only when commerce is on", () => {
+      expect(parseEnv({}).stripeMode).toBeNull();
+      expect(() => parseEnv(on)).toThrow(/STRIPE_SECRET_KEY: Required/);
+      expect(parseEnv({ ...on, STRIPE_SECRET_KEY: test }).stripeMode).toBe("test");
+    });
+
+    it("rejects a publishable key in the secret slot", () => {
+      expect(() => parseEnv({ STRIPE_SECRET_KEY: "pk_test_FAKE0000" })).toThrow(/not the publishable/);
+    });
+
+    it("keeps test keys out of production and live keys out of previews", () => {
+      expect(() => parseEnv({ ...on, VERCEL_ENV: "production", STRIPE_SECRET_KEY: test })).toThrow(/live key/);
+      expect(parseEnv({ ...on, VERCEL_ENV: "production", STRIPE_SECRET_KEY: live }).stripeMode).toBe("live");
+      expect(() => parseEnv({ VERCEL_ENV: "preview", STRIPE_SECRET_KEY: live })).toThrow(/test key/);
+    });
+  });
+
   it("treats blank values as unset", () => {
     expect(parseEnv({ SITE_URL: "", CONTACT_EMAIL_PROVIDER: "" }).CONTACT_EMAIL_PROVIDER).toBe("none");
   });
@@ -76,6 +99,15 @@ describe("security headers", () => {
     expect(csp({ NODE_ENV: "production", SITE_URL: "https://example.com" })).toContain("upgrade-insecure-requests");
     expect(csp({ NODE_ENV: "production", VERCEL: "1" })).toContain("upgrade-insecure-requests");
     expect(csp({ NODE_ENV: "production" })).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("lets the checkout form reach Stripe only when commerce is on", () => {
+    const csp = (env: Record<string, string>) => securityHeaders(env)[0].value;
+    expect(csp({ NODE_ENV: "production" })).not.toContain("checkout.stripe.com");
+    expect(csp({ NODE_ENV: "production", FEATURE_COMMERCE: "true" })).not.toContain("checkout.stripe.com");
+    expect(csp({ NODE_ENV: "production", FEATURE_COMMERCE: "true", REGULATORY_CONFIRMED: "true" })).toContain(
+      "form-action 'self' https://checkout.stripe.com",
+    );
   });
 
   it("allows eval only in development", () => {

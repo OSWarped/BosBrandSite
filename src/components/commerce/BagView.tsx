@@ -3,19 +3,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useId } from "react";
-import { ButtonLink, buttonClass } from "@/components/ui/primitives";
+import { ButtonLink } from "@/components/ui/primitives";
 import { bag, useBag, useHydrated } from "@/lib/commerce/bag-store";
 import { type CatalogItem, MAX_QUANTITY, formatCents, priceBag } from "@/lib/commerce/catalog";
+import type { Fulfillment } from "@/lib/commerce/fulfillment";
+import { CheckoutForm } from "./CheckoutForm";
 
 const quantities = Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1);
 
+type CheckoutConfig = { methods: Fulfillment[]; testMode: boolean };
+
 /**
  * The bag page body. Prices come from the server-built catalog; checkout
- * (Phase 2, stage 2) re-prices everything on the server again.
+ * re-prices everything on the server again before going to Stripe.
  */
-export function BagView({ catalog }: { catalog: CatalogItem[] }) {
+export function BagView({ catalog, checkout }: { catalog: CatalogItem[]; checkout: CheckoutConfig }) {
   const hydrated = useHydrated();
-  const { lines, unavailable, subtotalCents, itemCount } = priceBag(useBag(), catalog);
+  const stored = useBag();
+  const { lines, unavailable, subtotalCents, itemCount } = priceBag(stored, catalog);
   const summaryId = useId();
 
   if (!hydrated) {
@@ -120,11 +125,11 @@ export function BagView({ catalog }: { catalog: CatalogItem[] }) {
             <dd className="font-serif text-2xl">{formatCents(subtotalCents)}</dd>
           </dl>
           <p className="mt-4 text-sm text-ink-muted">Shipping and any sales tax are calculated at checkout.</p>
-          {/* Phase 2, stage 2 replaces this with the Stripe Checkout redirect. */}
-          <button type="button" disabled className={buttonClass("primary", "mt-6 w-full")}>
-            Checkout
-          </button>
-          <p className="mt-3 text-center text-sm text-ink-muted">Secure checkout is being set up.</p>
+          {unavailable.length > 0 ? (
+            <p className="mt-6 text-sm text-ink-muted">Remove unavailable items to continue to checkout.</p>
+          ) : (
+            <CheckoutForm lines={stored} methods={checkout.methods} testMode={checkout.testMode} />
+          )}
         </div>
       </aside>
     </div>

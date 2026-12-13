@@ -7,8 +7,8 @@
  * foreign form targets, <base> hijacking and scripts/connections to any
  * origin not listed here.
  *
- * Adding a third-party service (a map embed, Stripe Checkout redirect, a new
- * analytics tool…)? Add its origins below, or the browser will block it.
+ * Adding a third-party service (a map embed, a new analytics
+ * tool…)? Add its origins below, or the browser will block it.
  */
 
 type AnalyticsProvider = "none" | "vercel" | "plausible" | "ga4";
@@ -25,9 +25,12 @@ const ANALYTICS_ORIGINS: Record<AnalyticsProvider, { script: string[]; connect: 
   },
 };
 
-type CspOptions = { isDev: boolean; analytics: string | undefined; https?: boolean };
+type CspOptions = { isDev: boolean; analytics: string | undefined; https?: boolean; stripeCheckout?: boolean };
 
-export function contentSecurityPolicy({ isDev, analytics, https = false }: CspOptions) {
+/** Hosted Stripe Checkout: the checkout form redirects here (form-action applies to redirects after a POST). */
+const STRIPE_CHECKOUT = "https://checkout.stripe.com";
+
+export function contentSecurityPolicy({ isDev, analytics, https = false, stripeCheckout = false }: CspOptions) {
   const origins = ANALYTICS_ORIGINS[(analytics as AnalyticsProvider) ?? "none"] ?? ANALYTICS_ORIGINS.none;
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -39,7 +42,7 @@ export function contentSecurityPolicy({ isDev, analytics, https = false }: CspOp
     "connect-src": ["'self'", ...origins.connect],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    "form-action": ["'self'", ...(stripeCheckout ? [STRIPE_CHECKOUT] : [])],
     "frame-ancestors": ["'none'"],
     // Only on https sites: Safari applies it to http://localhost too, which breaks local testing.
     ...(https ? { "upgrade-insecure-requests": [] } : {}),
@@ -52,10 +55,14 @@ export function contentSecurityPolicy({ isDev, analytics, https = false }: CspOp
 export function securityHeaders(env: Record<string, string | undefined>) {
   const isDev = env.NODE_ENV === "development";
   const https = Boolean(env.SITE_URL?.startsWith("https://") || env.VERCEL);
+  // Same rule as resolveFeatures() (src/config/features.ts), which can't be imported here:
+  // it is server-only and this file loads in next.config.ts.
+  const on = (key: string) => env[key]?.trim().toLowerCase() === "true";
+  const stripeCheckout = on("FEATURE_COMMERCE") && on("REGULATORY_CONFIRMED");
   return [
     {
       key: "Content-Security-Policy",
-      value: contentSecurityPolicy({ isDev, analytics: env.NEXT_PUBLIC_ANALYTICS_PROVIDER, https }),
+      value: contentSecurityPolicy({ isDev, analytics: env.NEXT_PUBLIC_ANALYTICS_PROVIDER, https, stripeCheckout }),
     },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },

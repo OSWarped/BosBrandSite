@@ -34,7 +34,7 @@ for (const path of PAGES) {
 }
 
 test.describe("404s", () => {
-  for (const path of ["/products/chocolate", "/products/cinnamon", "/recipes/not-a-recipe", "/nope", "/cart", "/shipping-returns"]) {
+  for (const path of ["/products/chocolate", "/products/cinnamon", "/recipes/not-a-recipe", "/nope", "/cart", "/shipping-returns", "/order/confirmed?session_id=cs_test_abcdefghijkl"]) {
     test(`${path} is not found`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(404);

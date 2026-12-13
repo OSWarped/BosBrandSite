@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { getEnv } from "@/config/env";
+import { clientKey } from "@/lib/client-key";
 import { DeliveryError, deliverContactMessage, subscribeToNewsletter } from "@/lib/forms/delivery";
 import { contactSchema, fieldErrorsFrom, newsletterSchema, type FormState } from "@/lib/forms/schemas";
 import { checkSubmission, createRateLimiter } from "@/lib/forms/spam";
@@ -16,11 +16,6 @@ const limiters = {
   contact: createRateLimiter({ limit: getEnv().FORM_RATE_LIMIT, windowMs: TEN_MINUTES }),
   newsletter: createRateLimiter({ limit: getEnv().FORM_RATE_LIMIT, windowMs: TEN_MINUTES }),
 };
-
-async function clientKey() {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-}
 
 const str = (formData: FormData, key: string) => {
   const v = formData.get(key);

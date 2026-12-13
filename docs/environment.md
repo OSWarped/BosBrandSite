@@ -65,16 +65,33 @@ Anything other than `true` counts as off. All off is Phase 1, the local launch.
 | --- | --- |
 | `FEATURE_COMMERCE` | Turns on the shopping bag, cart page, Shipping & Returns page and “Add to bag” for online products. **Only works together with `REGULATORY_CONFIRMED`.** |
 | `REGULATORY_CONFIRMED` | A deliberate second switch. Set it to `true` only once the business has confirmed the food-sales, labeling, tax and shipping rules that apply. Without it, commerce stays off whatever the other flags say. |
-| `FEATURE_SHIPPING`, `FEATURE_LOCAL_PICKUP`, `FEATURE_ACCOUNTS`, `FEATURE_DISCOUNT_CODES`, `FEATURE_BUNDLES`, `FEATURE_SUBSCRIPTIONS`, `FEATURE_GIFT_PACKAGES` | Reserved for Phase 2. They have no effect yet, and only ever turn on when commerce is on. See the [E-commerce roadmap](ecommerce-roadmap.md). |
+| `FEATURE_SHIPPING`, `FEATURE_LOCAL_PICKUP` | The ways a shopper can receive an order. Each needs matching Shipping Rates in Stripe (see below). With neither on, the bag works but checkout stays disabled. |
+| `FEATURE_DISCOUNT_CODES` | Shows Stripe's promotion-code box at checkout. Codes are created in the Stripe Dashboard. |
+| `FEATURE_ACCOUNTS`, `FEATURE_BUNDLES`, `FEATURE_SUBSCRIPTIONS`, `FEATURE_GIFT_PACKAGES` | Reserved for Phase 2. They have no effect yet, and only ever turn on when commerce is on. See the [E-commerce roadmap](ecommerce-roadmap.md). |
 | `FEATURE_STORE_LOCATOR`, `FEATURE_WHOLESALE` | Reserved for Phase 3. They have no effect yet. |
 | `PREVIEW_DRAFTS` | Shows draft products and recipes (e.g. chocolate, cinnamon). **Private preview deployments only, never production.** |
 
-The cart is a placeholder until Phase 2 is built, so **leave commerce off in production** until then.
+**Leave commerce off in production** until order notifications (Phase 2, stage 3) are built and the items in [Outstanding information](outstanding-information.md) section 10 are done.
+
+## Stripe
+
+Needed only when commerce is on. Get the keys from the Stripe Dashboard → Developers → API keys. Use **test-mode keys** (`sk_test_…`) locally and on preview deployments; the site refuses to start with a live key there, and refuses a test key in production.
+
+| Variable | Purpose |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | **Secret.** Required when commerce is on. `sk_…` (or a restricted `rk_…` key with write access to Checkout Sessions and read access to Prices and Shipping Rates). Never in a `NEXT_PUBLIC_` variable. |
+| `STRIPE_PUBLISHABLE_KEY` | `pk_…`. Not used yet (hosted Checkout doesn't need it); accepted so it can sit beside the secret key. |
+| `STRIPE_WEBHOOK_SECRET` | **Secret.** `whsec_…`. For order notifications (stage 3). |
+| `STRIPE_AUTOMATIC_TAX` | `true` asks Stripe Tax to add sales tax at checkout. Set up Stripe Tax (and confirm Texas sales-tax rules) first. Default `false`. |
+
+Set up in Stripe, in test mode first and again in live mode:
+1. **Products and prices:** each Price's lookup key is the site's SKU (e.g. `BOS-ORIGINAL-4OZ`), with the same amount as the site's confirmed price.
+2. **Shipping rates:** one or more per fulfillment method, each with metadata `bos_method` = `shipping` or `pickup`.
 
 ## Set by the host
 
 | Variable | Purpose |
 | --- | --- |
-| `VERCEL_ENV` | Set by Vercel. Anything other than `production` blocks indexing. |
+| `VERCEL_ENV` | Set by Vercel. Anything other than `production` blocks indexing and requires a Stripe test key. |
 | `VERCEL_PROJECT_PRODUCTION_URL` | Set by Vercel. Used for `SITE_URL` when that isn't set. |
 | `VERCEL` | Set by Vercel. Marks the site as https for the security policy. |

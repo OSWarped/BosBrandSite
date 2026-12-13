@@ -54,13 +54,16 @@ Nothing below goes live until those are done.
 
   The limits are 12 per item and 20 different items. Prices always come from the server, and checkout re-prices everything server-side.
 
-### Step 3: checkout
-- **A server action creates a Stripe Checkout Session** from the cart.
-  - Line items come from the server-side price IDs.
-  - Shipping options come from `FEATURE_SHIPPING` and `FEATURE_LOCAL_PICKUP`.
-  - Automatic tax is on, if Stripe Tax is used.
-- **The visitor is redirected to Stripe**, then back to a new `/order/confirmed` page. A cancelled checkout returns to the bag.
-- **Secret keys** (`STRIPE_SECRET_KEY`) stay server-only.
+### Step 3: checkout ✅ built (Phase 2, stage 2)
+- **A server action** ([`actions/checkout.ts`](../src/app/actions/checkout.ts)) re-prices the bag on the server and creates a Stripe Checkout Session ([`lib/commerce/checkout.ts`](../src/lib/commerce/checkout.ts)).
+  - Each SKU's Stripe Price is found by lookup key. If Stripe's amount differs from the site's confirmed price by even a cent, **checkout is refused** and the mismatch is logged.
+  - The shopper picks shipping or local pickup (whichever of `FEATURE_SHIPPING` and `FEATURE_LOCAL_PICKUP` are on). With neither on, the Checkout button stays disabled.
+  - **Shipping and pickup charges are Shipping Rates created in the Stripe Dashboard** (Product catalog → Shipping rates). Give each one the metadata `bos_method` = `shipping` or `pickup`. The site offers up to 5 active USD rates for the chosen method, cheapest first, and refuses checkout if there are none. A pickup rate is usually $0.00.
+  - A delivery address (US only) is collected only for shipping.
+  - `STRIPE_AUTOMATIC_TAX=true` turns on Stripe Tax (set Stripe Tax up first). `FEATURE_DISCOUNT_CODES=true` shows Stripe's promotion-code box.
+  - Limited to 10 checkout attempts per visitor per 10 minutes.
+- **The visitor is redirected to Stripe**, then back to [`/order/confirmed`](../src/app/order/confirmed/page.tsx). That page shows the items and total for a completed session, empties the bag, and never shows the shopper's name, email or address (the link could be shared). A cancelled checkout returns to the bag unchanged.
+- **Keys:** `STRIPE_SECRET_KEY` stays server-only. The site refuses to start with a test key in production or a live key on a preview deployment.
 
 ### Step 4: orders and fulfilment
 - **Add a webhook route** (`/api/stripe/webhook`) that verifies Stripe's signature and handles `checkout.session.completed`.
@@ -69,7 +72,7 @@ Nothing below goes live until those are done.
 - **Fulfilment happens from the Stripe dashboard at first:** mark orders as shipped there, or in a simple spreadsheet. Add a shipping-label service later only if volume needs it.
 
 ### Step 5: site updates
-- **Security policy:** allow Stripe in [`security-headers.ts`](../src/config/security-headers.ts) by adding `https://checkout.stripe.com` to `form-action`. Some browsers apply that directive to redirects after a form submission.
+- ✅ **Security policy:** [`security-headers.ts`](../src/config/security-headers.ts) adds `https://checkout.stripe.com` to `form-action` when commerce is on.
 - **Legal:** approve the Shipping & Returns page, and update the Privacy Policy and Terms to cover purchases and Stripe.
 - **Analytics:** add `begin_checkout` and `purchase` events.
 

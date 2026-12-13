@@ -16,6 +16,8 @@ const item: CatalogItem = {
   currency: "USD",
 };
 
+const noCheckout = { methods: [], testMode: false };
+
 const stored = () => JSON.parse(localStorage.getItem("bos-bag-v1") ?? "[]");
 
 beforeEach(() => {
@@ -53,14 +55,14 @@ describe("BagLink", () => {
 
 describe("BagView", () => {
   it("shows an empty bag", () => {
-    render(<BagView catalog={[item]} />);
+    render(<BagView catalog={[item]} checkout={noCheckout} />);
     expect(screen.getByRole("heading", { name: "Your bag is empty" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /shop our products/i })).toHaveAttribute("href", "/products");
   });
 
   it("lists items, updates quantities and the subtotal, and removes items", () => {
     localStorage.setItem("bos-bag-v1", JSON.stringify([{ sku: item.sku, quantity: 2 }]));
-    render(<BagView catalog={[item]} />);
+    render(<BagView catalog={[item]} checkout={noCheckout} />);
 
     expect(screen.getByRole("link", { name: "The Original" })).toHaveAttribute("href", "/products/the-original");
     expect(screen.getByText("Subtotal (2 items)")).toBeInTheDocument();
@@ -82,7 +84,7 @@ describe("BagView", () => {
         { sku: "BOS-GONE", quantity: 4 },
       ]),
     );
-    render(<BagView catalog={[item]} />);
+    render(<BagView catalog={[item]} checkout={noCheckout} />);
     expect(screen.getByRole("note")).toHaveTextContent("One item in your bag isn’t available online right now.");
     expect(screen.getByText("Subtotal (1 item)")).toBeInTheDocument();
 
@@ -92,7 +94,7 @@ describe("BagView", () => {
 
   it("keeps checkout disabled until Stripe Checkout is connected", () => {
     localStorage.setItem("bos-bag-v1", JSON.stringify([{ sku: item.sku, quantity: 1 }]));
-    render(<BagView catalog={[item]} />);
+    render(<BagView catalog={[item]} checkout={noCheckout} />);
     expect(screen.getByRole("button", { name: "Checkout" })).toBeDisabled();
   });
 });

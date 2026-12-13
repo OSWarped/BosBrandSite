@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { BagView } from "@/components/commerce/BagView";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Container } from "@/components/ui/primitives";
+import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
+import { fulfillmentMethods } from "@/lib/commerce/fulfillment";
 import { getCatalog } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Your Bag", robots: { index: false } };
@@ -15,7 +17,10 @@ export default function CartPage() {
     <>
       <PageHeader eyebrow="Shopping" title="Your bag" />
       <Container className="py-16 lg:py-20">
-        <BagView catalog={getCatalog()} />
+        <BagView
+          catalog={getCatalog()}
+          checkout={{ methods: fulfillmentMethods(features), testMode: getEnv().stripeMode === "test" }}
+        />
       </Container>
     </>
   );
