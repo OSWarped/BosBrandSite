@@ -14,10 +14,10 @@ This is the working order for taking Bo’s from the current tested codebase to 
 - [x] Replace Vercel-first documentation with the single-server Linux deployment model.
 - [x] Add a LAN-only systemd service on `192.168.20.68:3010`, using a dedicated `bosbrand` account and `/srv/bosbrand` paths.
 - [ ] Add an isolated nginx virtual host after a domain is purchased. Preserve the existing `blakemilam.com` and `blakdusttriviahost.com` sites.
-- [ ] Add a repeatable deployment script: install locked dependencies, run checks, build, restart and verify health.
+- [x] Add a repeatable atomic deployment script: install locked dependencies, run checks, build, restart, verify health and restore the prior release on failure.
 - [x] Add a health endpoint suitable for local monitoring.
-- [ ] Document secret-file permissions, firewall rules, TLS, logs, graceful shutdown and rollback.
-- [ ] Add automated backups and a tested restore procedure before storing editable content.
+- [x] Document secret-file permissions, LAN exposure, logs, graceful shutdown and code rollback. TLS remains deferred until a domain exists.
+- [ ] Select an off-host backup destination, schedule the supplied backup command and complete a restore rehearsal before storing editable content.
 - [ ] Perform a production-like deployment rehearsal with commerce disabled.
 
 Acceptance: the brand site survives a reboot, serves HTTPS through the reverse proxy, can be rolled back, and can be restored from backup.

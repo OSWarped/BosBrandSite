@@ -32,24 +32,55 @@ The repository contains:
 
 - [`deploy/systemd/bos-brand-site.service`](../deploy/systemd/bos-brand-site.service): the LAN-only service on port 3010;
 - [`deploy/environment.production.example`](../deploy/environment.production.example): safe initial settings with commerce and indexing off;
+- [`deploy/systemd/install-host.sh`](../deploy/systemd/install-host.sh): creates the isolated account/directories and installs the unit;
+- [`deploy/systemd/deploy-release.sh`](../deploy/systemd/deploy-release.sh): builds an immutable release, switches it atomically and verifies health;
+- [`deploy/systemd/rollback-release.sh`](../deploy/systemd/rollback-release.sh): selects a previous healthy build;
+- [`deploy/systemd/backup-data.sh`](../deploy/systemd/backup-data.sh): consistent SQLite and upload backups to a supplied off-app destination;
 - `/api/health`: a non-cacheable process health check.
 
 The service runs as the dedicated `bosbrand` account, matching the isolation used by the existing portfolio and trivia services. Its filesystem protections allow writes only to Next.js's runtime cache, its npm cache, future database storage and future uploads.
 
 For one process on persistent disk, Next.js's default filesystem cache is sufficient. Multiple application instances would require coordinated caches, a shared database/media store and a consistent Server Action encryption key; that complexity is intentionally out of scope.
 
-## Initial deployment
+## Install the LAN service
 
-Until the repeatable deployment script is built, the underlying application commands are:
+The scripts do nothing without an explicit `--apply`. On `blake-web`, from a clean `main` checkout:
 
 ```bash
-npm ci
-npm run check
-npm run build
-HOSTNAME=192.168.20.68 PORT=3010 npm start -- --hostname 192.168.20.68 --port 3010
+cd /path/to/BosBrandSite
+sudo deploy/systemd/install-host.sh          # describes changes only
+sudo deploy/systemd/install-host.sh --apply
+sudoedit /etc/bosbrand/environment           # review; keep commerce off
+sudo deploy/systemd/deploy-release.sh --apply
+curl --fail http://192.168.20.68:3010/api/health
 ```
 
-For the interim deployment, set `SITE_URL=http://192.168.20.68:3010` and `BLOCK_INDEXING=true` before building. Once a domain exists, switch to its HTTPS URL and rebuild because canonical URLs, the sitemap and social metadata use this setting. Leave all commerce feature flags off for the first deployment.
+The installer preserves an existing environment file and never starts the service. The deployer accepts only a clean `main` checkout, runs `npm ci`, all checks and a production build as `bosbrand`, then atomically switches `/srv/bosbrand/app`. It enables/starts the service only after the build succeeds. A failed health check restores the prior release automatically.
+
+For the interim deployment, `SITE_URL=http://192.168.20.68:3010` and `BLOCK_INDEXING=true`. Once a domain exists, switch to its HTTPS URL and rebuild because canonical URLs, the sitemap and social metadata use this setting. Leave all commerce feature flags off for the first deployment.
+
+Useful operations:
+
+```bash
+systemctl status bos-brand-site.service
+journalctl -u bos-brand-site.service -n 100 --no-pager
+ls -1 /srv/bosbrand/releases
+sudo deploy/systemd/rollback-release.sh <12-character-release-id> --apply
+```
+
+Do not manually edit a release directory. A new deployment creates a new one.
+
+## Backup and restore
+
+The backup destination is an operator choice and must be outside `/srv/bosbrand`; use a mounted external disk or remote filesystem. Before editable products go live, select that destination, schedule this command and perform a restore rehearsal:
+
+```bash
+sudo -u bosbrand deploy/systemd/backup-data.sh /mnt/off-host-backups
+```
+
+The script uses SQLite's online backup operation when the database exists, archives uploads, and writes SHA-256 checksums. A backup is not complete until it exists off the server.
+
+Restore is deliberately manual until the database schema exists: stop the service, verify `SHA256SUMS`, preserve the current data, restore the database and uploads with `bosbrand:bosbrand` ownership, start the service, then check `/api/health` and product pages. The eventual database migration stage must add a version-aware restore test before it can be considered complete.
 
 ## Turn on the contact form (Resend)
 
@@ -102,4 +133,4 @@ Deploy the resulting `main` commit through the repeatable deployment process. Pr
 
 ## Rolling back
 
-Keep the previous built release until the new release passes its health check. Roll back by stopping the service, selecting the previous release, restoring the matching database/media backup if a migration was not backward compatible, and restarting. Database migrations must have an explicit restore or rollback plan before deployment.
+Code releases remain under `/srv/bosbrand/releases`. Use `rollback-release.sh` to atomically select one and verify its health. Once database migrations exist, code rollback is safe only when the older release supports the current schema; otherwise stop the service and restore the matching database/media backup first. Every schema migration must state its rollback or restore requirement.
