@@ -14,6 +14,13 @@ Settings are read from the environment. Locally that's `.env.local` (copy [`.env
 | `SITE_URL` | Vercel's production domain, else `http://localhost:3000` | The public address, e.g. `https://example.com`. Used for canonical links, the sitemap, robots.txt, social images and structured data. **Must be set at build time.** Also turns on the https-only security directive. |
 | `BLOCK_INDEXING` | `false` | `true` keeps search engines out (robots.txt disallows everything; pages are noindex). Use it for any staging site. Vercel preview deployments are blocked automatically. |
 
+## Products
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PRODUCT_SOURCE` | `files` | Where products come from: `files` (`src/content/products.ts`) or `database`. With `database`, a missing, unmigrated or invalid database makes product pages fail and `/api/health` answer 503; it never falls back to the files. See [Database](database.md). |
+| `DATABASE_PATH` | (none) | Absolute path of the SQLite file, e.g. `/srv/bosbrand/data/bosbrand.sqlite`. Required for `PRODUCT_SOURCE=database` and the `npm run db:*` commands. The deploy script runs migrations when it is set. |
+
 ## Contact form
 
 | Variable | Default | Purpose |

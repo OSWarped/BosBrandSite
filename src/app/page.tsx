@@ -33,8 +33,8 @@ export const metadata: Metadata = {
   title: { absolute: homeTitle },
 };
 
-export default function HomePage() {
-  const product = getFeaturedProduct();
+export default async function HomePage() {
+  const product = await getFeaturedProduct();
   if (!product) notFound();
 
   const ingredients = getFeaturedIngredients(product);

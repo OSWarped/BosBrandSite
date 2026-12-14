@@ -1,0 +1,71 @@
+# Database
+
+Products can be read from a SQLite database instead of `src/content/products.ts`. This is the foundation for editing products on the site (see the [Implementation roadmap](implementation-roadmap.md), priorities 2 to 4). There are no editing screens yet. Until there are, **`src/content/products.ts` is the master copy**, and the database is filled from it.
+
+## How it works
+
+- **One SQLite file** at `DATABASE_PATH`. On `blake-web` that's `/srv/bosbrand/data/bosbrand.sqlite`, outside every release folder.
+- **`PRODUCT_SOURCE`** chooses where the site reads products from:
+  - `files` (the default) reads `src/content/products.ts`;
+  - `database` reads the database.
+- **Validated both ways:** products are checked with the same rules (`src/content/schema.ts`) whichever source is used, and in the database they're checked on the way in and on the way out. Pending values, verified values and the label and safety sign-offs mean exactly what they mean in the files.
+- **No silent fallback:** with `PRODUCT_SOURCE=database`, a missing, unmigrated or invalid database makes product pages fail, and `/api/health` answers 503 (the reason goes to the service log). A deployment in that state is rolled back automatically.
+- **Speed:** pages are cached, and refresh within minutes of a database change. QR-code links and real 404s for unknown products check the source on every request.
+- **Read-only:** the site opens the database in read-only mode (`query_only`). Only the `npm run db:*` commands write to it.
+
+| Table | Holds |
+| --- | --- |
+| `products` | One row per product: its slug, status, display order and the whole product document. |
+| `product_skus`, `product_qr_codes` | One row per SKU and per QR code, so the database itself refuses duplicates across products. |
+| `product_revisions` | Every version each product has had: when, by whom and why. The database refuses to change or delete these rows. |
+| `schema_migrations` | Which migrations have been applied. |
+
+Code: [`src/lib/db/`](../src/lib/db/) (migrations, opening the database, the product store), [`src/lib/products.ts`](../src/lib/products.ts) (the one place the site reads products), [`scripts/db.ts`](../scripts/db.ts) (the commands).
+
+## Commands
+
+All of them use `DATABASE_PATH`, or `--database <path>`.
+
+| Command | Does |
+| --- | --- |
+| `npm run db:migrate` | Creates the file if needed and applies pending migrations. Safe to repeat. The deploy script runs it whenever `DATABASE_PATH` is set. |
+| `npm run db:status` | Shows the schema version and the number of products. |
+| `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. |
+| `npm run db:export-products` | Prints the database's products as JSON. `-- --out products.json` writes them to a new file instead. |
+
+## Switching blake-web to the database
+
+The live site keeps reading the files until you choose to switch. Each step that uses `sudo` runs in your own terminal.
+
+1. **Deploy this version** (`sudo deploy/systemd/deploy-release.sh --apply`). If `/etc/bosbrand/environment` has `DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite`, the deploy creates and migrates the database. Installs made before this version don't have that line: add it with `sudoedit /etc/bosbrand/environment` first.
+2. **Import the products**, as the service account, from the active release:
+   ```bash
+   cd /srv/bosbrand/app
+   sudo -u bosbrand env DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite PATH=/opt/bosbrand/node/bin:$PATH npm run db:import-products
+   sudo -u bosbrand env DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite PATH=/opt/bosbrand/node/bin:$PATH npm run db:status
+   ```
+3. **Switch:** set `PRODUCT_SOURCE=database` in `/etc/bosbrand/environment`, then deploy again. Pages built at deploy time then come from the database.
+4. **Check** `/api/health`, the products page, The Original, a recipe, the sitemap and the QR link `/p/original`.
+
+**Switching back** is one line: set `PRODUCT_SOURCE=files` and deploy. The database stays as it is.
+
+**Backups:** while the files are the master copy, the database can always be rebuilt from them. Before product editing starts (and the database becomes the only copy), choose an off-server backup destination and rehearse a restore. See [Deployment](deployment.md#backup-and-restore).
+
+## Changing the database structure
+
+Add a migration at the end of [`src/lib/db/migrations.ts`](../src/lib/db/migrations.ts) with the next version number.
+- Never edit or reorder a migration once it has run anywhere.
+- Only add tables, columns and indexes. The deploy migrates before the new release goes live, and a rollback runs older code against the newer database, so nothing older code reads may disappear.
+- Add tests in [`src/lib/db/db.test.ts`](../src/lib/db/db.test.ts).
+
+## Tests
+
+- **Unit tests** (`npm run check`) cover:
+  - migrations;
+  - import, re-import, conflicts and `--replace`;
+  - duplicate SKUs and QR codes;
+  - append-only history and refusing invalid rows;
+  - an export-and-import round trip;
+  - exact parity between the database and the files;
+  - the health check.
+- **`npm run test:e2e:database`** creates a temporary database, imports the products, then runs the browser tests and the purchase rehearsal with `PRODUCT_SOURCE=database`. They should pass exactly as they do with the files.

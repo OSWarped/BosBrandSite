@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { buildCatalog } from "@/lib/commerce/catalog";
+import { loadProducts } from "@/lib/products";
 import { faqs as rawFaqs } from "@/content/faq";
 import { e2eFulfillment, e2eProduct } from "@/content/fixtures/e2e";
 import { fulfillment as rawFulfillment } from "@/content/fulfillment";
@@ -19,6 +20,10 @@ import { story as rawStory } from "@/content/story";
  * The only way pages read content. Content is validated once at load time
  * (an invalid edit fails the build), and drafts are filtered out unless
  * PREVIEW_DRAFTS is enabled.
+ *
+ * Products are the exception: they can come from the database
+ * (PRODUCT_SOURCE), so their getters are async and read through
+ * src/lib/products.ts. `content.products` is always the validated file copy.
  */
 // Automated commerce tests only (CONTENT_FIXTURES=e2e is refused on deployments).
 const fixtures = getEnv().CONTENT_FIXTURES === "e2e";
@@ -62,9 +67,9 @@ export function getActiveAnnouncements(today: string = todayInTexas()) {
 
 // --- Products & ingredients ------------------------------------------------
 
-export const getProducts = () => visible(content.products);
+export const getProducts = async () => visible(await loadProducts());
 
-export const getProduct = (slug: string) => getProducts().find((p) => p.slug === slug);
+export const getProduct = async (slug: string) => (await getProducts()).find((p) => p.slug === slug);
 
 export const getFeaturedProduct = () => getProduct("the-original");
 
@@ -77,7 +82,7 @@ export function getFeaturedIngredients(product: schema.Product) {
 }
 
 /** Variants that can be bought online right now (empty while commerce is off). */
-export const getCatalog = () => buildCatalog(getProducts(), { commerceEnabled: features.commerce });
+export const getCatalog = async () => buildCatalog(await getProducts(), { commerceEnabled: features.commerce });
 
 export const getFulfillmentSettings = () => content.fulfillment;
 

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/config/env";
 import sitemap from "./sitemap";
 
+const entries = await sitemap();
+
 describe("sitemap", () => {
-  const urls = sitemap().map((entry) => new URL(entry.url).pathname);
+  const urls = entries.map((entry) => new URL(entry.url).pathname);
 
   it("lists every public page", () => {
     expect(urls).toEqual(
@@ -33,7 +35,7 @@ describe("sitemap", () => {
   });
 
   it("includes the real product photo", () => {
-    const product = sitemap().find((e) => e.url.endsWith("/products/the-original"));
+    const product = entries.find((e) => e.url.endsWith("/products/the-original"));
     expect(product?.images?.[0]).toMatch(/\/images\/products\/the-original-4oz\.png$/);
   });
 });

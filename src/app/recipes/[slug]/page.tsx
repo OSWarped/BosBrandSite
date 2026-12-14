@@ -6,7 +6,7 @@ import { Media } from "@/components/ui/Media";
 import { Breadcrumbs } from "@/components/ui/PageHeader";
 import { Pending } from "@/components/ui/Pending";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui/primitives";
-import { getProduct, getRecipe, getRecipes, isRecipeComplete } from "@/lib/content";
+import { getProducts, getRecipe, getRecipes, isRecipeComplete } from "@/lib/content";
 import { pageMetadata, seoContext } from "@/lib/seo";
 import { breadcrumbLd, recipeLd } from "@/lib/structured-data";
 
@@ -46,7 +46,8 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[slug]"
   if (!recipe) notFound();
 
   const complete = isRecipeComplete(recipe);
-  const products = recipe.relatedProducts.map(getProduct).filter((p) => p !== undefined);
+  const published = await getProducts();
+  const products = recipe.relatedProducts.map((slug) => published.find((p) => p.slug === slug)).filter((p) => p !== undefined);
   const ctx = seoContext();
 
   return (

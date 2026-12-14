@@ -6,13 +6,13 @@ export const alt = "A jar of Bo’s Mixed Nut Butter";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
-export function generateStaticParams() {
-  return getProducts().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
 }
 
 /** Product social card: the jar, the product name and the supplied navy wordmark. */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) return new Response("Not found", { status: 404 });
 
   const site = getSite();

@@ -41,6 +41,10 @@ These run against a production build on port 3100. Forms use the `log` providers
 | `seo.spec.ts` | Descriptions, canonical URLs, working social images, structured data, robots.txt, sitemap |
 | `quality.spec.ts` | Every internal link works, titles are unique, security headers, no leaked placeholders, reduced motion, 320 px reflow |
 
+## Products from the database: `npm run test:e2e:database`
+
+[`scripts/e2e-database.mjs`](../scripts/e2e-database.mjs) creates a SQLite database in a temporary folder, imports `src/content/products.ts`, then runs the browser tests (desktop and mobile) and the purchase rehearsal with `PRODUCT_SOURCE=database`. Everything should pass exactly as with the files. The database is deleted afterwards. See [Database](database.md).
+
 ## Purchase rehearsal: `e2e-commerce/`
 
 `npm run test:e2e:commerce` builds the site with online ordering switched on into `.next-commerce-e2e/`, so it doesn't replace the normal build. It runs it on port 3101 next to [`fake-stripe.mjs`](../e2e-commerce/fake-stripe.mjs), a small local stand-in for the Stripe API on port 12111. Nothing touches a real Stripe account.

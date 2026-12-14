@@ -4,7 +4,7 @@ import type { Product } from "@/content/schema";
 import { getCatalog, getProduct } from "@/lib/content";
 import { MAX_LINES, MAX_QUANTITY, buildCatalog, missingForOnlineSale, priceBag, sanitizeBag } from "./catalog";
 
-const original = getProduct("the-original")!;
+const original = (await getProduct("the-original"))!;
 /** The Original with every label field confirmed and signed off (test data, not real facts). */
 const labelled = (overrides: Partial<Product> = {}): Product => ({
   ...original,
@@ -24,8 +24,8 @@ const priced = (overrides: Partial<Product> = {}): Product => ({
 });
 
 describe("buildCatalog", () => {
-  it("is empty on the real site while commerce is off", () => {
-    expect(getCatalog()).toEqual([]);
+  it("is empty on the real site while commerce is off", async () => {
+    expect(await getCatalog()).toEqual([]);
   });
 
   it("lists a published, online product with a verified price", () => {

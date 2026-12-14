@@ -11,14 +11,14 @@ import { getCatalog, getFulfillmentSettings } from "@/lib/content";
 export const metadata: Metadata = { title: "Your Bag", robots: { index: false } };
 
 /** The shopping bag. Returns 404 until commerce is on (which itself requires REGULATORY_CONFIRMED). */
-export default function CartPage() {
+export default async function CartPage() {
   if (!features.commerce) notFound();
   return (
     <>
       <PageHeader eyebrow="Shopping" title="Your bag" />
       <Container className="py-16 lg:py-20">
         <BagView
-          catalog={getCatalog()}
+          catalog={await getCatalog()}
           checkout={{
             options: fulfillmentOptions(features, getFulfillmentSettings()),
             testMode: getEnv().stripeMode === "test",

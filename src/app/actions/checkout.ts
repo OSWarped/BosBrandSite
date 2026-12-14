@@ -49,7 +49,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   } catch {
     // Treated as an empty bag below.
   }
-  const { lines, unavailable, subtotalCents } = priceBag(sanitizeBag(raw), getCatalog());
+  const { lines, unavailable, subtotalCents } = priceBag(sanitizeBag(raw), await getCatalog());
   if (unavailable.length > 0) {
     return { status: "error", message: "Some items in your bag aren’t available. Please remove them and try again.", values };
   }

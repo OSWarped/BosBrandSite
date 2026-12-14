@@ -48,10 +48,11 @@ describe("content integrity rules", () => {
     expect(original?.variants[0].sizeLabel).toBe("4 oz (113 g)");
   });
 
-  it("never shows unreleased products publicly", () => {
-    for (const p of getProducts()) expect(p.availability).not.toBe("coming-soon");
-    expect(slugs(getProducts())).not.toContain("chocolate");
-    expect(slugs(getProducts())).not.toContain("cinnamon");
+  it("never shows unreleased products publicly", async () => {
+    const published = await getProducts();
+    for (const p of published) expect(p.availability).not.toBe("coming-soon");
+    expect(slugs(published)).not.toContain("chocolate");
+    expect(slugs(published)).not.toContain("cinnamon");
   });
 
   it("does not sell online unless a product is marked online", () => {

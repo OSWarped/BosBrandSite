@@ -56,6 +56,11 @@ runuser -u bosbrand -- bash -c '
   cd "$1"
   npm ci --no-audit --no-fund
   npm run check
+  # Migrations only add, so the release still running (and any rollback
+  # target) keeps working with the migrated database.
+  if [[ -n ${DATABASE_PATH:-} ]]; then
+    npm run db:migrate
+  fi
   npm run build
   # Next.js may save regenerated responses here; the service needs it to exist.
   mkdir -p .next/server/route-cache

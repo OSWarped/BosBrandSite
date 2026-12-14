@@ -13,7 +13,7 @@ import {
 } from "./structured-data";
 
 const ctx = { baseUrl: new URL("https://example.com") };
-const original = getProduct("the-original")!;
+const original = (await getProduct("the-original"))!;
 
 describe("organizationLd", () => {
   it("publishes verified facts and omits pending ones", () => {

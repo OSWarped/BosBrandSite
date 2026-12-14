@@ -3,6 +3,12 @@
 SITE_URL=http://192.168.20.68:3010
 BLOCK_INDEXING=true
 
+# Products are read from src/content/products.ts until the database has been
+# imported and checked; see docs/database.md before changing PRODUCT_SOURCE.
+# With DATABASE_PATH set, each deployment applies database migrations.
+PRODUCT_SOURCE=files
+DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite
+
 CONTACT_EMAIL_PROVIDER=none
 NEWSLETTER_PROVIDER=none
 NEXT_PUBLIC_ANALYTICS_PROVIDER=none

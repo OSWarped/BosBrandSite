@@ -10,7 +10,7 @@ export const contentType = "image/png";
 /** Default social card for every page without its own image. */
 export default async function Image() {
   const site = getSite();
-  const jar = getFeaturedProduct()?.images.find((i) => i.kind === "image");
+  const jar = (await getFeaturedProduct())?.images.find((i) => i.kind === "image");
   const [fonts, wordmark, jarUri] = await Promise.all([
     ogFonts(),
     publicDataUri("/branding/08_Master_Wordmark_Cream.svg"),

@@ -16,12 +16,12 @@ import { pageMetadata, seoContext } from "@/lib/seo";
 import { COTTAGE_FOOD_NOTICE } from "@/lib/regulatory";
 import { breadcrumbLd, productLd } from "@/lib/structured-data";
 
-export function generateStaticParams() {
-  return getProducts().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) return {};
   return pageMetadata({
     title: product.seo.title ?? `${product.name} ${product.category}`,
@@ -32,13 +32,13 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
 }
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) notFound();
 
   const ingredients = getFeaturedIngredients(product);
   const recipes = getRecipesForProduct(product).map(toRecipeSummary);
   // Present only when commerce is on, the product sells online and its price is confirmed.
-  const forSale = getCatalog().find((item) => item.productSlug === product.slug);
+  const forSale = (await getCatalog()).find((item) => item.productSlug === product.slug);
   const ctx = seoContext();
   const cottage = features.regulatoryMode === "cottage";
 

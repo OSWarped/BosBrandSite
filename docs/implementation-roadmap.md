@@ -24,13 +24,13 @@ Acceptance: the brand site survives a reboot, serves HTTPS through the reverse p
 
 ## Priority 2: product persistence foundation
 
-- [ ] Add SQLite and versioned database migrations. Keep the database in a persistent data directory outside the Git checkout.
-- [ ] Model products, variants, verifiable fields, images and revision history without weakening the existing Zod validation.
-- [ ] Import the current TypeScript product records with stable slugs and SKUs.
-- [ ] Introduce an asynchronous product repository so pages, checkout, sitemap, QR redirects and social images read from one source.
-- [ ] Remove the current module-load product maps from `proxy.ts`; database-backed content cannot be captured at build/startup and remain editable.
-- [ ] Keep a temporary read-only fallback and an export command so migration is reversible.
-- [ ] Add repository, migration and import tests.
+- [x] Add SQLite and versioned database migrations. Keep the database in a persistent data directory outside the Git checkout. (better-sqlite3; see [Database](database.md).)
+- [x] Model products, variants, verifiable fields, images and revision history without weakening the existing Zod validation. (Each product is stored as its validated document, with SKU and QR uniqueness tables and append-only revisions. Uploaded images come in Priority 4.)
+- [x] Import the current TypeScript product records with stable slugs and SKUs.
+- [x] Introduce an asynchronous product repository so pages, checkout, sitemap, QR redirects and social images read from one source.
+- [x] Remove the current module-load product maps from `proxy.ts`; database-backed content cannot be captured at build/startup and remain editable.
+- [x] Keep a temporary read-only fallback and an export command so migration is reversible. (`PRODUCT_SOURCE=files` and `npm run db:export-products`.)
+- [x] Add repository, migration and import tests. (Plus `npm run test:e2e:database`.)
 
 Acceptance: public output and commerce safeguards are unchanged when the imported database contains the current products.
 

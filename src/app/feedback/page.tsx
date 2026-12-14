@@ -18,9 +18,9 @@ export const metadata: Metadata = pageMetadata({
  * Private customer feedback (linked from product pages and the jar's QR
  * code). The form prerenders; a ?product= preselection streams in.
  */
-export default function FeedbackPage({ searchParams }: PageProps<"/feedback">) {
+export default async function FeedbackPage({ searchParams }: PageProps<"/feedback">) {
   const connected = getEnv().CONTACT_EMAIL_PROVIDER !== "none";
-  const products = getProducts().map((p) => ({ value: p.slug, label: `${p.name} ${p.category}` }));
+  const products = (await getProducts()).map((p) => ({ value: p.slug, label: `${p.name} ${p.category}` }));
 
   return (
     <>

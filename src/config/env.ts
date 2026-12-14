@@ -64,6 +64,15 @@ const schema = z
     OTHER_SALES_YTD: optional(z.string().regex(/^\d{4}:\d+(\.\d{1,2})?$/, "must look like 2027:1834.50")),
 
     /**
+     * Where products come from: "files" (src/content/products.ts, the default)
+     * or "database" (the SQLite file at DATABASE_PATH, filled by
+     * `npm run db:import-products`). See docs/database.md.
+     */
+    PRODUCT_SOURCE: z.preprocess(blankToUndefined, z.enum(["files", "database"]).default("files")),
+    /** Absolute path of the SQLite database, e.g. /srv/bosbrand/data/bosbrand.sqlite. */
+    DATABASE_PATH: optional(z.string()),
+
+    /**
      * TEST HARNESS ONLY (npm run test:e2e:commerce). Sends Stripe API calls to
      * a local fake Stripe, and swaps in test content. Refused on any
      * deployment and with live keys.
@@ -148,6 +157,9 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
     if (env.VERCEL_ENV === "production" && stripeMode === "test") {
       problems.push("STRIPE_SECRET_KEY: Production must use a live key (sk_live_…), or customers can't actually pay");
     }
+  }
+  if (env.PRODUCT_SOURCE === "database" && !env.DATABASE_PATH) {
+    problems.push("DATABASE_PATH: Required when PRODUCT_SOURCE=database");
   }
   for (const key of ["STRIPE_API_BASE", "CONTENT_FIXTURES"] as const) {
     if (env[key] && (env.VERCEL_ENV || source.VERCEL || stripeMode === "live")) {

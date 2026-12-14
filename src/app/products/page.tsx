@@ -14,8 +14,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/products",
 });
 
-export default function ProductsPage() {
-  const products = getProducts();
+export default async function ProductsPage() {
+  const products = await getProducts();
 
   return (
     <>

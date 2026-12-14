@@ -144,7 +144,7 @@ export async function submitFeedback(_prev: FormState<FeedbackField>, formData: 
   if (!limiters.feedback.hit(await clientKey())) return { status: "error", message: TOO_MANY, values };
 
   const parsed = feedbackSchema.safeParse(values);
-  const product = getProducts().find((p) => p.slug === values.product);
+  const product = (await getProducts()).find((p) => p.slug === values.product);
   if (!parsed.success || (!product && values.product !== "other")) {
     return {
       status: "error",

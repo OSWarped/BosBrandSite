@@ -9,14 +9,14 @@ import { seoContext } from "@/lib/seo";
  * commerce pages (while commerce is off) are left out. No `lastModified` is
  * given: the site has no real edit dates yet, and a made-up date is worse than none.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { baseUrl } = seoContext();
   const url = (path: string) => new URL(path, baseUrl).toString();
 
   const pages: MetadataRoute.Sitemap = [
     { url: url("/"), priority: 1 },
     { url: url("/products"), priority: 0.9 },
-    ...getProducts().map((p) => ({
+    ...(await getProducts()).map((p) => ({
       url: url(`/products/${p.slug}`),
       priority: 0.9,
       images: p.images.flatMap((i) => (i.kind === "image" ? [url(i.src)] : [])),
