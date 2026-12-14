@@ -38,16 +38,18 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 The live site keeps reading the files until you choose to switch. Each step that uses `sudo` runs in your own terminal.
 
 1. **Deploy this version** (`sudo deploy/systemd/deploy-release.sh --apply`). If `/etc/bosbrand/environment` has `DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite`, the deploy creates and migrates the database. Installs made before this version don't have that line: add it with `sudoedit /etc/bosbrand/environment` first.
-2. **Import the products**, as the service account, from the active release:
+2. **Import the products** as the service account (its folders aren't readable by your own account, so the command changes folder as `bosbrand`):
    ```bash
-   cd /srv/bosbrand/app
-   sudo -u bosbrand env DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite PATH=/opt/bosbrand/node/bin:$PATH npm run db:import-products
-   sudo -u bosbrand env DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite PATH=/opt/bosbrand/node/bin:$PATH npm run db:status
+   sudo -u bosbrand bash -c 'cd /srv/bosbrand/app && export PATH=/opt/bosbrand/node/bin:$PATH DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite && npm run db:import-products && npm run db:status'
    ```
-3. **Switch:** set `PRODUCT_SOURCE=database` in `/etc/bosbrand/environment`, then deploy again. Pages built at deploy time then come from the database.
+3. **Switch:** set `PRODUCT_SOURCE=database` in `/etc/bosbrand/environment` (`sudoedit`), then restart the service so it rereads its settings:
+   ```bash
+   sudo systemctl restart bos-brand-site.service
+   ```
+   QR links, 404s and `/api/health` use the database straight away. Pages prerendered at the last deploy refresh from the database within minutes, and every later deploy builds from it. (Redeploying the same commit is refused, so a restart is the way to apply a settings change.)
 4. **Check** `/api/health`, the products page, The Original, a recipe, the sitemap and the QR link `/p/original`.
 
-**Switching back** is one line: set `PRODUCT_SOURCE=files` and deploy. The database stays as it is.
+**Switching back** is one line: set `PRODUCT_SOURCE=files` and restart the service. The database stays as it is.
 
 **Backups:** while the files are the master copy, the database can always be rebuilt from them. Before product editing starts (and the database becomes the only copy), choose an off-server backup destination and rehearse a restore. See [Deployment](deployment.md#backup-and-restore).
 
