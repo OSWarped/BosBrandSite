@@ -18,8 +18,10 @@ active_link=$service_root/app
 environment_file=/etc/bosbrand/environment
 service_name=bos-brand-site.service
 health_url=http://192.168.20.68:3010/api/health
+node_bin=/opt/bosbrand/node/bin
 
 [[ -f $environment_file ]] || { echo "Missing $environment_file; run install-host.sh first." >&2; exit 1; }
+[[ $("$node_bin/node" --version 2>/dev/null) == v24.* ]] || { echo "Bo's Node 24 is missing at $node_bin; run install-host.sh --apply." >&2; exit 1; }
 [[ $(git -C "$repository_root" branch --show-current) == main ]] || { echo "Deployments must come from main." >&2; exit 1; }
 [[ -z $(git -C "$repository_root" status --porcelain) ]] || { echo "Refusing a dirty checkout." >&2; exit 1; }
 
@@ -49,13 +51,17 @@ runuser -u bosbrand -- bash -c '
   set -a
   source /etc/bosbrand/environment
   set +a
+  # Bo'\''s own Node 24 and its npm, never the system Node.
+  export PATH="$2:$PATH" NPM_CONFIG_CACHE=/srv/bosbrand/.npm
   cd "$1"
   npm ci --no-audit --no-fund
   npm run check
   npm run build
-' bash "$release"
+  # Next.js may save regenerated responses here; the service needs it to exist.
+  mkdir -p .next/server/route-cache
+' bash "$release" "$node_bin"
 
-ln -s "$release" "$active_link.new"
+ln -sfn "$release" "$active_link.new"
 mv -Tf "$active_link.new" "$active_link"
 
 if systemctl is-enabled "$service_name" >/dev/null 2>&1; then
@@ -76,7 +82,7 @@ done
 if [[ $healthy != true ]]; then
   echo "Health check failed; restoring the previous release." >&2
   if [[ -n $previous && -d $previous ]]; then
-    ln -s "$previous" "$active_link.rollback"
+    ln -sfn "$previous" "$active_link.rollback"
     mv -Tf "$active_link.rollback" "$active_link"
     systemctl restart "$service_name"
   else

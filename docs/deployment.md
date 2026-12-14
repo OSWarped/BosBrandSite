@@ -38,7 +38,9 @@ The repository contains:
 - [`deploy/systemd/backup-data.sh`](../deploy/systemd/backup-data.sh): consistent SQLite and upload backups to a supplied off-app destination;
 - `/api/health`: a non-cacheable process health check.
 
-The service runs as the dedicated `bosbrand` account, matching the isolation used by the existing portfolio and trivia services. Its filesystem protections allow writes only to Next.js's runtime cache, its npm cache, future database storage and future uploads.
+The service runs as the dedicated `bosbrand` account, matching the isolation used by the existing portfolio and trivia services. Its filesystem protections allow writes only to Next.js's caches (`.next/cache`, and `.next/server/app` and `.next/server/route-cache`, where regenerated pages are saved), future database storage and future uploads. Compiled server code stays read-only.
+
+**Node.js:** Bo’s runs on its own Node 24.14.0 (LTS) at `/opt/bosbrand/node`, installed by `install-host.sh` from nodejs.org and checked against a SHA-256 pinned in the script. The server's system Node (20.19.2, used by the portfolio and trivia apps) is not changed. Node 20 is too old for the test suite (Vitest needs 22.12 or newer) and no longer receives security fixes. To move to a newer Node 24 release, update `node_version` and both checksums in the installer, rerun it with `--apply`, then deploy.
 
 For one process on persistent disk, Next.js's default filesystem cache is sufficient. Multiple application instances would require coordinated caches, a shared database/media store and a consistent Server Action encryption key; that complexity is intentionally out of scope.
 
@@ -55,7 +57,7 @@ sudo deploy/systemd/deploy-release.sh --apply
 curl --fail http://192.168.20.68:3010/api/health
 ```
 
-The installer preserves an existing environment file and never starts the service. The deployer accepts only a clean `main` checkout, runs `npm ci`, all checks and a production build as `bosbrand`, then atomically switches `/srv/bosbrand/app`. It enables/starts the service only after the build succeeds. A failed health check restores the prior release automatically.
+The installer preserves an existing environment file and never starts the service. The deployer accepts only a clean `main` checkout, runs `npm ci`, all checks and a production build as `bosbrand` with Bo’s Node 24, then atomically switches `/srv/bosbrand/app`. It enables/starts the service only after the build succeeds. A failed health check restores the prior release automatically.
 
 For the interim deployment, `SITE_URL=http://192.168.20.68:3010` and `BLOCK_INDEXING=true`. Once a domain exists, switch to its HTTPS URL and rebuild because canonical URLs, the sitemap and social metadata use this setting. Leave all commerce feature flags off for the first deployment.
 
@@ -78,7 +80,7 @@ The backup destination is an operator choice and must be outside `/srv/bosbrand`
 sudo -u bosbrand deploy/systemd/backup-data.sh /mnt/off-host-backups
 ```
 
-The script uses SQLite's online backup operation when the database exists, archives uploads, and writes SHA-256 checksums. A backup is not complete until it exists off the server.
+The script uses SQLite's online backup operation when the database exists, archives uploads, and writes SHA-256 checksums with names relative to the backup folder, so `sha256sum --check SHA256SUMS` works from inside any copy of it. A backup is not complete until it exists off the server.
 
 Restore is deliberately manual until the database schema exists: stop the service, verify `SHA256SUMS`, preserve the current data, restore the database and uploads with `bosbrand:bosbrand` ownership, start the service, then check `/api/health` and product pages. The eventual database migration stage must add a version-aware restore test before it can be considered complete.
 

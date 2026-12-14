@@ -6,7 +6,7 @@ Built with Next.js 16, React 19, TypeScript and Tailwind CSS 4. Pages are preren
 
 ## Quick start
 
-Requires Node.js 20.9 or newer (developed on Node 24).
+Requires Node.js 22.12 or newer for the full toolchain (developed on Node 24, and the server runs Node 24).
 
 ```bash
 npm install

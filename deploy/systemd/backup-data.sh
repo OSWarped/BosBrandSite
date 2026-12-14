@@ -25,6 +25,8 @@ if [[ -f $database ]]; then
   sqlite3 "$database" ".timeout 10000" ".backup '$backup_dir/bosbrand.sqlite'"
 fi
 tar --create --gzip --file "$backup_dir/uploads.tar.gz" --directory "$uploads_dir" .
-sha256sum "$backup_dir"/* > "$backup_dir/SHA256SUMS"
+# Names relative to the backup folder, so `sha256sum --check SHA256SUMS` works
+# from inside it wherever the backup is copied.
+(cd "$backup_dir" && sha256sum -- * > SHA256SUMS)
 
 echo "Backup created at $backup_dir. Copy it off-host if the destination is only a temporary mount."

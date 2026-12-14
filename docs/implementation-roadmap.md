@@ -5,7 +5,7 @@ This is the working order for taking Bo’s from the current tested codebase to 
 ## Priority 0: decisions that block implementation
 
 - [ ] Choose how the administrator reaches `/admin`: private network/VPN only (recommended) or public internet.
-- [x] Record the Linux host: Debian 13 on `blake-web`, Node 20.19.2, LAN address `192.168.20.68`, dedicated service accounts and applications under `/srv`. The Bo’s domain is still undecided.
+- [x] Record the Linux host: Debian 13 on `blake-web`, system Node 20.19.2 (Bo’s uses its own pinned Node 24 under `/opt/bosbrand`), LAN address `192.168.20.68`, dedicated service accounts and applications under `/srv`. The Bo’s domain is still undecided.
 - [x] Use the host's existing direct systemd deployment model rather than introducing containers.
 - [ ] Define the backup destination. It must be outside the application directory and ideally outside the server.
 

@@ -13,19 +13,26 @@ Environment=NODE_ENV=production
 Environment=HOSTNAME=192.168.20.68
 Environment=PORT=3010
 Environment=HOME=/srv/bosbrand
-Environment=NPM_CONFIG_CACHE=/srv/bosbrand/.npm
-ExecStart=/usr/bin/npm run start -- --hostname 192.168.20.68 --port 3010
+# Bo's own Node 24 (installed by install-host.sh); the system Node used by the
+# other apps on this server is never touched.
+Environment=PATH=/opt/bosbrand/node/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/bosbrand/node/bin/node node_modules/next/dist/bin/next start --hostname 192.168.20.68 --port 3010
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
 KillSignal=SIGTERM
 
-# Code is read-only at runtime. Only caches and future persistent data are writable.
+# Code is read-only at runtime. Writable: Next.js's caches (regenerated pages
+# are saved under .next/server/app and .next/server/route-cache, data under
+# .next/cache) and future persistent data. Compiled server code stays read-only.
+# /srv/bosbrand/app is a symlink to the active release; systemd resolves it
+# when the service starts, and every deployment restarts the service.
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 NoNewPrivileges=true
-ReadWritePaths=/srv/bosbrand/app/.next/cache /srv/bosbrand/data /srv/bosbrand/uploads /srv/bosbrand/.npm
+ReadWritePaths=/srv/bosbrand/app/.next/cache /srv/bosbrand/app/.next/server/app -/srv/bosbrand/app/.next/server/route-cache
+ReadWritePaths=/srv/bosbrand/data /srv/bosbrand/uploads
 
 [Install]
 WantedBy=multi-user.target

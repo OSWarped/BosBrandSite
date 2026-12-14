@@ -23,7 +23,7 @@ fi
 target=$releases_dir/$release_id
 [[ -d $target && -f $target/package.json && -d $target/.next ]] || { echo "Not a built release: $target" >&2; exit 1; }
 
-ln -s "$target" "$active_link.rollback"
+ln -sfn "$target" "$active_link.rollback"
 mv -Tf "$active_link.rollback" "$active_link"
 systemctl restart "$service_name"
 
