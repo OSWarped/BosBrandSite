@@ -38,9 +38,9 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 The live site keeps reading the files until you choose to switch. Each step that uses `sudo` runs in your own terminal.
 
 1. **Deploy this version** (`sudo deploy/systemd/deploy-release.sh --apply`). If `/etc/bosbrand/environment` has `DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite`, the deploy creates and migrates the database. Installs made before this version don't have that line: add it with `sudoedit /etc/bosbrand/environment` first.
-2. **Import the products** as the service account (its folders aren't readable by your own account, so the command changes folder as `bosbrand`):
+2. **Create the database if needed and import the products** as the service account (its folders aren't readable by your own account, so the command changes folder as `bosbrand`). Migrating first is safe to repeat, and covers a `DATABASE_PATH` line added after the last deploy. Check the line is really saved with `sudo grep -n DATABASE_PATH /etc/bosbrand/environment`.
    ```bash
-   sudo -u bosbrand bash -c 'cd /srv/bosbrand/app && export PATH=/opt/bosbrand/node/bin:$PATH DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite && npm run db:import-products && npm run db:status'
+   sudo -u bosbrand bash -c 'cd /srv/bosbrand/app && export PATH=/opt/bosbrand/node/bin:$PATH DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite && npm run db:migrate && npm run db:import-products && npm run db:status'
    ```
 3. **Switch:** set `PRODUCT_SOURCE=database` in `/etc/bosbrand/environment` (`sudoedit`), then restart the service so it rereads its settings:
    ```bash
