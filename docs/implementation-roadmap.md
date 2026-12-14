@@ -17,7 +17,7 @@ This is the working order for taking Bo’s from the current tested codebase to 
 - [x] Add a repeatable atomic deployment script: install locked dependencies, run checks, build, restart, verify health and restore the prior release on failure.
 - [x] Add a health endpoint suitable for local monitoring.
 - [x] Document secret-file permissions, LAN exposure, logs, graceful shutdown and code rollback. TLS remains deferred until a domain exists.
-- [ ] Select an off-host backup destination, schedule the supplied backup command and complete a restore rehearsal before storing editable content. (Nightly backups and a restore script are built; the destination is interim, on the server's own disk, until an external drive is attached. Restore rehearsal still to do.)
+- [ ] Select an off-host backup destination, schedule the supplied backup command and complete a restore rehearsal before storing editable content. (Nightly backups and a restore script are built and installed. A real backup was checked and a practice restore completed on 2026-12-14. Still open: the destination is interim, on the server's own disk, until an external drive is attached.)
 - [ ] Perform a production-like deployment rehearsal with commerce disabled.
 
 Acceptance: the brand site survives a reboot, serves HTTPS through the reverse proxy, can be rolled back, and can be restored from backup.
