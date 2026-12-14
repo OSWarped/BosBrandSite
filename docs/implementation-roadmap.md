@@ -4,10 +4,10 @@ This is the working order for taking Bo’s from the current tested codebase to 
 
 ## Priority 0: decisions that block implementation
 
-- [ ] Choose how the administrator reaches `/admin`: private network/VPN only (recommended) or public internet.
+- [x] Choose how the administrator reaches `/admin`: private network/VPN only (recommended) or public internet. (Home network only.)
 - [x] Record the Linux host: Debian 13 on `blake-web`, system Node 20.19.2 (Bo’s uses its own pinned Node 24 under `/opt/bosbrand`), LAN address `192.168.20.68`, dedicated service accounts and applications under `/srv`. The Bo’s domain is still undecided.
 - [x] Use the host's existing direct systemd deployment model rather than introducing containers.
-- [ ] Define the backup destination. It must be outside the application directory and ideally outside the server.
+- [x] Define the backup destination. It must be outside the application directory and ideally outside the server. (An external drive; `/var/backups/bosbrand` on the server until it's attached.)
 
 ## Priority 1: self-hosting foundation
 
@@ -17,7 +17,7 @@ This is the working order for taking Bo’s from the current tested codebase to 
 - [x] Add a repeatable atomic deployment script: install locked dependencies, run checks, build, restart, verify health and restore the prior release on failure.
 - [x] Add a health endpoint suitable for local monitoring.
 - [x] Document secret-file permissions, LAN exposure, logs, graceful shutdown and code rollback. TLS remains deferred until a domain exists.
-- [ ] Select an off-host backup destination, schedule the supplied backup command and complete a restore rehearsal before storing editable content.
+- [ ] Select an off-host backup destination, schedule the supplied backup command and complete a restore rehearsal before storing editable content. (Nightly backups and a restore script are built; the destination is interim, on the server's own disk, until an external drive is attached. Restore rehearsal still to do.)
 - [ ] Perform a production-like deployment rehearsal with commerce disabled.
 
 Acceptance: the brand site survives a reboot, serves HTTPS through the reverse proxy, can be rolled back, and can be restored from backup.

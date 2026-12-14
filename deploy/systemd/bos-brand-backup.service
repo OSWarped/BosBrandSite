@@ -1,0 +1,20 @@
+[Unit]
+Description=Back up Bo's database and uploads
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=bosbrand
+Group=bosbrand
+# Interim destination on this server's own disk (outside /srv/bosbrand). To use
+# an external drive, override ExecStart and ReadWritePaths with
+# `systemctl edit bos-brand-backup.service`; see docs/deployment.md.
+ExecStart=/srv/bosbrand/app/deploy/systemd/backup-data.sh /var/backups/bosbrand --keep 30
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+# The data folder must be writable for SQLite to read a database in WAL mode.
+ReadWritePaths=/srv/bosbrand/data /var/backups/bosbrand

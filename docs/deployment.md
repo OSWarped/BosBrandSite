@@ -35,7 +35,8 @@ The repository contains:
 - [`deploy/systemd/install-host.sh`](../deploy/systemd/install-host.sh): creates the isolated account/directories and installs the unit;
 - [`deploy/systemd/deploy-release.sh`](../deploy/systemd/deploy-release.sh): builds an immutable release, switches it atomically and verifies health;
 - [`deploy/systemd/rollback-release.sh`](../deploy/systemd/rollback-release.sh): selects a previous healthy build;
-- [`deploy/systemd/backup-data.sh`](../deploy/systemd/backup-data.sh): consistent SQLite and upload backups to a supplied off-app destination;
+- [`deploy/systemd/backup-data.sh`](../deploy/systemd/backup-data.sh), run nightly by `bos-brand-backup.timer`: consistent SQLite and upload backups, checked, with retention;
+- [`deploy/systemd/restore-data.sh`](../deploy/systemd/restore-data.sh): checks a backup, and with `--apply` restores it, keeping the current data aside;
 - `/api/health`: a non-cacheable process health check.
 
 The service runs as the dedicated `bosbrand` account, matching the isolation used by the existing portfolio and trivia services. Its filesystem protections allow writes only to Next.js's caches (`.next/cache`, and `.next/server/app` and `.next/server/route-cache`, where regenerated pages are saved), future database storage and future uploads. Compiled server code stays read-only.
@@ -74,15 +75,54 @@ Do not manually edit a release directory. A new deployment creates a new one.
 
 ## Backup and restore
 
-The backup destination is an operator choice and must be outside `/srv/bosbrand`; use a mounted external disk or remote filesystem. Before editable products go live, select that destination, schedule this command and perform a restore rehearsal:
+**Nightly backups** run at about 03:30 server time through `bos-brand-backup.timer`, installed and switched on by `install-host.sh`. They run [`backup-data.sh`](../deploy/systemd/backup-data.sh) as `bosbrand`, which:
+- copies the database with SQLite's online backup (safe while the site runs) and checks the copy's integrity;
+- archives `/srv/bosbrand/uploads`;
+- writes `SHA256SUMS` with names relative to the backup folder, so `sha256sum --check SHA256SUMS` works in any copy.
+
+Each backup is a folder `bosbrand-<UTC time>`. It's written as `.partial` and renamed only when complete, so an interrupted backup is never kept. The newest 30 are kept.
+
+**Where backups go:** for now, `/var/backups/bosbrand` on the server's own disk, outside `/srv/bosbrand`. That protects against bad edits, a bad deployment and a damaged database file, but **not against the server's disk failing**. The plan is an external drive; until then, copy backups off the server now and then.
+
+Useful commands:
 
 ```bash
-sudo -u bosbrand deploy/systemd/backup-data.sh /mnt/off-host-backups
+systemctl list-timers bos-brand-backup.timer          # when it runs next
+sudo systemctl start bos-brand-backup.service         # back up now
+journalctl -u bos-brand-backup.service -n 20 --no-pager
+sudo ls -1 /var/backups/bosbrand
 ```
 
-The script uses SQLite's online backup operation when the database exists, archives uploads, and writes SHA-256 checksums with names relative to the backup folder, so `sha256sum --check SHA256SUMS` works from inside any copy of it. A backup is not complete until it exists off the server.
+**Moving backups to an external drive:**
+1. Mount it permanently by UUID, with `nofail` so the server still boots without it, e.g. at `/mnt/bos-backup`. Create a folder on it owned by `bosbrand`.
+2. Run `sudo systemctl edit bos-brand-backup.service` and add:
+   ```ini
+   [Service]
+   ExecStart=
+   ExecStart=/srv/bosbrand/app/deploy/systemd/backup-data.sh /mnt/bos-backup/bosbrand --keep 30 --require-mount
+   ReadWritePaths=/mnt/bos-backup/bosbrand
+   ```
+   `--require-mount` makes the backup fail if the drive isn't mounted, instead of quietly writing to the server's own disk.
+3. Run `sudo systemctl start bos-brand-backup.service` and check the journal.
 
-Restore is deliberately manual until the database schema exists: stop the service, verify `SHA256SUMS`, preserve the current data, restore the database and uploads with `bosbrand:bosbrand` ownership, start the service, then check `/api/health` and product pages. The eventual database migration stage must add a version-aware restore test before it can be considered complete.
+**Restoring** uses [`restore-data.sh`](../deploy/systemd/restore-data.sh):
+
+```bash
+# Check a backup and see what a restore would do (changes nothing):
+sudo /srv/bosbrand/app/deploy/systemd/restore-data.sh /var/backups/bosbrand/bosbrand-<time>
+# Restore it:
+sudo /srv/bosbrand/app/deploy/systemd/restore-data.sh /var/backups/bosbrand/bosbrand-<time> --apply
+```
+
+The check verifies the checksums and the database's integrity, and shows its schema version and product count. `--apply`:
+1. stops the site;
+2. moves the current data and uploads aside to `*.before-restore-<time>` (nothing is deleted);
+3. puts the backup in place, owned by `bosbrand`;
+4. starts the site and checks `/api/health`.
+
+A backup from before a migration restores into a database with an older schema. Run the migrate step from [Database](database.md) afterwards if the site reports it needs one.
+
+**Before product editing goes live:** run the check on a real backup and complete one practice restore (`--apply`, then confirm the pages).
 
 ## Turn on the contact form (Resend)
 

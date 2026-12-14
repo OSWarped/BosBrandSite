@@ -17,6 +17,8 @@ With --apply this script will:
     nodejs.org and checked against a pinned SHA-256), unless already there.
     The system Node used by the other apps is not changed;
   - install the systemd unit;
+  - create /var/backups/bosbrand and install the nightly backup timer
+    (bos-brand-backup.timer, 03:30, keeps 30 backups) and switch it on;
   - install a safe environment template only when no environment file exists;
   - reload systemd, but not enable or start the service.
 EOF
@@ -31,6 +33,9 @@ service_root=/srv/bosbrand
 environment_dir=/etc/bosbrand
 environment_file=$environment_dir/environment
 unit_file=/etc/systemd/system/bos-brand-site.service
+backup_dir=/var/backups/bosbrand
+backup_unit=/etc/systemd/system/bos-brand-backup.service
+backup_timer=/etc/systemd/system/bos-brand-backup.timer
 
 # Bo's runtime: Node 24 LTS, pinned. Checksums from
 # https://nodejs.org/dist/v24.14.0/SHASUMS256.txt
@@ -93,8 +98,15 @@ else
 fi
 
 install -o root -g root -m 0644 "$repository_root/deploy/systemd/bos-brand-site.service" "$unit_file"
-systemctl daemon-reload
-systemd-analyze verify "$unit_file"
 
-echo "Host directories and unit installed. The service was not enabled or started."
+# Nightly backups. Interim destination on this disk, outside /srv/bosbrand.
+install -d -o "$service_user" -g "$service_group" -m 0750 "$backup_dir"
+install -o root -g root -m 0644 "$repository_root/deploy/systemd/bos-brand-backup.service" "$backup_unit"
+install -o root -g root -m 0644 "$repository_root/deploy/systemd/bos-brand-backup.timer" "$backup_timer"
+
+systemctl daemon-reload
+systemd-analyze verify "$unit_file" "$backup_unit" "$backup_timer"
+systemctl enable --now bos-brand-backup.timer
+
+echo "Host directories and units installed. The site service was not enabled or started; the nightly backup timer is on."
 echo "Next: review $environment_file, then run deploy/systemd/deploy-release.sh --apply."
