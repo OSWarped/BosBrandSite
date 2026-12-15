@@ -15,6 +15,10 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // The deploy runs these tests with the server's settings loaded. Unit tests
+    // must never read (or depend on the schema of) the live database, so they
+    // always use the product files; database tests make their own databases.
+    env: { PRODUCT_SOURCE: "files", DATABASE_PATH: "" },
     // Vitest 5's file-system module cache (node_modules/.vitest-cache) went
     // stale after source changes, failing every file with "failed to find the
     // current suite". Turned off; the cold-start cost is small here.
