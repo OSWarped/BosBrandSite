@@ -48,14 +48,18 @@ trap cleanup_failed_release EXIT
 
 runuser -u bosbrand -- bash -c '
   set -euo pipefail
-  set -a
-  source /etc/bosbrand/environment
-  set +a
   # Bo'\''s own Node 24 and its npm, never the system Node.
   export PATH="$2:$PATH" NPM_CONFIG_CACHE=/srv/bosbrand/.npm
   cd "$1"
   npm ci --no-audit --no-fund
-  npm run check
+  # Lint, typecheck and unit tests check the code, so they run without this
+  # server'\''s settings: a setting that is right for the live site (such as
+  # FEATURE_ADMIN=true) can break a test that builds its own environment.
+  # The settings are loaded next, and the build refuses invalid ones.
+  env -i HOME=/srv/bosbrand PATH="$PATH" NPM_CONFIG_CACHE="$NPM_CONFIG_CACHE" NEXT_TELEMETRY_DISABLED=1 npm run check
+  set -a
+  source /etc/bosbrand/environment
+  set +a
   # Migrations only add, so the release still running (and any rollback
   # target) keeps working with the migrated database.
   if [[ -n ${DATABASE_PATH:-} ]]; then
