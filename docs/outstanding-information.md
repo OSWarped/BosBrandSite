@@ -45,9 +45,10 @@ Currently shown as labelled placeholders.
 
 | | Photo | Where |
 | --- | --- | --- |
-| 🟡 | **Farmers market booth**, landscape | Homepage markets section; Our Story “What’s next” |
-| 🟡 | **Almonds, cashews, macadamias, coconut**: four photos styled to match the packaging | Homepage ingredient spotlight |
+| 🟡 | **Farmers market booth**, landscape | Our Story “What’s next” |
 | 🟡 | **The three recipes**, each ideally with a jar of The Original | Recipe pages (Google's recipe cards also need a photo) |
+| 🟡 | **Food photos for the homepage**: Bo’s in use, e.g. a smoothie, protein bites, cookies, a snack plate. Three or four, matching in style | The homepage “Blend It. Snack It. Bake It.” band, which is text only until then (no placeholders on the homepage) |
+| ⚪ | **More jar photos**: other angles, or the jar in a kitchen setting | Uploaded in the admin area; extra photos show under the main one on the product page |
 | ⚪ | Family or kitchen photo | Our Story, optional |
 | ⚪ | **Fully vector version of the full primary logo** | `01_Full_Primary_Logo.svg` has a bitmap of Bo embedded in it (245 KB), which slows Our Story. A vector export from the designer would be far smaller. |
 
@@ -64,7 +65,7 @@ Written by the family, in your own words. Each section stays hidden until it's s
 
 | | Item | Unlocks |
 | --- | --- | --- |
-| 🟡 | **Farmers markets**: name, street address, regular schedule, website | Find Us page and the homepage markets section, which show “dates coming soon” until then |
+| 🟡 | **Farmers markets**: name, street address, regular schedule, website | Find Us page, which shows “dates coming soon” until then |
 | 🟡 | **Market dates**: date, start and end time, status | Upcoming dates (also announced to Google as events) |
 | ⚪ | Retail partners, if any: name, address, website | The “Retail partners” section on Find Us |
 
@@ -91,7 +92,7 @@ Written by the family, in your own words. Each section stays hidden until it's s
 
 I wrote this wording during the build from the brief. It's marked as confirmed so the site can render, but **Bo’s should read and approve every word** before launch:
 
-- **Homepage** ([`home.ts`](../src/content/home.ts)): hero, philosophy themes, Meet Bo, recipes, markets and newsletter wording.
+- **Homepage** ([`home.ts`](../src/content/home.ts)): the hero buttons, the recipes band and Blake’s story. Kept deliberately short (about 80 words); details live on their own pages.
 - **Product descriptions** ([`products.ts`](../src/content/products.ts)), including “The Original began in a family kitchen in Fulshear, Texas”. Please confirm that description is accurate.
 - **Our Story** ([`story.ts`](../src/content/story.ts)): “It started in a family kitchen”, “Meet Bo” and “What’s next”.
 - **Ingredient flavor notes** ([`ingredients.ts`](../src/content/ingredients.ts)), e.g. “Rich and buttery”.

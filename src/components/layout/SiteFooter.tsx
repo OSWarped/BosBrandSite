@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { Logo } from "@/components/brand/Logo";
-import { NewsletterFooter } from "@/components/forms/NewsletterSignup";
-import { Container, Flourish } from "@/components/ui/primitives";
+import {
+  NewsletterFooter,
+  newsletterConnected,
+} from "@/components/forms/NewsletterSignup";
+import { Container } from "@/components/ui/primitives";
 import { Pending } from "@/components/ui/Pending";
 import { features } from "@/config/features";
 import { commerceLegalNav, footerNav, legalNav } from "@/config/navigation";
@@ -12,18 +15,20 @@ const linkClass = "text-cream/80 transition-colors hover:text-gold";
 
 export function SiteFooter() {
   const site = getSite();
-  const legal = features.commerce ? [...legalNav, ...commerceLegalNav] : legalNav;
+  const legal = features.commerce
+    ? [...legalNav, ...commerceLegalNav]
+    : legalNav;
 
   return (
     <footer className="bg-navy text-cream">
-      <Container className="pt-20 pb-10">
-        <div className="grid gap-14 lg:grid-cols-12">
+      <Container className="pt-14 pb-8 lg:pt-16">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-14">
           {/* Brand */}
-          <div className="lg:col-span-4">
+          <div className="sm:col-span-2 lg:col-span-4">
             <Link href="/" className="inline-block" aria-label="Bo’s home">
-              <Logo variant="wordmark-cream" alt="" className="h-24 w-auto" />
+              <Logo variant="wordmark-cream" alt="" className="h-20 w-auto" />
             </Link>
-            <p className="mt-6 font-serif text-xl text-cream italic">
+            <p className="mt-5 font-serif text-xl text-cream italic">
               {/* One sentence per line, so it never breaks as “Long / on Flavor.” */}
               {site.tagline.split(/(?<=\.)\s+/).map((line, i) => (
                 <span key={line} className="block">
@@ -33,15 +38,20 @@ export function SiteFooter() {
               ))}
             </p>
             <p className="mt-3 text-cream/70">
-              Made in {site.location.city}, {site.location.region}. Est. {site.foundedYear}.
+              Made in {site.location.city}, {site.location.region}. Est.{" "}
+              {site.foundedYear}.
             </p>
           </div>
 
           {/* Navigation */}
           {footerNav.map((group) => (
-            <nav key={group.heading} aria-label={group.heading} className="lg:col-span-2">
+            <nav
+              key={group.heading}
+              aria-label={group.heading}
+              className="lg:col-span-2"
+            >
               <h2 className="label-caps text-gold">{group.heading}</h2>
-              <ul className="mt-5 space-y-3">
+              <ul className="mt-4 space-y-2.5">
                 {group.items.map((item) => (
                   <li key={item.href}>
                     <Link href={item.href} className={linkClass}>
@@ -56,8 +66,15 @@ export function SiteFooter() {
           {/* Contact & social */}
           <div className="lg:col-span-4">
             <h2 className="label-caps text-gold">Get in touch</h2>
-            <div className="mt-5 space-y-3 text-cream/80">
-              <Pending value={site.contact.email} fallback={<Link href="/contact" className={linkClass}>Send us a message</Link>}>
+            <div className="mt-4 space-y-2.5 text-cream/80">
+              <Pending
+                value={site.contact.email}
+                fallback={
+                  <Link href="/contact" className={linkClass}>
+                    Send us a message
+                  </Link>
+                }
+              >
                 {(email) => (
                   <a href={`mailto:${email}`} className={linkClass}>
                     {email}
@@ -69,9 +86,18 @@ export function SiteFooter() {
                   <ul className="flex flex-wrap gap-x-5 gap-y-2">
                     {links.map((s) => (
                       <li key={s.network}>
-                        <a href={s.url} className={linkClass} rel="noopener noreferrer" target="_blank">
-                          {s.network.charAt(0).toUpperCase() + s.network.slice(1)}
-                          <span className="sr-only"> ({s.handle}, opens in a new tab)</span>
+                        <a
+                          href={s.url}
+                          className={linkClass}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {s.network.charAt(0).toUpperCase() +
+                            s.network.slice(1)}
+                          <span className="sr-only">
+                            {" "}
+                            ({s.handle}, opens in a new tab)
+                          </span>
                         </a>
                       </li>
                     ))}
@@ -82,13 +108,13 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-16 border-t border-cream/15 pt-12">
-          <NewsletterFooter />
-        </div>
+        {newsletterConnected() && (
+          <div className="mt-12 border-t border-cream/15 pt-10">
+            <NewsletterFooter />
+          </div>
+        )}
 
-        <Flourish className="mt-16" />
-
-        <div className="mt-10 flex flex-col items-center justify-between gap-6 text-sm text-cream/70 md:flex-row">
+        <div className="mt-12 border-t border-cream/15 pt-8 flex flex-col items-center justify-between gap-6 text-sm text-cream/70 md:flex-row">
           <Copyright brand={site.name} />
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             {legal.map((item) => (

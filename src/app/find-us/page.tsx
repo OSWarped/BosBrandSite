@@ -1,3 +1,4 @@
+import { newsletterConnected } from "@/components/forms/NewsletterSignup";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { pageMetadata, seoContext } from "@/lib/seo";
@@ -6,8 +7,18 @@ import { cacheLife } from "next/cache";
 import { EventList } from "@/components/markets/EventList";
 import { Media } from "@/components/ui/Media";
 import { EmptyState, PageHeader } from "@/components/ui/PageHeader";
-import { ButtonLink, Container, SectionHeading, TextLink } from "@/components/ui/primitives";
-import { getMarkets, getMedia, getRetailPartners, getUpcomingEvents } from "@/lib/content";
+import {
+  ButtonLink,
+  Container,
+  SectionHeading,
+  TextLink,
+} from "@/components/ui/primitives";
+import {
+  getMarkets,
+  getMedia,
+  getRetailPartners,
+  getUpcomingEvents,
+} from "@/lib/content";
 
 export const metadata: Metadata = pageMetadata({
   title: "Find Us",
@@ -26,8 +37,15 @@ async function UpcomingEvents() {
     return (
       <EmptyState title="Market dates coming soon">
         <p>
-          We’re lining up our first farmers markets now. Dates and locations will be posted here as soon as they’re
-          confirmed. <TextLink href="/#newsletter-title">Join our email list</TextLink> to hear first.
+          We’re lining up our first farmers markets now. Dates and locations
+          will be posted here as soon as they’re confirmed.
+          {newsletterConnected() && (
+            <>
+              {" "}
+              <TextLink href="#newsletter">Join our email list</TextLink> to
+              hear first.
+            </>
+          )}
         </p>
       </EmptyState>
     );
@@ -56,13 +74,20 @@ export default function FindUsPage() {
       <section aria-labelledby="upcoming" className="bg-cream py-20 lg:py-24">
         <Container className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <SectionHeading id="upcoming" eyebrow="Upcoming dates" title="Market schedule" />
+            <SectionHeading
+              id="upcoming"
+              eyebrow="Upcoming dates"
+              title="Market schedule"
+            />
             <div className="mt-10">
               <UpcomingEvents />
             </div>
           </div>
           <div data-reveal className="lg:col-span-5">
-            <Media asset={getMedia().marketBooth} sizes="(min-width: 1024px) 38vw, 90vw" />
+            <Media
+              asset={getMedia().marketBooth}
+              sizes="(min-width: 1024px) 38vw, 90vw"
+            />
           </div>
         </Container>
       </section>
@@ -70,27 +95,53 @@ export default function FindUsPage() {
       {markets.length > 0 && (
         <section aria-labelledby="markets" className="bg-paper py-20 lg:py-24">
           <Container>
-            <SectionHeading id="markets" eyebrow="Where we sell" title="Our farmers markets" />
+            <SectionHeading
+              id="markets"
+              eyebrow="Where we sell"
+              title="Our farmers markets"
+            />
             <ul className="mt-12 grid gap-10 md:grid-cols-2">
               {markets.map((m) => (
                 <li key={m.id} className="border-t border-navy/20 pt-6">
                   <h3 className="font-serif text-title">{m.name}</h3>
-                  {m.description && <p className="mt-2 text-ink-muted">{m.description}</p>}
+                  {m.description && (
+                    <p className="mt-2 text-ink-muted">{m.description}</p>
+                  )}
                   <address className="mt-4 not-italic">
                     {m.address.street}
                     <br />
                     {m.address.city}, {m.address.state} {m.address.postalCode}
                   </address>
-                  {m.regularSchedule && <p className="mt-2 text-ink-muted">{m.regularSchedule}</p>}
+                  {m.regularSchedule && (
+                    <p className="mt-2 text-ink-muted">{m.regularSchedule}</p>
+                  )}
                   <p className="mt-4 flex flex-wrap gap-6 text-sm">
                     {m.directionsUrl && (
-                      <a href={m.directionsUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-red">
-                        Directions<span className="sr-only"> to {m.name} (opens in a new tab)</span>
+                      <a
+                        href={m.directionsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-4 hover:text-red"
+                      >
+                        Directions
+                        <span className="sr-only">
+                          {" "}
+                          to {m.name} (opens in a new tab)
+                        </span>
                       </a>
                     )}
                     {m.websiteUrl && (
-                      <a href={m.websiteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-red">
-                        Market website<span className="sr-only"> for {m.name} (opens in a new tab)</span>
+                      <a
+                        href={m.websiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-4 hover:text-red"
+                      >
+                        Market website
+                        <span className="sr-only">
+                          {" "}
+                          for {m.name} (opens in a new tab)
+                        </span>
                       </a>
                     )}
                   </p>
@@ -102,9 +153,16 @@ export default function FindUsPage() {
       )}
 
       {partners.length > 0 && (
-        <section aria-labelledby="retailers" className="bg-cream py-20 lg:py-24">
+        <section
+          aria-labelledby="retailers"
+          className="bg-cream py-20 lg:py-24"
+        >
           <Container>
-            <SectionHeading id="retailers" eyebrow="In stores" title="Retail partners" />
+            <SectionHeading
+              id="retailers"
+              eyebrow="In stores"
+              title="Retail partners"
+            />
             <ul className="mt-12 grid gap-10 md:grid-cols-3">
               {partners.map((p) => (
                 <li key={p.id} className="border-t border-navy/20 pt-6">
@@ -115,8 +173,17 @@ export default function FindUsPage() {
                     {p.address.city}, {p.address.state} {p.address.postalCode}
                   </address>
                   {p.websiteUrl && (
-                    <a href={p.websiteUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm underline underline-offset-4 hover:text-red">
-                      Visit website<span className="sr-only"> for {p.name} (opens in a new tab)</span>
+                    <a
+                      href={p.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-block text-sm underline underline-offset-4 hover:text-red"
+                    >
+                      Visit website
+                      <span className="sr-only">
+                        {" "}
+                        for {p.name} (opens in a new tab)
+                      </span>
                     </a>
                   )}
                 </li>
@@ -126,14 +193,18 @@ export default function FindUsPage() {
         </section>
       )}
 
-      <section aria-labelledby="partner-with-us" className="bg-navy py-20 text-cream">
+      <section
+        aria-labelledby="partner-with-us"
+        className="bg-navy py-20 text-cream"
+      >
         <Container className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
           <div>
             <h2 id="partner-with-us" className="font-serif text-title">
               Run a market or a shop?
             </h2>
             <p className="mt-3 max-w-xl text-cream/80">
-              We’d love to hear about farmers market, retail and wholesale opportunities.
+              We’d love to hear about farmers market, retail and wholesale
+              opportunities.
             </p>
           </div>
           <ButtonLink href="/contact" variant="inverse" arrow>

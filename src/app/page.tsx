@@ -1,21 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { NewsletterSection } from "@/components/forms/NewsletterSignup";
-import { FarmersMarkets } from "@/components/sections/home/FarmersMarkets";
-import { FeaturedProduct } from "@/components/sections/home/FeaturedProduct";
+import { Enjoy } from "@/components/sections/home/Enjoy";
 import { Hero } from "@/components/sections/home/Hero";
-import { IngredientSpotlight } from "@/components/sections/home/IngredientSpotlight";
-import { MeetBo } from "@/components/sections/home/MeetBo";
-import { Philosophy } from "@/components/sections/home/Philosophy";
-import { RecipeInspiration } from "@/components/sections/home/RecipeInspiration";
+import { ProductShowcase } from "@/components/sections/home/ProductShowcase";
+import { Story } from "@/components/sections/home/Story";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  getFeaturedIngredients,
   getFeaturedProduct,
   getMedia,
-  getRecipesForProduct,
+  getProducts,
   getSite,
-  toRecipeSummary,
 } from "@/lib/content";
 import { pageMetadata, seoContext } from "@/lib/seo";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
@@ -26,19 +20,20 @@ export const metadata: Metadata = {
   ...pageMetadata({
     title: homeTitle,
     description:
-      "Bo’s makes The Original Mixed Nut Butter, a blend of almonds, cashews, macadamias and coconut, in Fulshear, Texas. Find us at local farmers markets.",
+      "Nut butter from Bo’s, a family business in Fulshear, Texas. Short on ingredients, long on flavor. Find us at local farmers markets.",
     path: "/",
     image: "route",
   }),
   title: { absolute: homeTitle },
 };
 
+/** Products a visitor can get, or has just missed. Never coming-soon or discontinued ones. */
+const SHOWN = new Set(["farmers-markets", "online", "sold-out"]);
+
 export default async function HomePage() {
   const product = await getFeaturedProduct();
   if (!product) notFound();
-
-  const ingredients = getFeaturedIngredients(product);
-  const media = getMedia();
+  const shown = (await getProducts()).filter((p) => SHOWN.has(p.availability));
 
   const site = getSite();
   const ctx = seoContext();
@@ -47,13 +42,9 @@ export default async function HomePage() {
     <>
       <JsonLd nodes={[organizationLd(site, ctx), websiteLd(site, ctx)]} />
       <Hero product={product} />
-      <IngredientSpotlight product={product} ingredients={ingredients} />
-      <FeaturedProduct product={product} ingredients={ingredients} />
-      <Philosophy />
-      <MeetBo photo={media.bo} />
-      <RecipeInspiration recipes={getRecipesForProduct(product).map(toRecipeSummary)} />
-      <FarmersMarkets boothImage={media.marketBooth} />
-      <NewsletterSection />
+      {shown.length > 1 && <ProductShowcase products={shown} />}
+      <Enjoy />
+      <Story photo={getMedia().bo} />
     </>
   );
 }

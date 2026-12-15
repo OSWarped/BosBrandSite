@@ -74,9 +74,9 @@ test.describe("contact form", () => {
 });
 
 test.describe("newsletter", () => {
-  test("validates and subscribes from the homepage section", async ({ page }) => {
+  test("validates and subscribes from the footer", async ({ page }) => {
     await page.goto("/");
-    const section = page.locator("section", { has: page.getByRole("heading", { name: "Good Things Are Spreading." }) });
+    const section = page.locator("#newsletter");
     const email = section.getByLabel("Email address");
 
     await email.fill("nope");

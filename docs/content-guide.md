@@ -94,7 +94,7 @@ In [`markets.ts`](../src/content/markets.ts):
 
 The file has a commented example of each.
 - Dates are `YYYY-MM-DD`, and times are 24-hour Texas time (`"08:00"`, `"13:30"`).
-- Past dates drop off the Find Us page and the homepage automatically.
+- Past dates drop off the Find Us page automatically.
 - `status: "cancelled"` shows a cancellation.
 - `status: "tentative"` is shown but not announced to search engines.
 

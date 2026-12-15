@@ -34,7 +34,7 @@ These run against a production build on port 3100. Forms use the `log` providers
 
 | File | Covers |
 | --- | --- |
-| `smoke.spec.ts` | The homepage: sections in brief order, calls to action, the real Bo photo, accessibility |
+| `smoke.spec.ts` | The homepage: kept short (hero, recipes band, story), calls to action, no placeholders or unconfirmed facts, the real Bo photo, accessibility |
 | `navigation.spec.ts` | Header, footer, skip link, desktop nav, the mobile menu (focus trap, Escape, focus return) |
 | `pages.spec.ts` | Every page loads with one heading and passes axe (WCAG 2.2 AA); real 404s for unknown and unreleased pages; recipe search |
 | `forms.spec.ts` | Errors, success, honeypot, too-fast resend, and sending with JavaScript off |
