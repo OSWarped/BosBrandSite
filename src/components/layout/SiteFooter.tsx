@@ -20,7 +20,7 @@ export function SiteFooter() {
     : legalNav;
 
   return (
-    <footer className="bg-navy text-cream">
+    <footer className="border-t border-cream/10 bg-navy text-cream">
       <Container className="pt-14 pb-8 lg:pt-16">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-14">
           {/* Brand */}

@@ -8,7 +8,7 @@ import { home } from "@/content/home";
 export function Enjoy() {
   const { enjoy } = home;
   return (
-    <section aria-labelledby="enjoy-title" className="bg-navy text-cream">
+    <section aria-labelledby="enjoy-title" className="border-y border-cream/10 bg-navy-soft text-cream">
       <Container className="flex flex-col items-start gap-6 py-12 md:flex-row md:items-center md:justify-between lg:py-14">
         <div>
           <h2 id="enjoy-title" className="text-headline text-cream">

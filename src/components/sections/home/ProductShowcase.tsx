@@ -15,10 +15,10 @@ export function ProductShowcase({ products }: { products: Product[] }) {
   return (
     <section
       aria-labelledby="showcase-title"
-      className="bg-paper py-16 lg:py-24"
+      className="bg-navy py-16 text-cream lg:py-24"
     >
       <Container>
-        <h2 id="showcase-title" className="text-headline text-navy">
+        <h2 id="showcase-title" className="text-headline text-cream">
           {home.showcase.title}
         </h2>
         <ul className="mt-12 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
@@ -34,12 +34,12 @@ export function ProductShowcase({ products }: { products: Product[] }) {
                 <h3 className="mt-6 font-serif text-title">
                   <Link
                     href={`/products/${product.slug}`}
-                    className="after:absolute after:inset-0 group-hover:text-red"
+                    className="after:absolute after:inset-0 group-hover:text-gold"
                   >
                     {product.name}
                   </Link>
                 </h3>
-                <p className="mt-1 text-sm tracking-wide text-ink-muted">
+                <p className="mt-1 text-sm tracking-wide text-cream/70">
                   {variant?.sizeLabel}
                   {variant && (
                     <Pending value={variant.price} fallback={null}>
@@ -47,7 +47,7 @@ export function ProductShowcase({ products }: { products: Product[] }) {
                     </Pending>
                   )}
                 </p>
-                <p className="mt-2 text-sm font-semibold text-navy">
+                <p className="mt-2 text-sm font-semibold text-cream">
                   {availabilityLabel[product.availability]}
                 </p>
               </li>
