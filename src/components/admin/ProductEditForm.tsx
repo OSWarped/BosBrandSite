@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { type ReactNode, useActionState } from "react";
 import { type EditState, saveProductDraft } from "@/app/admin/products/actions";
 import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
 import { buttonClass } from "@/components/ui/primitives";
@@ -137,6 +137,60 @@ export function ProductEditForm({
         })}
       </fieldset>
 
+      <fieldset className="space-y-8">
+        <legend className="font-serif text-title">Label and safety information</legend>
+        <p className="text-sm text-ink-muted">
+          Copy these exactly from the approved label. Only confirmed facts appear on the site. Changing a fact clears the label
+          approval or safety review that depends on it; give those again from the panel beside the form.
+        </p>
+
+        <Fact name="ingredients" legend="Ingredients" text={text} errors={errors} ownField>
+          <TextAreaField {...field("ingredients")} label="Ingredients" rows={5} hint="One per line, in label order." />
+        </Fact>
+
+        <Fact name="allergens" legend="Allergens" text={text} errors={errors}>
+          <TextAreaField {...field("allergensContains")} label="Contains" rows={4} hint="One allergen per line, e.g. Almonds." />
+          <TextField {...field("allergensStatement")} label="Allergen statement" hint="As printed, if the label has one." />
+          <TextField
+            {...field("allergensCrossContact")}
+            label="Cross-contact advisory"
+            hint="For example, Made in a kitchen that also handles peanuts."
+          />
+        </Fact>
+
+        <Fact name="nutrition" legend="Nutrition Facts" text={text} errors={errors}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField {...field("nutritionServingSize")} label="Serving size" hint="For example, 2 Tbsp (32g)." />
+            <TextField {...field("nutritionServings")} label="Servings per container" />
+          </div>
+          <TextAreaField
+            {...field("nutritionRows")}
+            label="Rows"
+            rows={6}
+            hint="One per line: Label | amount | % daily value, e.g. Total Fat | 17g | 22%. The daily value is optional."
+          />
+        </Fact>
+
+        <Fact name="storage" legend="Storage instructions" text={text} errors={errors} ownField>
+          <TextAreaField {...field("storage")} label="Storage instructions" rows={2} hint="As printed on the label." />
+        </Fact>
+
+        <Fact name="tcs" legend="TCS classification" text={text} errors={errors} ownField>
+          <SelectField
+            {...field("tcs")}
+            label="Time/temperature control for safety"
+            placeholder="Not decided"
+            options={[
+              { value: "non-tcs", label: "Not TCS (shelf stable)" },
+              { value: "tcs", label: "TCS (needs time/temperature control)" },
+            ]}
+            hint="Only non-TCS foods can be sold online for now."
+          />
+        </Fact>
+
+        <TextField {...field("recipeVersion")} label="Recipe version" hint="As on the current label, e.g. 2027-01. Recorded with each online order." />
+      </fieldset>
+
       <fieldset className="space-y-6">
         <legend className="font-serif text-title">Search engines</legend>
         <TextField {...field("seoTitle")} label="Search title" maxLength={70} hint="Leave blank to use the name and category." />
@@ -147,6 +201,53 @@ export function ProductEditForm({
         {pending ? "Saving…" : "Save draft"}
       </button>
     </form>
+  );
+}
+
+/** One pending-or-confirmed label fact: its fields, then whether it's confirmed and, if not, what's needed. */
+function Fact({
+  name,
+  legend,
+  text,
+  errors,
+  ownField,
+  children,
+}: {
+  name: string;
+  legend: string;
+  text: (key: string) => string;
+  errors: Record<string, string>;
+  /** The fact's value error shows on a field of the same name. */
+  ownField?: boolean;
+  children: ReactNode;
+}) {
+  const status = text(`${name}Status`) || "pending";
+  return (
+    <fieldset className="space-y-5 border border-navy/15 bg-paper p-6">
+      <legend className="px-2 font-semibold text-navy">{legend}</legend>
+      {children}
+      <fieldset>
+        <legend className="label-caps text-[0.75rem]">{legend}: status</legend>
+        <div className="mt-3 flex flex-wrap gap-6">
+          <label className="flex items-center gap-2">
+            <input type="radio" name={`${name}Status`} value="verified" defaultChecked={status === "verified"} />
+            Confirmed
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" name={`${name}Status`} value="pending" defaultChecked={status === "pending"} />
+            Not confirmed yet
+          </label>
+        </div>
+        {!ownField && errors[name] && <p className="mt-2 text-sm font-semibold text-red">{errors[name]}</p>}
+      </fieldset>
+      <TextField
+        id={`${name}Note`}
+        defaultValue={text(`${name}Note`)}
+        error={errors[`${name}Note`]}
+        label={`${legend}: what’s needed to confirm it`}
+        hint="Required while not confirmed. Anything entered above is kept as a working copy and never shown."
+      />
+    </fieldset>
   );
 }
 

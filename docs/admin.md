@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft, preview it, and publish it. Label and safety information (ingredients, allergens, nutrition, storage, recipe version, sign-offs) can't be edited here yet: that's the next stage (see [Implementation roadmap](implementation-roadmap.md), Priority 3). Photos come after that.
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. Photos and creating new products come later (see [Implementation roadmap](implementation-roadmap.md)).
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -68,7 +68,7 @@ Choose a product from the list at `/admin`.
 2. **Preview.** Shows the product page exactly as visitors would see it with the draft published.
 3. **Publish**, with an optional note for the history. The public pages update within a few seconds. **Discard draft** throws the draft away instead.
 
-What you can edit: name, category, short description, description (blank line between paragraphs), suggested uses, whether it's shown on the site, availability, featured ingredients, related recipes, search title and description, and for each size its label, net weight and price. You can add a size but not remove one (past orders refer to it). The web address (slug) and QR code never change here: printed jars point to them.
+What you can edit: name, category, short description, description (blank line between paragraphs), suggested uses, whether it's shown on the site, availability, featured ingredients, related recipes, search title and description, for each size its label, net weight and price, and the label and safety information below. You can add a size but not remove one (past orders refer to it). The web address (slug) and QR code never change here: printed jars point to them.
 
 **Prices:** a price is either *confirmed* (shown on the site) or *not confirmed yet*, with a note saying what's needed. While not confirmed, any amount you enter is kept as a working figure and never shown.
 
@@ -77,6 +77,39 @@ What you can edit: name, category, short description, description (blank line be
 - *available online* needs complete, approved label information and a confirmed price (and online sales stay off anyway until commerce is switched on);
 - SKUs must be unique, and featured ingredients and related recipes must exist;
 - if the live product changed after your draft started (say, a restore or an import), publishing is refused rather than quietly undoing that change.
+
+### Label and safety information
+
+Copy these exactly from the approved label:
+
+| Field | How to enter it |
+| --- | --- |
+| Ingredients | One per line, in label order. |
+| Allergens | The "Contains" list, one per line; the allergen statement and a cross-contact advisory if the label has them. |
+| Nutrition Facts | Serving size, servings per container, and one row per line: `Label \| amount \| % daily value` (the daily value is optional), e.g. `Total Fat \| 17g \| 22%`. |
+| Storage instructions | As printed. |
+| TCS classification | Not TCS (shelf stable) or TCS. Only non-TCS foods can be sold online for now. |
+| Recipe version | As on the current label, e.g. `2027-01`. |
+
+Each fact is **confirmed** (shown on the site) or **not confirmed yet**, with a note saying what's needed. Anything entered for an unconfirmed fact is kept as a working copy and never shown.
+
+**Allergen reminder:** if an ingredient suggests a common allergen (milk, egg, fish, shellfish, peanuts, wheat, soy, sesame, or a tree nut by name) that the "Contains" list doesn't mention, the edit page shows a reminder. It's only a prompt to check the label, never a rule: the approved label decides what's correct.
+
+### Sign-offs
+
+A product needs two sign-offs before it can be sold online. Each is its own step in the **Sign-offs** panel, never part of the edit form, and giving one means ticking a confirmation:
+
+- **Label approval:** every label fact on the preview matches the printed label. Needs ingredients, allergens and storage confirmed.
+- **Safety review:** storage and food-safety requirements are established and the TCS classification is right. Needs storage and TCS confirmed.
+
+**Saving a change clears a sign-off that depends on it:**
+
+| Changing any of these | Clears |
+| --- | --- |
+| ingredients, allergens, nutrition, storage, recipe version, product name or category, a size's label or net weight | label approval |
+| ingredients, allergens, storage, TCS classification, recipe version | safety review |
+
+Confirming or un-confirming one of those facts counts as a change. Changing a fact's working copy while it's still unconfirmed doesn't. Sign-offs are given on the draft and go live when it's published. The history records each one given, withdrawn or cleared, with who and when. Publishing also refuses a sign-off that stands on unconfirmed facts.
 
 **History:** every publish is recorded with who, when and the note. *Restore as draft* turns any earlier version into the draft, ready to preview and publish. Nothing is ever deleted from the history.
 

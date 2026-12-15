@@ -101,6 +101,16 @@ export const migrations: Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 4,
+    name: "sign-off log on drafts",
+    sql: `
+      -- Label and safety sign-offs given, withdrawn or cleared on a draft:
+      -- a JSON list of {kind, approved, by, at, why}. Written into the
+      -- revision's reason when the draft is published.
+      ALTER TABLE product_drafts ADD COLUMN signoffs TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(signoffs));
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

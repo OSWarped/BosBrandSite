@@ -46,7 +46,7 @@ export function RevisionHistory({ slug, revisions }: { slug: string; revisions: 
                 type="button"
                 disabled={pending}
                 onClick={() => restore(r.id)}
-                aria-label={`Restore the version from ${when(r.changedAt)} as a draft`}
+                aria-label={`Restore as draft: the version from ${when(r.changedAt)}`}
                 className="underline decoration-gold underline-offset-4 hover:text-red disabled:opacity-60"
               >
                 Restore as draft

@@ -5,7 +5,20 @@ import { products as productFiles } from "@/content/products";
 import { type Product, product as productSchema } from "@/content/schema";
 import { type DB, migrate, openDatabase } from "../db/database";
 import { AdminEditConflictError, importProducts, listRevisions, readProduct, readProducts } from "../db/product-store";
-import { discardDraft, draftSlugs, getDraft, publishDraft, publishProblems, restoreAsDraft, saveDraft } from "./product-editor";
+import {
+  allergenReminders,
+  applySignOffRules,
+  discardDraft,
+  draftSlugs,
+  getDraft,
+  publishDraft,
+  publishProblems,
+  restoreAsDraft,
+  saveDraft,
+  saveEdit,
+  setSignOff,
+  signOffProblems,
+} from "./product-editor";
 import { formValues, productFromForm, productToForm } from "./product-form";
 
 const files = z.array(productSchema).parse(productFiles);
@@ -147,7 +160,7 @@ describe("drafts and publishing", () => {
     expect(publishDraft(db, "the-original", { ...by, reason: "Shorter blurb", context })).toEqual({ ok: true });
     expect(readProduct(db, "the-original")?.shortDescription).toBe("A new short description.");
     expect(getDraft(db, "the-original")).toBeNull();
-    expect(listRevisions(db, "the-original").at(-1)).toMatchObject({ changedBy: "admin:bo", reason: "Shorter blurb" });
+    expect(listRevisions(db, "the-original").at(-1)).toMatchObject({ changedBy: "admin:bo", reason: "Shorter blurb." });
     // Other products untouched, order kept.
     expect(readProducts(db).map((p) => p.slug)).toEqual(files.map((p) => p.slug));
   });
@@ -196,5 +209,177 @@ describe("drafts and publishing", () => {
     expect(readProduct(db, "the-original")?.name).toBe("Edited in admin");
     importProducts(db, productFiles, { replace: true, force: true, changedBy: "cli", reason: "x" });
     expect(readProduct(db, "the-original")).toEqual(original);
+  });
+});
+
+// --- Stage 2b: label and safety information ---------------------------------------
+
+/** The Original with every label fact confirmed and both sign-offs given. */
+const approved: Product = {
+  ...original,
+  ingredients: { status: "verified", value: ["Almonds", "Cashews", "Macadamia nuts", "Coconut"] },
+  allergens: { status: "verified", value: { contains: ["Almonds", "Cashews", "Macadamia nuts", "Coconut"] } },
+  storage: { status: "verified", value: "Store in a cool, dry place." },
+  tcs: { status: "verified", value: "non-tcs" },
+  recipeVersion: "2027-01",
+  review: { label: true, safety: true },
+};
+
+describe("label and safety fields in the form", () => {
+  it("round-trips confirmed facts, nutrition rows and the recipe version", () => {
+    const withNutrition: Product = {
+      ...approved,
+      nutrition: {
+        status: "verified",
+        value: {
+          servingSize: "2 Tbsp (32g)",
+          servingsPerContainer: "about 3.5",
+          rows: [
+            { label: "Calories", amount: "190" },
+            { label: "Total Fat", amount: "17g", dailyValue: "22%" },
+          ],
+        },
+      },
+    };
+    const values = productToForm(withNutrition);
+    expect(values.nutritionRows).toBe("Calories | 190\nTotal Fat | 17g | 22%");
+    expect(productFromForm(withNutrition, values)).toEqual({ ok: true, product: withNutrition });
+  });
+
+  it("keeps what was typed for an unconfirmed fact as its working draft", () => {
+    const values = { ...productToForm(original), storage: "Refrigerate after opening.", storageStatus: "pending", storageNote: "Check with DSHS" };
+    const result = productFromForm(original, values);
+    expect(result.ok && result.product.storage).toEqual({ status: "pending", note: "Check with DSHS", draft: "Refrigerate after opening." });
+  });
+
+  it("needs a value to confirm a fact, and a note while it isn't", () => {
+    const values = {
+      ...productToForm(original),
+      ingredients: "",
+      ingredientsStatus: "verified",
+      tcs: "",
+      tcsStatus: "verified",
+      storageStatus: "pending",
+      storageNote: "",
+      nutritionRows: "Calories",
+    };
+    const result = productFromForm(original, values);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(Object.keys(result.errors).sort()).toEqual(["ingredients", "nutritionRows", "storageNote", "tcs"]);
+  });
+
+  it("never takes sign-offs from the form", () => {
+    const values = { ...productToForm(original), review: "true", reviewLabel: "on" } as Record<string, string | string[]>;
+    const result = productFromForm(original, values);
+    expect(result.ok && result.product.review).toEqual(original.review);
+  });
+});
+
+describe("sign-off rules", () => {
+  const change = (p: Partial<Product>) => applySignOffRules(approved, { ...approved, ...p });
+
+  it("clears label approval when anything on the label changes", () => {
+    for (const p of [
+      { name: "The Original Plus" },
+      { category: "Nut Butter" },
+      { ingredients: { status: "verified" as const, value: ["Almonds", "Cashews"] } },
+      { allergens: { status: "verified" as const, value: { contains: ["Almonds"], crossContact: "Made near peanuts." } } },
+      { storage: { status: "pending" as const, note: "Rechecking" } },
+      { recipeVersion: "2027-02" },
+      { variants: [{ ...approved.variants[0], netWeightGrams: 120 }] },
+    ]) {
+      expect(change(p).cleared, JSON.stringify(p)).toContain("label");
+      expect(change(p).product.review.label).toBe(false);
+    }
+  });
+
+  it("clears the safety review only when its facts change", () => {
+    expect(change({ tcs: { status: "verified", value: "tcs" } }).cleared).toEqual(["safety"]);
+    expect(change({ name: "Renamed" }).cleared).toEqual(["label"]);
+    expect(change({ storage: { status: "verified", value: "Refrigerate." } }).cleared).toEqual(["label", "safety"]);
+  });
+
+  it("leaves sign-offs alone for other changes, including a pending fact's working draft", () => {
+    expect(change({ shortDescription: "New blurb", seo: { title: "New" } }).cleared).toEqual([]);
+    const pendingStorage = { ...approved, storage: { status: "pending" as const, note: "a" }, review: { label: false, safety: false } };
+    expect(applySignOffRules(pendingStorage, { ...pendingStorage, storage: { status: "pending", note: "b", draft: "x" } }).cleared).toEqual([]);
+  });
+
+  it("only allows a sign-off on confirmed facts", () => {
+    expect(signOffProblems(original, "label")).toEqual([expect.stringMatching(/ingredients, allergens, storage instructions/)]);
+    expect(signOffProblems(original, "safety")).toEqual([expect.stringMatching(/storage instructions, TCS classification/)]);
+    expect(signOffProblems(approved, "label")).toEqual([]);
+    expect(publishProblems({ ...original, review: { label: true, safety: false } }, original, files, context)).toEqual([
+      expect.stringMatching(/Label approval needs/),
+    ]);
+  });
+});
+
+describe("allergen reminder", () => {
+  it("prompts when an ingredient suggests an allergen the list doesn't mention", () => {
+    expect(allergenReminders(approved)).toEqual([]);
+    const withSesame: Product = {
+      ...approved,
+      ingredients: { status: "verified", value: ["Almonds", "Sesame seeds", "Coconut milk", "Whey"] },
+    };
+    const reminders = allergenReminders(withSesame);
+    expect(reminders.join(" ")).toMatch(/Sesame seeds/);
+    expect(reminders.join(" ")).toMatch(/Whey/);
+    expect(reminders.join(" ")).not.toMatch(/Coconut milk/);
+  });
+
+  it("also checks working drafts", () => {
+    const drafted: Product = {
+      ...original,
+      ingredients: { status: "pending", note: "x", draft: ["Peanuts"] },
+      allergens: { status: "pending", note: "x" },
+    };
+    expect(allergenReminders(drafted)).toEqual([expect.stringMatching(/Peanuts/)]);
+  });
+});
+
+describe("sign-offs on drafts", () => {
+  let db: DB;
+  beforeEach(() => {
+    db = openDatabase(":memory:", { create: true });
+    migrate(db);
+    importProducts(db, [approved, ...files.filter((p) => p.slug !== "the-original")], { changedBy: "test", reason: "seed", now: by.now });
+  });
+
+  it("clears approvals when a saved edit changes their facts, and records it", () => {
+    const result = saveEdit(db, { ...approved, ingredients: { status: "verified", value: ["Almonds"] } }, by);
+    expect(result).toEqual({ saved: true, cleared: ["label", "safety"] });
+    expect(getDraft(db, "the-original")?.product.review).toEqual({ label: false, safety: false });
+    expect(getDraft(db, "the-original")?.signoffs).toMatchObject([
+      { kind: "label", approved: false, why: "facts changed" },
+      { kind: "safety", approved: false, why: "facts changed" },
+    ]);
+  });
+
+  it("gives and withdraws sign-offs as their own step, and publishes them into the history", () => {
+    saveEdit(db, { ...approved, recipeVersion: "2027-02" }, by);
+    expect(getDraft(db, "the-original")?.product.review.label).toBe(false);
+    expect(setSignOff(db, "the-original", "label", true, by)).toEqual({ ok: true });
+    expect(setSignOff(db, "the-original", "safety", true, by)).toEqual({ ok: true });
+    expect(getDraft(db, "the-original")?.product.review).toEqual({ label: true, safety: true });
+    expect(publishDraft(db, "the-original", { ...by, reason: "New recipe version", context })).toEqual({ ok: true });
+    const reason = listRevisions(db, "the-original").at(-1)!.reason;
+    expect(reason).toMatch(/^New recipe version\. /);
+    expect(reason).toMatch(/Label approval cleared \(facts changed\) by bo/);
+    expect(reason).toMatch(/Label approval given by bo/);
+    expect(reason).toMatch(/Safety review given by bo/);
+  });
+
+  it("refuses a sign-off on unconfirmed facts", () => {
+    saveEdit(db, { ...approved, storage: { status: "pending", note: "Rechecking" } }, by);
+    expect(setSignOff(db, "the-original", "label", true, by)).toMatchObject({ ok: false, problems: [expect.stringMatching(/storage/)] });
+    expect(getDraft(db, "the-original")?.product.review.label).toBe(false);
+  });
+
+  it("withdrawing an approval on the live product makes a draft; re-approving undoes it", () => {
+    expect(setSignOff(db, "the-original", "label", false, by)).toEqual({ ok: true });
+    expect(getDraft(db, "the-original")?.product.review.label).toBe(false);
+    setSignOff(db, "the-original", "label", true, by);
+    expect(getDraft(db, "the-original")).toBeNull();
   });
 });

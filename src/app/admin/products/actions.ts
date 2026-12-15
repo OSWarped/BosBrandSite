@@ -6,7 +6,17 @@ import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { getEnv } from "@/config/env";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
-import { type ContentContext, discardDraft, getDraft, publishDraft, restoreAsDraft, saveDraft } from "@/lib/admin/product-editor";
+import {
+  type ContentContext,
+  SIGN_OFF_LABELS,
+  type SignOffKind,
+  discardDraft,
+  getDraft,
+  publishDraft,
+  restoreAsDraft,
+  saveEdit,
+  setSignOff,
+} from "@/lib/admin/product-editor";
 import { type FieldErrors, type FormValues, formValues, productFromForm } from "@/lib/admin/product-form";
 import { content } from "@/lib/content";
 import { readProduct } from "@/lib/db/product-store";
@@ -52,11 +62,14 @@ export async function saveProductDraft(slug: string, previous: EditState, data: 
     return { status: "error", message: "Some fields need attention.", errors: result.errors, values, version };
   }
   if (result.product.slug !== slug) return { status: "error", message: "That product doesn’t match this page.", values, version };
-  const { saved } = saveDraft(db, result.product, { username: admin.username });
+  const { saved, cleared } = saveEdit(db, result.product, { username: admin.username });
   refresh();
+  const clearedNote = cleared.length
+    ? ` ${cleared.map((k) => SIGN_OFF_LABELS[k]).join(" and ")} ${cleared.length > 1 ? "were" : "was"} cleared because the facts ${cleared.length > 1 ? "they cover" : "it covers"} changed.`
+    : "";
   return {
     status: "saved",
-    message: saved ? "Draft saved. The live site hasn’t changed." : "This matches the live product, so there’s no draft.",
+    message: (saved ? "Draft saved. The live site hasn’t changed." : "This matches the live product, so there’s no draft.") + clearedNote,
     version,
   };
 }
@@ -105,6 +118,35 @@ async function rebuildPages(host: string | null, paths: string[]): Promise<void>
     }
   };
   await Promise.allSettled(paths.map(visit));
+}
+
+export type SignOffState = { status: "idle" | "done" | "error"; message?: string; problems?: string[] };
+
+/**
+ * Gives or withdraws a sign-off on the draft. Giving one needs the
+ * confirmation box ticked: a deliberate statement, not a side effect of
+ * editing.
+ */
+export async function setProductSignOff(
+  slug: string,
+  kind: SignOffKind,
+  approve: boolean,
+  _previous: SignOffState,
+  data: FormData,
+): Promise<SignOffState> {
+  const admin = await requireAdmin();
+  liveProduct(slug);
+  if (kind !== "label" && kind !== "safety") return { status: "error", message: "Unknown sign-off." };
+  if (approve && data.get("confirm") !== "yes") {
+    return { status: "error", message: "Tick the box to confirm you’ve checked it." };
+  }
+  const result = setSignOff(getAdminDatabase(), slug, kind, approve, { username: admin.username });
+  if (!result.ok) return { status: "error", message: `${SIGN_OFF_LABELS[kind]} wasn’t given.`, problems: result.problems };
+  refresh();
+  return {
+    status: "done",
+    message: `${SIGN_OFF_LABELS[kind]} ${approve ? "given" : "withdrawn"} on the draft. Publish to make it live.`,
+  };
 }
 
 export async function discardProductDraft(slug: string): Promise<void> {

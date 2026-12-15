@@ -82,7 +82,7 @@ test("edit, preview, publish and restore a product", async ({ page, request }) =
 
   // Restore the version before the edit, and publish it.
   await page.goto("/admin/products/the-original");
-  await page.getByRole("button", { name: /^Restore the version from/ }).first().click();
+  await page.getByRole("button", { name: /^Restore as draft: the version from/ }).first().click();
   await expect(status(page, "That version is now the draft.")).toBeVisible();
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(status(page, "Published.")).toBeVisible();
@@ -91,4 +91,44 @@ test("edit, preview, publish and restore a product", async ({ page, request }) =
     .toBe(false);
   await page.goto("/products/the-original");
   await expect(page.getByRole("heading", { level: 1, name: "The Original" })).toBeVisible();
+});
+
+test("label facts, sign-offs and the allergen reminder", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/products/the-original");
+  const signOffs = page.getByRole("region", { name: "Sign-offs" });
+  await expect(signOffs.getByText(/Label approval needs these confirmed first/)).toBeVisible();
+
+  const confirm = (fact: string) => page.getByRole("group", { name: `${fact}: status` }).getByLabel("Confirmed", { exact: true }).check();
+  await page.locator("#ingredients").fill("Almonds\nCashews\nMacadamia nuts\nCoconut\nSesame seeds");
+  await confirm("Ingredients");
+  await page.locator("#allergensContains").fill("Almonds\nCashews\nMacadamia nuts\nCoconut");
+  await confirm("Allergens");
+  await page.locator("#storage").fill("Store in a cool, dry place.");
+  await confirm("Storage instructions");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(status(page, "Draft saved.")).toBeVisible();
+
+  // A prompt, not a rule.
+  await expect(signOffs.getByText(/mention “Sesame seeds”/)).toBeVisible();
+  expect(await wcag(page)).toEqual([]);
+
+  // Approval needs the box ticked.
+  await signOffs.getByRole("button", { name: "Give label approval" }).click();
+  await expect(signOffs.getByRole("button", { name: "Withdraw label approval" })).toHaveCount(0);
+  await signOffs.getByLabel(/I’ve checked every label fact/).check();
+  await signOffs.getByRole("button", { name: "Give label approval" }).click();
+  await expect(status(page, "Label approval given on the draft.")).toBeVisible();
+  await expect(signOffs.getByRole("button", { name: "Withdraw label approval" })).toBeVisible();
+
+  // Changing a label fact clears it.
+  await page.locator("#ingredients").fill("Almonds\nCashews\nMacadamia nuts\nCoconut");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(status(page, "Label approval was cleared because the facts it covers changed.")).toBeVisible();
+  await expect(signOffs.getByRole("button", { name: "Give label approval" })).toBeVisible();
+  await expect(signOffs.getByText(/mention “Sesame seeds”/)).toHaveCount(0);
+
+  // Leave The Original as it was.
+  await page.getByRole("button", { name: "Discard draft" }).click();
+  await expect(page.getByRole("heading", { name: "No draft" })).toBeVisible();
 });

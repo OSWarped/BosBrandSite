@@ -6,11 +6,12 @@ import { discardProductDraft } from "@/app/admin/products/actions";
 import { ProductEditForm } from "@/components/admin/ProductEditForm";
 import { PublishPanel } from "@/components/admin/PublishPanel";
 import { RevisionHistory } from "@/components/admin/RevisionHistory";
+import { SignOffPanel } from "@/components/admin/SignOffPanel";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Container, buttonClass } from "@/components/ui/primitives";
 import { getEnv } from "@/config/env";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
-import { getDraft, publishProblems } from "@/lib/admin/product-editor";
+import { allergenReminders, getDraft, publishProblems, signOffProblems } from "@/lib/admin/product-editor";
 import { productToForm } from "@/lib/admin/product-form";
 import { content } from "@/lib/content";
 import { listRevisions, readProduct, readProducts } from "@/lib/db/product-store";
@@ -44,6 +45,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
   const context = { ingredientIds: content.ingredients.map((i) => i.id), recipeSlugs: content.recipes.map((r) => r.slug) };
   const problems = draft ? publishProblems(draft.product, live, readProducts(db), context) : [];
   const revisions = listRevisions(db, slug).reverse();
+  const reminders = allergenReminders(current);
   const fromFiles = getEnv().PRODUCT_SOURCE !== "database";
 
   return (
@@ -67,10 +69,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
           ingredients={content.ingredients.map((i) => ({ value: i.id, label: i.name }))}
           recipes={content.recipes.map((r) => ({ value: r.slug, label: r.status === "draft" ? `${r.title} (hidden)` : r.title }))}
         />
-        <p className="text-sm text-ink-muted">
-          Ingredients, allergens, nutrition, storage, the recipe version and sign-offs are edited in the next stage. Photos, the web
-          address and the QR code aren’t editable here.
-        </p>
+        <p className="text-sm text-ink-muted">Photos, the web address and the QR code aren’t editable here.</p>
       </div>
 
       <aside className="space-y-10 lg:col-span-4">
@@ -109,6 +108,31 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
           )}
           {/* Always mounted, so its confirmation survives the draft disappearing on publish. */}
           <PublishPanel slug={slug} hasDraft={Boolean(draft)} />
+        </section>
+
+        <section aria-labelledby="signoff-title" className="space-y-4 border border-gold/50 bg-paper p-6">
+          <h2 id="signoff-title" className="font-serif text-title">
+            Sign-offs
+          </h2>
+          <p className="text-sm text-ink-muted">
+            Needed before a product can be sold online. They’re given on the draft and go live when it’s published. Check the
+            preview against the printed label first.
+          </p>
+          {reminders.length > 0 && (
+            <div role="note" className="border-l-2 border-red bg-cream px-4 py-3 text-sm">
+              <p className="font-semibold">Allergen reminder</p>
+              <ul className="mt-1 list-disc pl-5">
+                {reminders.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <SignOffPanel
+            slug={slug}
+            review={current.review}
+            blockers={{ label: signOffProblems(current, "label"), safety: signOffProblems(current, "safety") }}
+          />
         </section>
 
         <section aria-labelledby="history-title" className="space-y-4">

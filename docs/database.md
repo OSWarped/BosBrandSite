@@ -20,7 +20,7 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 | `products` | One row per product: its slug, status, display order and the whole product document. |
 | `product_skus`, `product_qr_codes` | One row per SKU and per QR code, so the database itself refuses duplicates across products. |
 | `product_revisions` | Every version each product has had: when, by whom and why. The database refuses to change or delete these rows. |
-| `product_drafts` | Unpublished edits from the admin area, at most one per product, with the revision each started from. |
+| `product_drafts` | Unpublished edits from the admin area, at most one per product, with the revision each started from and the sign-offs given, withdrawn or cleared on it. |
 | `admin_users`, `admin_sessions`, `admin_login_attempts` | Admin accounts, sign-ins and attempts: see [Admin area](admin.md). |
 | `schema_migrations` | Which migrations have been applied. |
 

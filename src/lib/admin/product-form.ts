@@ -14,6 +14,15 @@ import { type Product, availability as availabilitySchema, product as productSch
  * variant.i.sizeLabel, variant.i.netWeightGrams, variant.i.priceStatus
  * (verified | pending), variant.i.price (dollars), variant.i.priceNote.
  * The row at index variantCount is the optional new size.
+ *
+ * Label and safety information (stage 2b): ingredients (one per line),
+ * allergensContains (one per line), allergensStatement,
+ * allergensCrossContact, nutritionServingSize, nutritionServings,
+ * nutritionRows ("Label | amount | % daily value", one per line), storage,
+ * tcs (non-tcs | tcs), recipeVersion. Each fact has <key>Status (verified |
+ * pending) and <key>Note: a pending fact keeps what was typed as its
+ * working draft, never shown publicly. The sign-offs (review) are never
+ * set from the form: see setSignOff in product-editor.ts.
  */
 export type FormValues = Record<string, string | string[]>;
 export type FieldErrors = Record<string, string>;
@@ -21,6 +30,22 @@ export type FieldErrors = Record<string, string>;
 export const MULTI_FIELDS = ["featuredIngredients", "relatedRecipes"] as const;
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
+
+/** A pending-or-verified business fact (see `verifiable` in src/content/schema.ts). */
+type Fact<T> = { status: "verified"; value: T } | { status: "pending"; note: string; draft?: T };
+
+/** A fact's value for the form: the confirmed value, or the working draft. */
+const factValue = <T>(f: Fact<T>): T | undefined => (f.status === "verified" ? f.value : f.draft);
+
+function factToForm<T>(values: FormValues, key: string, fact: Fact<T>, write: (value: T) => FormValues) {
+  values[`${key}Status`] = fact.status;
+  values[`${key}Note`] = fact.status === "pending" ? fact.note : "";
+  const value = factValue(fact);
+  if (value !== undefined) Object.assign(values, write(value));
+}
+
+const nutritionRowsText = (rows: { label: string; amount: string; dailyValue?: string }[]) =>
+  rows.map((row) => [row.label, row.amount, row.dailyValue].filter((x) => x !== undefined).join(" | ")).join("\n");
 
 export function productToForm(p: Product): FormValues {
   const values: FormValues = {
@@ -36,7 +61,30 @@ export function productToForm(p: Product): FormValues {
     featuredIngredients: p.featuredIngredients,
     relatedRecipes: p.relatedRecipes,
     variantCount: String(p.variants.length),
+    recipeVersion: p.recipeVersion ?? "",
+    ingredients: "",
+    allergensContains: "",
+    allergensStatement: "",
+    allergensCrossContact: "",
+    nutritionServingSize: "",
+    nutritionServings: "",
+    nutritionRows: "",
+    storage: "",
+    tcs: "",
   };
+  factToForm(values, "ingredients", p.ingredients, (v) => ({ ingredients: v.join("\n") }));
+  factToForm(values, "allergens", p.allergens, (v) => ({
+    allergensContains: v.contains.join("\n"),
+    allergensStatement: v.statement ?? "",
+    allergensCrossContact: v.crossContact ?? "",
+  }));
+  factToForm(values, "nutrition", p.nutrition, (v) => ({
+    nutritionServingSize: v.servingSize,
+    nutritionServings: v.servingsPerContainer,
+    nutritionRows: nutritionRowsText(v.rows),
+  }));
+  factToForm(values, "storage", p.storage, (v) => ({ storage: v }));
+  factToForm(values, "tcs", p.tcs, (v) => ({ tcs: v }));
   p.variants.forEach((v, i) => {
     const price = v.price.status === "verified" ? v.price.value : v.price.draft;
     values[`variant.${i}.sku`] = v.sku;
@@ -162,6 +210,79 @@ export function productFromForm(base: Product, values: FormValues): FormResult {
     });
   }
 
+  // --- Label and safety information ---
+  /**
+   * A confirmed fact needs a value; one not confirmed yet needs a note, and
+   * keeps whatever was typed as its working draft.
+   */
+  function fact<T>(key: string, label: string, value: T | undefined, missing: string): Fact<T> {
+    const status = text(values, `${key}Status`) || "pending";
+    const note = text(values, `${key}Note`);
+    if (status === "verified") {
+      if (value === undefined) errors[key] = `${label}: ${missing}`;
+      return { status: "verified", value: value as T };
+    }
+    if (!note) errors[`${key}Note`] = `Say what’s needed to confirm the ${label.toLowerCase()}.`;
+    return { status: "pending", note, ...(value !== undefined && { draft: value }) };
+  }
+
+  const ingredientLines = lines(text(values, "ingredients"));
+  const ingredients = fact("ingredients", "Ingredients", ingredientLines.length ? ingredientLines : undefined, "list at least one ingredient.");
+
+  const contains = lines(text(values, "allergensContains"));
+  const allergenStatement = text(values, "allergensStatement");
+  const crossContact = text(values, "allergensCrossContact");
+  const allergensStatus = text(values, "allergensStatus") || "pending";
+  const allergensGiven = allergensStatus === "verified" || contains.length > 0 || !!allergenStatement || !!crossContact;
+  const allergens = fact(
+    "allergens",
+    "Allergens",
+    allergensGiven
+      ? { contains, ...(allergenStatement && { statement: allergenStatement }), ...(crossContact && { crossContact }) }
+      : undefined,
+    "list them.",
+  );
+
+  const servingSize = text(values, "nutritionServingSize");
+  const servings = text(values, "nutritionServings");
+  const rowLines = lines(text(values, "nutritionRows"));
+  const rows = rowLines.map((line) => line.split("|").map((part) => part.trim()));
+  if (rows.some((parts) => parts.length < 2 || parts.length > 3 || !parts[0] || !parts[1])) {
+    errors.nutritionRows = "Write each row as Label | amount | % daily value, e.g. Total Fat | 9g | 12%. The daily value is optional.";
+  }
+  const nutritionStatus = text(values, "nutritionStatus") || "pending";
+  if (nutritionStatus === "verified" && (!servingSize || !servings || rows.length === 0)) {
+    errors.nutrition = "Confirmed Nutrition Facts need the serving size, servings per container and at least one row.";
+  }
+  const nutrition = fact(
+    "nutrition",
+    "Nutrition Facts",
+    servingSize || servings || rows.length
+      ? {
+          servingSize,
+          servingsPerContainer: servings,
+          rows: rows.map(([label, amount, dailyValue]) => ({ label, amount, ...(dailyValue && { dailyValue }) })),
+        }
+      : undefined,
+    "fill them in.",
+  );
+
+  const storageText = text(values, "storage");
+  if (storageText.length > 500) errors.storage = "Keep storage instructions under 500 characters.";
+  const storage = fact("storage", "Storage instructions", storageText || undefined, "enter them as printed on the label.");
+
+  const tcsValue = text(values, "tcs");
+  if (tcsValue && tcsValue !== "non-tcs" && tcsValue !== "tcs") errors.tcs = "Choose a TCS classification.";
+  const tcs = fact(
+    "tcs",
+    "TCS classification",
+    tcsValue === "non-tcs" || tcsValue === "tcs" ? (tcsValue as "non-tcs" | "tcs") : undefined,
+    "choose one.",
+  );
+
+  const recipeVersion = text(values, "recipeVersion");
+  if (recipeVersion.length > 40) errors.recipeVersion = "Keep the recipe version short, e.g. 2027-01.";
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   const parsed = productSchema.safeParse({
@@ -177,6 +298,14 @@ export function productFromForm(base: Product, values: FormValues): FormResult {
     featuredIngredients: list(values, "featuredIngredients"),
     relatedRecipes: list(values, "relatedRecipes"),
     variants,
+    ingredients,
+    allergens,
+    nutrition,
+    storage,
+    tcs,
+    recipeVersion: recipeVersion || undefined,
+    // Sign-offs never come from the form.
+    review: base.review,
   });
   if (!parsed.success) {
     return { ok: false, errors: { form: `This product can’t be saved: ${z.prettifyError(parsed.error)}` } };
