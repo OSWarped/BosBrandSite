@@ -11,6 +11,7 @@ import {
   SIGN_OFF_LABELS,
   type SignOffKind,
   discardDraft,
+  editPhotos,
   getDraft,
   publishDraft,
   restoreAsDraft,
@@ -147,6 +148,33 @@ export async function setProductSignOff(
     status: "done",
     message: `${SIGN_OFF_LABELS[kind]} ${approve ? "given" : "withdrawn"} on the draft. Publish to make it live.`,
   };
+}
+
+/** Describe, move or remove a photo on the draft. Uploads go to /admin/media instead. */
+export async function changeProductPhoto(
+  slug: string,
+  change: { op: "alt"; index: number; alt: string } | { op: "move"; index: number; by: -1 | 1 } | { op: "remove"; index: number },
+): Promise<{ error?: string }> {
+  const admin = await requireAdmin();
+  liveProduct(slug);
+  // The browser decides nothing: rebuild the change from checked parts.
+  const index = Number(change?.index);
+  const safe =
+    change?.op === "alt"
+      ? { op: "alt" as const, index, alt: String(change.alt ?? "") }
+      : change?.op === "move"
+        ? { op: "move" as const, index, by: change.by === -1 ? (-1 as const) : (1 as const) }
+        : change?.op === "remove"
+          ? { op: "remove" as const, index }
+          : null;
+  if (!safe) return { error: "Unknown change." };
+  try {
+    editPhotos(getAdminDatabase(), slug, safe, { username: admin.username });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "That change couldn’t be saved." };
+  }
+  refresh();
+  return {};
 }
 
 export async function discardProductDraft(slug: string): Promise<void> {

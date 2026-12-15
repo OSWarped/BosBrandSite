@@ -5,7 +5,8 @@
 // the files. Extra arguments go to both Playwright runs.
 //
 // It also switches the admin area on for localhost and creates an account
-// with a random password, which e2e/admin.spec.ts signs in with. Finally it
+// with a random password, which e2e/admin.spec.ts signs in with, and points
+// UPLOADS_PATH at the same temporary folder for photo uploads. Finally it
 // runs the product editing test (e2e/admin-editing.spec.ts) on its own.
 //
 //   npm run test:e2e:database
@@ -20,6 +21,7 @@ const env = {
   ...process.env,
   PRODUCT_SOURCE: "database",
   DATABASE_PATH: join(folder, "bosbrand.sqlite"),
+  UPLOADS_PATH: join(folder, "uploads"),
   FEATURE_ADMIN: "true",
   ADMIN_ALLOWED_NETWORKS: "127.0.0.1/32,::1/128",
   E2E_ADMIN_USERNAME: "e2e-admin",

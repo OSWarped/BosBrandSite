@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { discardProductDraft } from "@/app/admin/products/actions";
+import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductEditForm } from "@/components/admin/ProductEditForm";
 import { PublishPanel } from "@/components/admin/PublishPanel";
 import { RevisionHistory } from "@/components/admin/RevisionHistory";
@@ -46,6 +48,9 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
   const problems = draft ? publishProblems(draft.product, live, readProducts(db), context) : [];
   const revisions = listRevisions(db, slug).reverse();
   const reminders = allergenReminders(current);
+  const formValues = productToForm(current);
+  // Remount the form only when its own values change (not, say, when a photo is added), so unsaved typing survives.
+  const formKey = createHash("sha256").update(JSON.stringify(formValues)).digest("hex").slice(0, 16);
   const fromFiles = getEnv().PRODUCT_SOURCE !== "database";
 
   return (
@@ -64,12 +69,21 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
         )}
         <ProductEditForm
           slug={slug}
-          dataKey={`${revisions[0]?.id ?? 0}:${draft?.updatedAt ?? "live"}`}
-          initial={productToForm(current)}
+          dataKey={formKey}
+          initial={formValues}
           ingredients={content.ingredients.map((i) => ({ value: i.id, label: i.name }))}
           recipes={content.recipes.map((r) => ({ value: r.slug, label: r.status === "draft" ? `${r.title} (hidden)` : r.title }))}
         />
-        <p className="text-sm text-ink-muted">Photos, the web address and the QR code aren’t editable here.</p>
+        <section aria-labelledby="photos-title" className="space-y-4">
+          <h2 id="photos-title" className="font-serif text-title">
+            Photos
+          </h2>
+          <p className="text-sm text-ink-muted">
+            The first photo is the main one on product pages, product cards and social previews. Changes go into the draft.
+          </p>
+          <PhotoManager slug={slug} images={current.images} uploadsEnabled={Boolean(getEnv().UPLOADS_PATH)} />
+        </section>
+        <p className="text-sm text-ink-muted">The web address and the QR code aren’t editable here.</p>
       </div>
 
       <aside className="space-y-10 lg:col-span-4">

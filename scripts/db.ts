@@ -16,9 +16,13 @@
  *   npm run db:admin -- disable <username>   blocks sign-in and signs them out
  *   npm run db:admin -- enable <username>
  *
+ * Photos (needs UPLOADS_PATH, or --uploads <path>):
+ *   npm run db:media-unused [-- --delete]   list (or delete) uploaded photos no product,
+ *                                          draft or past version uses; skips the last hour's
+ *
  * See docs/database.md.
  */
-import { writeFileSync } from "node:fs";
+import { statSync, unlinkSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
 import { products } from "../src/content/products";
@@ -27,10 +31,11 @@ import { LATEST_SCHEMA_VERSION } from "../src/lib/db/migrations";
 import { importProducts, readProducts } from "../src/lib/db/product-store";
 import { passwordProblem } from "../src/lib/admin/password";
 import { createUser, listUsers, setDisabled, setPassword } from "../src/lib/admin/store";
+import { mediaFile, unusedMedia } from "../src/lib/media/media";
 
 const args = process.argv.slice(2);
 /** Arguments that aren't options: the command, then (for admin) the action and username. */
-const positional = args.filter((a, i) => !a.startsWith("--") && !["--database", "--out"].includes(args[i - 1]));
+const positional = args.filter((a, i) => !a.startsWith("--") && !["--database", "--out", "--uploads"].includes(args[i - 1]));
 const command = positional[0];
 const option = (name: string) => {
   const i = args.indexOf(name);
@@ -44,10 +49,11 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-if (!command || !["migrate", "status", "import-products", "export-products", "admin"].includes(command)) {
+if (!command || !["migrate", "status", "import-products", "export-products", "admin", "media-unused"].includes(command)) {
   fail(
     "Usage: tsx scripts/db.ts <migrate|status|import-products|export-products> [--database path] [--replace] [--out file]\n" +
-      "       tsx scripts/db.ts admin <list|add|password|disable|enable> [username] [--password-stdin]",
+      "       tsx scripts/db.ts admin <list|add|password|disable|enable> [username] [--password-stdin]\n" +
+      "       tsx scripts/db.ts media-unused [--uploads path] [--delete]",
   );
 }
 
@@ -150,6 +156,19 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
       setDisabled(db, username, action === "disable");
       console.log(action === "disable" ? `Disabled ${username} and signed them out.` : `Enabled ${username}.`);
     }
+  } else if (command === "media-unused") {
+    assertMigrated(db);
+    const uploads = option("--uploads") ?? process.env.UPLOADS_PATH;
+    if (!uploads) fail("Set UPLOADS_PATH (or pass --uploads <path>).");
+    // A photo uploaded in the last hour may belong to an edit that's still being saved.
+    const cutoff = Date.now() - 60 * 60 * 1000;
+    const unused = (await unusedMedia(db, uploads)).filter((name) => statSync(mediaFile(uploads, name)!.path).mtimeMs < cutoff);
+    if (!unused.length) console.log("No unused photos.");
+    for (const name of unused) {
+      if (flag("--delete")) unlinkSync(mediaFile(uploads, name)!.path);
+      console.log(`${flag("--delete") ? "Deleted" : "Unused"}: ${name}`);
+    }
+    if (unused.length && !flag("--delete")) console.log("Nothing deleted. Run again with -- --delete to remove them (back up first).");
   } else if (command === "export-products") {
     assertMigrated(db);
     const json = `${JSON.stringify(readProducts(db), null, 2)}\n`;

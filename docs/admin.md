@@ -115,6 +115,31 @@ Confirming or un-confirming one of those facts counts as a change. Changing a fa
 
 **The database is now the master copy** of any product you publish: see [Database](database.md). Back up after important edits until the external backup drive is attached.
 
+## Photos
+
+The **Photos** section of a product's edit page adds, describes, reorders, replaces and removes its photos. Like every other edit, photo changes go into the draft. Nothing changes on the public page until you publish.
+
+- **Formats:** JPEG, PNG or WebP, up to 9 MB and 40 megapixels. iPhone HEIC photos are refused with a note to export them as JPEG. The site checks what a file really is, not its name.
+- **What's kept:** each upload is turned upright, shrunk to fit within 3000 pixels, converted to standard colour and saved as a new JPEG (or WebP for PNG and WebP uploads). The original file isn't kept. Location, camera details and other hidden data are removed. Files get random names.
+- **Description (alt text)** is required. Say what the photo shows, for people who can't see it.
+- **The first photo is the main one.** It's shown large on the product page, the product list and the home page, and used for the link preview image. Other photos appear in a row under it. Adding the first photo replaces the placeholder; removing the last brings the placeholder back.
+- **Removing a photo keeps the file**, because earlier versions in the history still use it, so *Restore as draft* brings it back. Files that no product, draft or past version uses (for example, a photo replaced before it was ever published) can be listed with `npm run db:media-unused`, and deleted with `-- --delete`.
+
+Photos are served from `/media/…` and are included in the nightly backup (`uploads.tar.gz`), and in a restore.
+
+### Turning on photo uploads (blake-web)
+
+Uploads are off until `UPLOADS_PATH` is set. Add this line to `/etc/bosbrand/environment` (`sudoedit`), then restart:
+
+```
+UPLOADS_PATH=/srv/bosbrand/uploads
+```
+```bash
+sudo systemctl restart bos-brand-site.service
+```
+
+The folder already exists, and the service is allowed to write there.
+
 ## Before the site is public
 
 When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` stays on:
@@ -123,6 +148,7 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 - nginx **overwrites `X-Forwarded-For`** with the real client address (`proxy_set_header X-Forwarded-For $remote_addr;`), never appending to what the visitor sent.
 - The Node server **listens on loopback only**, so nginx is the only way in.
 - `SITE_URL` is the `https://` address, so the session cookie is `Secure`.
+- nginx allows photo uploads through: `client_max_body_size 10m;` in the `location /admin` block (its default of 1 MB would refuse most photos).
 
 ## Where things live
 
@@ -133,4 +159,5 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Passwords, sessions, throttling | `src/lib/admin/password.ts`, `src/lib/admin/store.ts`, `src/lib/admin/auth.ts` |
 | Pages, sign-in and editing actions | `src/app/admin/` |
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |

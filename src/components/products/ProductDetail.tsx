@@ -36,6 +36,15 @@ export function ProductDetail({ product, forSale, cottage }: { product: Product;
                   className="relative mx-auto max-w-sm animate-fade"
                 />
               </div>
+              {product.images.length > 1 && (
+                <ul aria-label={`More photos of ${product.name}`} className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {product.images.slice(1).map((asset, i) => (
+                    <li key={asset.kind === "image" ? asset.src : i} className="border border-gold/40 bg-paper p-3">
+                      <Media asset={asset} sizes="(min-width: 1024px) 11vw, (min-width: 640px) 28vw, 42vw" />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="lg:col-span-7">

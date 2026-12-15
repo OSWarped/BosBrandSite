@@ -48,11 +48,11 @@ Acceptance: an administrator can edit a draft and preview it, but incomplete or 
 
 ## Priority 4: product image management
 
-- [ ] Store original uploads in a persistent media directory outside the Git checkout.
-- [ ] Validate file type from file contents, enforce size and pixel limits, generate safe filenames and reject executable formats.
-- [ ] Generate display derivatives and record width, height and alt text.
-- [ ] Add image ordering, replacement and removal with protection against deleting files still in use.
-- [ ] Include media in backup and restore tests.
+- [x] Store uploads in a persistent media directory outside the Git checkout. (`UPLOADS_PATH`, `/srv/bosbrand/uploads` on blake-web. By decision, only the cleaned, resized copy is kept, not the untouched original.)
+- [x] Validate file type from file contents, enforce size and pixel limits, generate safe filenames and reject executable formats. (JPEG, PNG and WebP only; 9 MB, because the proxy buffers at most 10 MB; 40 megapixels.)
+- [x] Generate display derivatives and record width, height and alt text. (One upright sRGB copy up to 3000 px with metadata removed; `next/image` makes the sizes.)
+- [x] Add image ordering, replacement and removal with protection against deleting files still in use. (Files are never deleted by the editor; `npm run db:media-unused` only touches files no version uses.)
+- [ ] Include media in backup and restore tests. (Backups already archive uploads; the practice restore with a real photo is the acceptance test after deploy.)
 
 Acceptance: uploaded jar photos render through the public product pages after restart and survive a full restore.
 

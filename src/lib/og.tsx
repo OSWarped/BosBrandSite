@@ -2,6 +2,8 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheLife } from "next/cache";
+import { getEnv } from "@/config/env";
+import { mediaFile, mediaName } from "@/lib/media/media";
 
 /**
  * Shared assets for generated social images (opengraph-image.tsx files).
@@ -43,11 +45,19 @@ export async function ogFonts() {
   ];
 }
 
-/** A file from public/ as a data URI, e.g. "/branding/08_Master_Wordmark_Cream.svg". */
+/**
+ * A file from public/ as a data URI, e.g. "/branding/08_Master_Wordmark_Cream.svg",
+ * or a photo uploaded in /admin ("/media/<name>", from UPLOADS_PATH).
+ * Media names never change content, so caching for good is safe.
+ */
 export async function publicDataUri(path: string): Promise<string> {
   "use cache";
   cacheLife("max");
-  const buffer = await readFile(join(root, "public", path));
+  const name = mediaName(path);
+  const uploads = getEnv().UPLOADS_PATH;
+  const media = name && uploads ? mediaFile(uploads, name) : null;
+  if (name && !media) throw new Error(`Uploaded photo ${path} can't be read: UPLOADS_PATH is not set`);
+  const buffer = await readFile(media ? media.path : join(root, "public", path));
   if (path.endsWith(".svg")) return `data:image/svg+xml;base64,${buffer.toString("base64")}`;
 
   // Photos are large; shrink them first when sharp (installed with Next.js) is available.

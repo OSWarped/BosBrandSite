@@ -26,7 +26,7 @@ export function ProductEditForm({
   recipes,
 }: {
   slug: string;
-  /** Changes whenever the data behind the form does (draft saved, discarded, published, restored). */
+  /** Changes whenever the form's own values do (saved, discarded, restored), so it remounts with them. */
   dataKey: string;
   initial: FormValues;
   ingredients: Option[];

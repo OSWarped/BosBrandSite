@@ -22,6 +22,7 @@
     "db:import-products": "tsx scripts/db.ts import-products",
     "db:export-products": "tsx scripts/db.ts export-products",
     "db:admin": "tsx scripts/db.ts admin",
+    "db:media-unused": "tsx scripts/db.ts media-unused",
     "check": "npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "sharp": "0.35.6",
     "stripe": "^23.3.0",
     "zod": "^4.6.7"
   },

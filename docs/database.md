@@ -36,6 +36,7 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 | `npm run db:status` | Shows the schema version and the number of products. |
 | `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products edited in the admin area are never replaced unless you add `--force` as well. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. |
 | `npm run db:admin -- <list\|add\|password\|disable\|enable> [username]` | Admin accounts: see [Admin area](admin.md#accounts). |
+| `npm run db:media-unused [-- --delete]` | Lists uploaded photos that no product, draft or past version uses, and deletes them with `--delete`. Needs `UPLOADS_PATH` (or `--uploads <path>`). Photos uploaded in the last hour are skipped. See [Photos](admin.md#photos). |
 | `npm run db:export-products` | Prints the database's products as JSON. `-- --out products.json` writes them to a new file instead. |
 
 ## Switching blake-web to the database

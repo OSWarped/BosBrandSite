@@ -132,3 +132,80 @@ test("label facts, sign-offs and the allergen reminder", async ({ page }) => {
   await page.getByRole("button", { name: "Discard draft" }).click();
   await expect(page.getByRole("heading", { name: "No draft" })).toBeVisible();
 });
+
+test("upload, describe, reorder, publish and remove photos", async ({ page, request }) => {
+  const sharp = (await import("sharp")).default;
+  const photo = (colour: string) => sharp({ create: { width: 800, height: 1000, channels: 3, background: colour } }).jpeg().toBuffer();
+  const alt = (n: string) => photos.getByRole("group", { name: n }).getByLabel("Description (alt text)");
+  await signIn(page);
+  await page.goto("/admin/products/the-original");
+  const photos = page.getByRole("region", { name: "Photos" });
+  await expect(photos.getByRole("group", { name: "Photo 1 (main)" })).toBeVisible();
+
+  // A file that only pretends to be a photo is refused.
+  await photos.locator("#photo-file").setInputFiles({ name: "jar.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not really a photo") });
+  await photos.locator("#photo-alt").fill("A jar");
+  await photos.getByRole("button", { name: "Upload photo" }).click();
+  await expect(alert(page, /isn’t a photo this site can use/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No draft" })).toBeVisible();
+
+  // Two real photos, added after the jar photo.
+  await photos.locator("#photo-file").setInputFiles({ name: "front.jpg", mimeType: "image/jpeg", buffer: await photo("#c99a48") });
+  await photos.locator("#photo-alt").fill("Browser test photo: the front of the jar");
+  await photos.getByRole("button", { name: "Upload photo" }).click();
+  await expect(status(page, "Photo added to the draft.")).toBeVisible();
+  await expect(alt("Photo 2")).toHaveValue("Browser test photo: the front of the jar");
+  await photos.locator("#photo-file").setInputFiles({ name: "side.jpg", mimeType: "image/jpeg", buffer: await photo("#071628") });
+  await photos.locator("#photo-alt").fill("Browser test photo: the side of the jar");
+  await photos.getByRole("button", { name: "Upload photo" }).click();
+  await expect(alt("Photo 3")).toHaveValue("Browser test photo: the side of the jar");
+  await expect(page.getByRole("heading", { name: "Draft", exact: true })).toBeVisible();
+  expect(await wcag(page)).toEqual([]);
+
+  // Reorder, and edit a description.
+  await photos.getByRole("group", { name: "Photo 3" }).getByRole("button", { name: "Move up" }).click();
+  await expect(status(page, "Photo moved.")).toBeVisible();
+  await expect(alt("Photo 2")).toHaveValue("Browser test photo: the side of the jar");
+  await alt("Photo 3").fill("Browser test photo: the front of the jar, label facing");
+  await photos.getByRole("group", { name: "Photo 3" }).getByRole("button", { name: "Save description" }).click();
+  await expect(status(page, "Description saved in the draft.")).toBeVisible();
+
+  // Publish: the public page shows them, served from /media.
+  await page.getByLabel("Note for the history").fill("Browser test photos");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(status(page, "Published.")).toBeVisible();
+  await expect
+    .poll(async () => (await (await request.get("/products/the-original")).text()).includes("label facing"), { timeout: 10_000 })
+    .toBe(true);
+  await page.goto("/products/the-original");
+  const more = page.getByRole("list", { name: "More photos of The Original" });
+  const side = more.getByRole("img", { name: "Browser test photo: the side of the jar" });
+  await expect(side).toBeVisible();
+  await expect(more.getByRole("img", { name: "Browser test photo: the front of the jar, label facing" })).toBeVisible();
+  await expect.poll(() => side.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(await wcag(page)).toEqual([]);
+  const html = await (await request.get("/products/the-original")).text();
+  const src = html.match(/\/media\/[a-f0-9]{32}\.(?:jpg|webp)/)?.[0];
+  expect(src).toBeTruthy();
+  const media = await request.get(src!);
+  expect(media.status()).toBe(200);
+  expect(media.headers()["content-type"]).toMatch(/^image\/(jpeg|webp)$/);
+  expect((await request.get("/media/not-a-photo.jpg")).status()).toBe(404);
+
+  // Removing a photo changes only the draft.
+  await page.goto("/admin/products/the-original");
+  await photos.getByRole("group", { name: "Photo 2" }).getByRole("button", { name: "Remove" }).click();
+  await expect(status(page, "Photo removed from the draft.")).toBeVisible();
+  await expect(photos.getByRole("group", { name: "Photo 3" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Discard draft" }).click();
+  await expect(page.getByRole("heading", { name: "No draft" })).toBeVisible();
+
+  // Leave The Original as it was: restore the version before the photos.
+  await page.getByRole("button", { name: /^Restore as draft: the version from/ }).first().click();
+  await expect(status(page, "That version is now the draft.")).toBeVisible();
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(status(page, "Published.")).toBeVisible();
+  await expect
+    .poll(async () => (await (await request.get("/products/the-original")).text()).includes("Browser test photo"), { timeout: 10_000 })
+    .toBe(false);
+});

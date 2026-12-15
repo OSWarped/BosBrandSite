@@ -6,8 +6,11 @@ import { type Product, product as productSchema } from "@/content/schema";
 import { type DB, migrate, openDatabase } from "../db/database";
 import { AdminEditConflictError, importProducts, listRevisions, readProduct, readProducts } from "../db/product-store";
 import {
+  MAX_PHOTOS,
   allergenReminders,
   applySignOffRules,
+  changePhotos,
+  editPhotos,
   discardDraft,
   draftSlugs,
   getDraft,
@@ -381,5 +384,50 @@ describe("sign-offs on drafts", () => {
     expect(getDraft(db, "the-original")?.product.review.label).toBe(false);
     setSignOff(db, "the-original", "label", true, by);
     expect(getDraft(db, "the-original")).toBeNull();
+  });
+});
+
+describe("photos", () => {
+  const jar = (n: number) => ({ kind: "image" as const, src: `/media/${String(n).padStart(32, "0")}.jpg`, alt: `Photo ${n}`, width: 40, height: 30 });
+  const chocolate = files.find((p) => p.slug === "chocolate")!;
+
+  it("replaces the placeholder with the first photo, then adds after it", () => {
+    expect(chocolate.images[0].kind).toBe("placeholder");
+    const one = changePhotos(chocolate, { op: "add", image: jar(1) });
+    expect(one.images).toEqual([jar(1)]);
+    expect(changePhotos(one, { op: "add", image: jar(2) }).images).toEqual([jar(1), jar(2)]);
+  });
+
+  it("replaces, reorders and re-describes photos", () => {
+    const two = { ...original, images: [jar(1), jar(2)] };
+    expect(changePhotos(two, { op: "add", image: jar(3), replace: 0 }).images).toEqual([jar(3), jar(2)]);
+    expect(changePhotos(two, { op: "move", index: 1, by: -1 }).images).toEqual([jar(2), jar(1)]);
+    expect(changePhotos(two, { op: "move", index: 0, by: -1 }).images).toEqual(two.images);
+    expect(changePhotos(two, { op: "alt", index: 1, alt: "  New words  " }).images[1]).toMatchObject({ alt: "New words" });
+  });
+
+  it("brings the placeholder back when the last photo is removed", () => {
+    const one = { ...original, images: [jar(1)] };
+    expect(changePhotos(one, { op: "remove", index: 0 }).images).toEqual([
+      { kind: "placeholder", label: "The Original", needed: "Product photography", aspect: "portrait" },
+    ]);
+  });
+
+  it("requires a description, a real photo index and a sensible number of photos", () => {
+    expect(() => changePhotos(original, { op: "add", image: { ...jar(1), alt: " " } })).toThrow(/Describe the photo/);
+    expect(() => changePhotos(original, { op: "remove", index: 5 })).toThrow(/isn’t there/);
+    const full = { ...original, images: Array.from({ length: MAX_PHOTOS }, (_, i) => jar(i)) };
+    expect(() => changePhotos(full, { op: "add", image: jar(99) })).toThrow(/up to 12/);
+  });
+
+  it("goes into the draft and never clears sign-offs", () => {
+    const db = openDatabase(":memory:", { create: true });
+    migrate(db);
+    importProducts(db, [approved, ...files.filter((p) => p.slug !== "the-original")], { changedBy: "test", reason: "seed" });
+    editPhotos(db, "the-original", { op: "add", image: jar(1) }, by);
+    const draft = getDraft(db, "the-original")!;
+    expect(draft.product.images).toEqual([...approved.images, jar(1)]);
+    expect(draft.product.review).toEqual({ label: true, safety: true });
+    expect(readProduct(db, "the-original")?.images).toEqual(approved.images);
   });
 });

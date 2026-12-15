@@ -13,6 +13,8 @@ DATABASE_PATH=/srv/bosbrand/data/bosbrand.sqlite
 # see docs/admin.md.
 FEATURE_ADMIN=false
 ADMIN_ALLOWED_NETWORKS=192.168.20.0/24
+# Photos uploaded in /admin. Backed up nightly with the database.
+UPLOADS_PATH=/srv/bosbrand/uploads
 
 CONTACT_EMAIL_PROVIDER=none
 NEWSLETTER_PROVIDER=none

@@ -1,4 +1,4 @@
-import { type Product, product as productSchema } from "@/content/schema";
+import { type ImageAsset, type Product, product as productSchema } from "@/content/schema";
 import { missingForOnlineSale } from "@/lib/commerce/catalog";
 import type { DB } from "@/lib/db/database";
 import {
@@ -203,6 +203,89 @@ const describeSignOffs = (events: SignOffEvent[]) =>
     (e) =>
       `${SIGN_OFF_LABELS[e.kind]} ${e.approved ? "given" : e.why ? `cleared (${e.why})` : "withdrawn"} by ${e.by} at ${e.at}.`,
   );
+
+// --- Photos ------------------------------------------------------------------------
+
+export const MAX_PHOTOS = 12;
+
+export type PhotoChange =
+  | { op: "add"; image: Extract<ImageAsset, { kind: "image" }>; replace?: number }
+  | { op: "alt"; index: number; alt: string }
+  | { op: "move"; index: number; by: -1 | 1 }
+  | { op: "remove"; index: number };
+
+/** Shown when a product has no photos: the clearly labelled placeholder. */
+export const placeholderFor = (p: Product): ImageAsset => ({
+  kind: "placeholder",
+  label: p.name,
+  needed: "Product photography",
+  aspect: "portrait",
+});
+
+export const altProblem = (alt: string) =>
+  !alt.trim()
+    ? "Describe the photo for people who can’t see it, e.g. “A 4 oz jar of The Original with a gold lid”."
+    : alt.trim().length > 250
+      ? "Keep the description under 250 characters."
+      : null;
+
+/**
+ * Applies one photo change. The first image is the main one (product pages,
+ * cards, social previews). A product always has at least one image: the
+ * placeholder comes back when the last photo is removed, and goes when the
+ * first photo is added. Files are never deleted here: past versions may
+ * still use them (see `npm run db:media-unused`).
+ */
+export function changePhotos(p: Product, change: PhotoChange): Product {
+  const images = [...p.images];
+  const photo = (i: number) => {
+    if (!Number.isInteger(i) || i < 0 || i >= images.length) throw new Error("That photo isn’t there any more. Reload the page.");
+    return images[i];
+  };
+  switch (change.op) {
+    case "add": {
+      const problem = altProblem(change.image.alt);
+      if (problem) throw new Error(problem);
+      const image = { ...change.image, alt: change.image.alt.trim() };
+      if (change.replace !== undefined) {
+        photo(change.replace);
+        images[change.replace] = image;
+        return { ...p, images };
+      }
+      const photos = images.filter((i) => i.kind === "image");
+      if (photos.length >= MAX_PHOTOS) throw new Error(`A product can have up to ${MAX_PHOTOS} photos.`);
+      return { ...p, images: [...photos, image] };
+    }
+    case "alt": {
+      const current = photo(change.index);
+      if (current.kind !== "image") throw new Error("Placeholders don’t have a description.");
+      const problem = altProblem(change.alt);
+      if (problem) throw new Error(problem);
+      images[change.index] = { ...current, alt: change.alt.trim() };
+      return { ...p, images };
+    }
+    case "move": {
+      photo(change.index);
+      const to = change.index + change.by;
+      if (to < 0 || to >= images.length) return p;
+      [images[change.index], images[to]] = [images[to], images[change.index]];
+      return { ...p, images };
+    }
+    case "remove": {
+      photo(change.index);
+      images.splice(change.index, 1);
+      return { ...p, images: images.length ? images : [placeholderFor(p)] };
+    }
+  }
+}
+
+/** Applies a photo change to the draft (made from the live product if needed). */
+export function editPhotos(db: DB, slug: string, change: PhotoChange, options: { username: string; now?: Date }): { saved: boolean } {
+  const live = readProduct(db, slug);
+  if (!live) throw new Error(`No product "${slug}"`);
+  const current = getDraft(db, slug)?.product ?? live;
+  return saveEdit(db, changePhotos(current, change), options);
+}
 
 // --- Allergen reminder ---------------------------------------------------------------
 

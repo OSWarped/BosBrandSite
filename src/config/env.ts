@@ -78,6 +78,12 @@ const schema = z
      * CIDR ranges, e.g. "192.168.20.0/24". Everyone else gets a 404.
      */
     ADMIN_ALLOWED_NETWORKS: optional(z.string()),
+    /**
+     * Folder for photos uploaded in /admin (absolute path, outside every
+     * release), e.g. /srv/bosbrand/uploads. Without it, uploads are off and
+     * /media/* is a 404. Backed up with the database.
+     */
+    UPLOADS_PATH: optional(z.string()),
 
     /**
      * TEST HARNESS ONLY (npm run test:e2e:commerce). Sends Stripe API calls to
