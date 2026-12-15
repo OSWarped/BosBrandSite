@@ -31,6 +31,7 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 | `npm run db:migrate` | Creates the file if needed and applies pending migrations. Safe to repeat. The deploy script runs it whenever `DATABASE_PATH` is set. |
 | `npm run db:status` | Shows the schema version and the number of products. |
 | `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. |
+| `npm run db:admin -- <list\|add\|password\|disable\|enable> [username]` | Admin accounts: see [Admin area](admin.md#accounts). |
 | `npm run db:export-products` | Prints the database's products as JSON. `-- --out products.json` writes them to a new file instead. |
 
 ## Switching blake-web to the database

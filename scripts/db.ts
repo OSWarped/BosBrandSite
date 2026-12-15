@@ -8,17 +8,30 @@
  *   npm run db:export-products [-- --out products.json]
  *                                          write the database's products as JSON (stdout by default)
  *
+ * Admin accounts (see docs/admin.md). Passwords are typed at a hidden prompt,
+ * or piped in with --password-stdin; never pass one as an argument.
+ *   npm run db:admin -- list
+ *   npm run db:admin -- add <username>
+ *   npm run db:admin -- password <username>  new password; signs them out everywhere
+ *   npm run db:admin -- disable <username>   blocks sign-in and signs them out
+ *   npm run db:admin -- enable <username>
+ *
  * See docs/database.md.
  */
 import { writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
+import { createInterface } from "node:readline";
 import { products } from "../src/content/products";
 import { openDatabase, migrate, schemaVersion, assertMigrated } from "../src/lib/db/database";
 import { LATEST_SCHEMA_VERSION } from "../src/lib/db/migrations";
 import { ImportConflictError, importProducts, readProducts } from "../src/lib/db/product-store";
+import { passwordProblem } from "../src/lib/admin/password";
+import { createUser, listUsers, setDisabled, setPassword } from "../src/lib/admin/store";
 
 const args = process.argv.slice(2);
-const command = args[0];
+/** Arguments that aren't options: the command, then (for admin) the action and username. */
+const positional = args.filter((a, i) => !a.startsWith("--") && !["--database", "--out"].includes(args[i - 1]));
+const command = positional[0];
 const option = (name: string) => {
   const i = args.indexOf(name);
   return i === -1 ? undefined : args[i + 1];
@@ -31,9 +44,54 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-if (!command || !["migrate", "status", "import-products", "export-products"].includes(command)) {
-  fail("Usage: tsx scripts/db.ts <migrate|status|import-products|export-products> [--database path] [--replace] [--out file]");
+if (!command || !["migrate", "status", "import-products", "export-products", "admin"].includes(command)) {
+  fail(
+    "Usage: tsx scripts/db.ts <migrate|status|import-products|export-products> [--database path] [--replace] [--out file]\n" +
+      "       tsx scripts/db.ts admin <list|add|password|disable|enable> [username] [--password-stdin]",
+  );
 }
+
+/** Reads one line from the terminal without echoing it. */
+function promptHidden(question: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!process.stdin.isTTY) return reject(new Error("No terminal to prompt on: use --password-stdin."));
+    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    const output = rl as unknown as { _writeToOutput: (s: string) => void };
+    let asked = false;
+    output._writeToOutput = (s: string) => {
+      if (!asked) {
+        process.stdout.write(s);
+        asked = true;
+      }
+    };
+    rl.question(question, (answer) => {
+      rl.close();
+      process.stdout.write("\n");
+      resolve(answer);
+    });
+  });
+}
+
+async function readStdin(): Promise<string> {
+  let text = "";
+  for await (const chunk of process.stdin) text += chunk;
+  return text.replace(/\r?\n$/, "");
+}
+
+/** A new password: piped in, or typed twice at a hidden prompt. */
+async function newPassword(): Promise<string> {
+  let password: string;
+  if (flag("--password-stdin")) {
+    password = await readStdin();
+  } else {
+    password = await promptHidden("New password: ");
+    if ((await promptHidden("Same password again: ")) !== password) fail("The passwords don’t match.");
+  }
+  const problem = passwordProblem(password);
+  if (problem) fail(problem);
+  return password;
+}
+
 if (!path) fail("Set DATABASE_PATH (or pass --database <path>).");
 
 let db: ReturnType<typeof openDatabase>;
@@ -42,7 +100,8 @@ try {
 } catch (error) {
   fail(`Can't open ${path}: ${error instanceof Error ? error.message : error}. Run npm run db:migrate to create it.`);
 }
-try {
+
+async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
   if (command === "migrate") {
     const applied = migrate(db);
     console.log(
@@ -70,6 +129,26 @@ try {
     if (result.onlyInDatabase.length) {
       console.log(`Only in the database (left as they are): ${result.onlyInDatabase.join(", ")}`);
     }
+  } else if (command === "admin") {
+    assertMigrated(db);
+    const [, action, username] = positional;
+    const needsName = ["add", "password", "disable", "enable"];
+    if (!action || ![...needsName, "list"].includes(action)) fail("Usage: npm run db:admin -- <list|add|password|disable|enable> [username]");
+    if (needsName.includes(action) && !username) fail(`Usage: npm run db:admin -- ${action} <username>`);
+    if (action === "list") {
+      const users = listUsers(db);
+      if (!users.length) console.log("No admin accounts yet. Add one with: npm run db:admin -- add <username>");
+      for (const u of users) console.log(`${u.username}${u.disabled ? " (disabled)" : ""}, added ${u.createdAt}`);
+    } else if (action === "add") {
+      await createUser(db, username, await newPassword());
+      console.log(`Added ${username}.`);
+    } else if (action === "password") {
+      await setPassword(db, username, await newPassword());
+      console.log(`Changed the password for ${username} and signed them out everywhere.`);
+    } else {
+      setDisabled(db, username, action === "disable");
+      console.log(action === "disable" ? `Disabled ${username} and signed them out.` : `Enabled ${username}.`);
+    }
   } else if (command === "export-products") {
     assertMigrated(db);
     const json = `${JSON.stringify(readProducts(db), null, 2)}\n`;
@@ -81,8 +160,12 @@ try {
       process.stdout.write(json);
     }
   }
-} catch (error) {
-  fail(error instanceof ImportConflictError || error instanceof Error ? error.message : String(error));
-} finally {
-  db.close();
 }
+
+run(db).then(
+  () => db.close(),
+  (error) => {
+    db.close();
+    fail(error instanceof ImportConflictError || error instanceof Error ? error.message : String(error));
+  },
+);

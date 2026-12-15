@@ -4,7 +4,7 @@ Bo’s will run on the existing **`blake-web` Linux server** (`192.168.20.68` on
 
 The detailed rollout order is tracked in the [implementation roadmap](implementation-roadmap.md). The deployment follows the host's established conventions: dedicated service users, applications under `/srv`, systemd services, isolated nginx virtual hosts and webroot Certbot issuance. The Bo’s domain is still needed before the final virtual host can be activated.
 
-Until then, the staging deployment is LAN-only at `http://192.168.20.68:3010`. It does not use nginx, modify router forwarding or expose an admin area. `BLOCK_INDEXING=true` keeps this temporary URL out of search results.
+Until then, the staging deployment is LAN-only at `http://192.168.20.68:3010`. It does not use nginx or modify router forwarding. The admin area is off unless switched on, and then reachable from the home network only (see [Admin area](admin.md)). `BLOCK_INDEXING=true` keeps this temporary URL out of search results.
 
 ## Before the first deploy
 
@@ -148,7 +148,8 @@ A backup from before a migration restores into a database with an older schema. 
 
 - **Run a Node server.** The site isn't a static export: forms, real 404s, social images and the planned editor need it.
 - **Serve only HTTPS publicly.** Redirect HTTP to HTTPS.
-- **Overwrite `X-Forwarded-For` with the real client address.** The form and checkout rate limiters use it. Never append to or trust an internet-supplied value.
+- **Overwrite `X-Forwarded-For` with the real client address.** The form and checkout rate limiters and the admin network check use it.
+- **Deny `/admin` from outside the home network.** See [Admin area](admin.md#before-the-site-is-public). Never append to or trust an internet-supplied value.
 - **Disable response buffering for streamed application responses.** Next.js Cache Components and Suspense use streaming.
 - **Set request-body limits.** Use a small default and a separate, explicit upload limit for the future admin image endpoint.
 - **Do not expose the eventual backend port publicly.** It will bind to loopback once nginx is used. The temporary port 3010 binds to the LAN address only and must not be forwarded by the router.

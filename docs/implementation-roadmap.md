@@ -36,8 +36,8 @@ Acceptance: public output and commerce safeguards are unchanged when the importe
 
 ## Priority 3: secure product administration
 
-- [ ] Add authenticated `/admin` routes with secure session cookies, login throttling and CSRF protection.
-- [ ] Restrict admin access at the reverse proxy or VPN when private-only access is selected.
+- [x] Add authenticated `/admin` routes with secure session cookies, login throttling and CSRF protection. (Stage 1: sign-in, accounts from the command line, read-only product list; see [Admin area](admin.md).)
+- [ ] Restrict admin access at the reverse proxy or VPN when private-only access is selected. (Today: LAN-only port plus an app-level network check; nginx rules are listed in [Admin area](admin.md#before-the-site-is-public).)
 - [ ] Build product list, create, edit, archive, preview and publish workflows.
 - [ ] Support variants, prices, availability, descriptions, ingredients, allergens, storage, recipe versions and review sign-offs.
 - [ ] Preserve explicit `pending` and `verified` states; editing a safety-critical value must clear the relevant approval when appropriate.

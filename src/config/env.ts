@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { parseNetworks } from "@/lib/admin/network";
 import { resolveFeatures } from "./features";
 
 /**
@@ -71,6 +72,12 @@ const schema = z
     PRODUCT_SOURCE: z.preprocess(blankToUndefined, z.enum(["files", "database"]).default("files")),
     /** Absolute path of the SQLite database, e.g. /srv/bosbrand/data/bosbrand.sqlite. */
     DATABASE_PATH: optional(z.string()),
+
+    /**
+     * Networks allowed to reach /admin (FEATURE_ADMIN=true), comma-separated
+     * CIDR ranges, e.g. "192.168.20.0/24". Everyone else gets a 404.
+     */
+    ADMIN_ALLOWED_NETWORKS: optional(z.string()),
 
     /**
      * TEST HARNESS ONLY (npm run test:e2e:commerce). Sends Stripe API calls to
@@ -156,6 +163,18 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
     }
     if (env.VERCEL_ENV === "production" && stripeMode === "test") {
       problems.push("STRIPE_SECRET_KEY: Production must use a live key (sk_live_…), or customers can't actually pay");
+    }
+  }
+  if (features.admin) {
+    if (!env.DATABASE_PATH) problems.push("DATABASE_PATH: Required when FEATURE_ADMIN=true (admin accounts live in the database)");
+    if (!env.ADMIN_ALLOWED_NETWORKS) {
+      problems.push("ADMIN_ALLOWED_NETWORKS: Required when FEATURE_ADMIN=true, e.g. 192.168.20.0/24");
+    } else {
+      try {
+        parseNetworks(env.ADMIN_ALLOWED_NETWORKS);
+      } catch (error) {
+        problems.push(`ADMIN_ALLOWED_NETWORKS: ${error instanceof Error ? error.message : error}`);
+      }
     }
   }
   if (env.PRODUCT_SOURCE === "database" && !env.DATABASE_PATH) {

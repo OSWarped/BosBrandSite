@@ -4,25 +4,44 @@
 // src/content/products.ts, so every test should pass exactly as it does with
 // the files. Extra arguments go to both Playwright runs.
 //
+// It also switches the admin area on for localhost and creates an account
+// with a random password, which e2e/admin.spec.ts signs in with.
+//
 //   npm run test:e2e:database
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const folder = mkdtempSync(join(tmpdir(), "bos-e2e-db-"));
-const env = { ...process.env, PRODUCT_SOURCE: "database", DATABASE_PATH: join(folder, "bosbrand.sqlite") };
-const run = (args) => spawnSync("npm", args, { env, stdio: "inherit", shell: process.platform === "win32" }).status ?? 1;
+const env = {
+  ...process.env,
+  PRODUCT_SOURCE: "database",
+  DATABASE_PATH: join(folder, "bosbrand.sqlite"),
+  FEATURE_ADMIN: "true",
+  ADMIN_ALLOWED_NETWORKS: "127.0.0.1/32,::1/128",
+  E2E_ADMIN_USERNAME: "e2e-admin",
+  E2E_ADMIN_PASSWORD: randomBytes(18).toString("base64url"),
+};
+const run = (args, input) =>
+  spawnSync("npm", args, {
+    env,
+    input,
+    stdio: [input === undefined ? "inherit" : "pipe", "inherit", "inherit"],
+    shell: process.platform === "win32",
+  }).status ?? 1;
 
 let status = 0;
 try {
   for (const args of [
     ["run", "-s", "db:migrate"],
     ["run", "-s", "db:import-products"],
+    ["run", "-s", "db:admin", "--", "add", env.E2E_ADMIN_USERNAME, "--password-stdin"],
     ["exec", "--", "playwright", "test", "--project=desktop", "--project=mobile", ...process.argv.slice(2)],
     ["exec", "--", "playwright", "test", "-c", "playwright.commerce.config.ts", ...process.argv.slice(2)],
   ]) {
-    status = run(args);
+    status = run(args, args.includes("--password-stdin") ? `${env.E2E_ADMIN_PASSWORD}\n` : undefined);
     if (status !== 0) break;
   }
 } finally {

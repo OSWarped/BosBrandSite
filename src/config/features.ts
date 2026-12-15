@@ -35,6 +35,11 @@ export type Features = {
   wholesale: boolean;
   /** Show `status: "draft"` content (for private preview deployments only). */
   previewDrafts: boolean;
+  /**
+   * The private /admin area (sign-in, products). Needs DATABASE_PATH and
+   * ADMIN_ALLOWED_NETWORKS; only reachable from those networks.
+   */
+  admin: boolean;
 };
 
 type Env = Record<string, string | undefined>;
@@ -62,6 +67,7 @@ export function resolveFeatures(env: Env): Features {
     storeLocator: on(env, "FEATURE_STORE_LOCATOR"),
     wholesale: on(env, "FEATURE_WHOLESALE"),
     previewDrafts: on(env, "PREVIEW_DRAFTS"),
+    admin: on(env, "FEATURE_ADMIN"),
   };
 }
 

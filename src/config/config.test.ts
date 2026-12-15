@@ -124,6 +124,17 @@ describe("environment", () => {
     );
   });
 
+  it("needs a database and allowed networks before the admin area turns on", () => {
+    expect(() => parseEnv({ FEATURE_ADMIN: "true" })).toThrow(/DATABASE_PATH[\s\S]*ADMIN_ALLOWED_NETWORKS/);
+    expect(() => parseEnv({ FEATURE_ADMIN: "true", DATABASE_PATH: "/x.sqlite", ADMIN_ALLOWED_NETWORKS: "192.168.20/24" })).toThrow(
+      /not a network in CIDR form/,
+    );
+    expect(() =>
+      parseEnv({ FEATURE_ADMIN: "true", DATABASE_PATH: "/x.sqlite", ADMIN_ALLOWED_NETWORKS: "192.168.20.0/24, ::1/128" }),
+    ).not.toThrow();
+    expect(resolveFeatures({}).admin).toBe(false);
+  });
+
   it("treats blank values as unset", () => {
     expect(parseEnv({ SITE_URL: "", CONTACT_EMAIL_PROVIDER: "" }).CONTACT_EMAIL_PROVIDER).toBe("none");
   });

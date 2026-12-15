@@ -21,6 +21,7 @@
     "db:status": "tsx scripts/db.ts status",
     "db:import-products": "tsx scripts/db.ts import-products",
     "db:export-products": "tsx scripts/db.ts export-products",
+    "db:admin": "tsx scripts/db.ts admin",
     "check": "npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {

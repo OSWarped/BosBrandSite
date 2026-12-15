@@ -49,6 +49,41 @@ export const migrations: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'product_revisions is append-only'); END;
     `,
   },
+  {
+    version: 2,
+    name: "admin accounts",
+    sql: `
+      -- People who can sign in to /admin. Passwords are stored only as scrypt
+      -- hashes. Accounts are created and disabled from the command line.
+      CREATE TABLE admin_users (
+        id INTEGER PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        password_hash TEXT NOT NULL,
+        disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+        created_at TEXT NOT NULL,
+        password_changed_at TEXT NOT NULL
+      ) STRICT;
+
+      -- Signed-in sessions. Only a SHA-256 hash of the cookie's token is stored.
+      CREATE TABLE admin_sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES admin_users (id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX admin_sessions_by_user ON admin_sessions (user_id);
+
+      -- Every sign-in attempt, for throttling and as a record.
+      CREATE TABLE admin_login_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL,
+        address TEXT NOT NULL,
+        succeeded INTEGER NOT NULL CHECK (succeeded IN (0, 1)),
+        at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX admin_login_attempts_recent ON admin_login_attempts (at);
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

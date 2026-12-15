@@ -79,6 +79,8 @@ Anything other than `true` counts as off. All off is Phase 1, the local launch.
 | `FEATURE_DISCOUNT_CODES` | Shows Stripe's promotion-code box at checkout and a note in the bag. Codes are created in the Stripe Dashboard: see [Discount codes](launch-online-ordering.md#discount-codes). |
 | `FEATURE_ACCOUNTS`, `FEATURE_BUNDLES`, `FEATURE_SUBSCRIPTIONS`, `FEATURE_GIFT_PACKAGES` | Reserved for Phase 2. They have no effect yet, and only ever turn on when commerce is on. See the [E-commerce roadmap](ecommerce-roadmap.md). |
 | `FEATURE_STORE_LOCATOR`, `FEATURE_WHOLESALE` | Reserved for Phase 3. They have no effect yet. |
+| `FEATURE_ADMIN` | Turns on the admin area at `/admin` (sign-in and a read-only product list). Needs `DATABASE_PATH`, `ADMIN_ALLOWED_NETWORKS` and an account. Off: every `/admin` address is a 404. See [Admin area](admin.md). |
+| `ADMIN_ALLOWED_NETWORKS` | Networks that may reach `/admin`, comma-separated CIDRs, e.g. `192.168.20.0/24` or `127.0.0.1/32,::1/128`. Required with `FEATURE_ADMIN`; the site won't start if one is mistyped. A second layer only: see [How it is protected](admin.md#how-it-is-protected). |
 | `PREVIEW_DRAFTS` | Shows draft products and recipes (e.g. chocolate, cinnamon). **Private preview deployments only, never production.** |
 
 **Leave commerce off in production** until order notifications (Phase 2, stage 3) are built and the items in [Outstanding information](outstanding-information.md) section 10 are done.

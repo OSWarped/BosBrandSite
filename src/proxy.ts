@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
+import { clientAddress, isAllowed, parseNetworks } from "@/lib/admin/network";
 import { getRecipes } from "@/lib/content";
 import { readAllProducts } from "@/lib/products";
 
@@ -16,14 +18,31 @@ import { readAllProducts } from "@/lib/products";
  * Also handles the permanent QR-code links printed on jars: /p/<qrCode>
  * redirects to the product page (see `qrCode` in src/content/products.ts).
  * Keep a code working for as long as jars carrying it are in circulation.
+ *
+ * And hides /admin (a plain 404) unless the admin area is switched on and the
+ * visitor is on an allowed network (ADMIN_ALLOWED_NETWORKS). See docs/admin.md.
  */
 const recipes = new Set(getRecipes().map((r) => r.slug));
 
 /** Products visitors may see (drafts only with PREVIEW_DRAFTS). */
+let adminNetworks: ReturnType<typeof parseNetworks> | undefined;
+function adminReachable(request: NextRequest): boolean {
+  if (!features.admin) return false;
+  adminNetworks ??= parseNetworks(getEnv().ADMIN_ALLOWED_NETWORKS ?? "");
+  const address = clientAddress(request.headers.get("x-forwarded-for"));
+  return address !== null && isAllowed(adminNetworks, address);
+}
+
 const visibleProducts = () => readAllProducts().filter((p) => features.previewDrafts || p.status === "published");
 
 export function proxy(request: NextRequest) {
   const [, section, slug] = request.nextUrl.pathname.split("/");
+  if (section === "admin") {
+    if (!adminReachable(request)) return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
   if (section === "p") {
     const product = slug ? visibleProducts().find((p) => p.qrCode === slug)?.slug : undefined;
     if (!product) return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
@@ -42,5 +61,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/products/:slug", "/recipes/:slug", "/p/:code"],
+  matcher: ["/products/:slug", "/recipes/:slug", "/p/:code", "/admin", "/admin/:path*"],
 };
