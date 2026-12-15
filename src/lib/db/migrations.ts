@@ -84,6 +84,23 @@ export const migrations: Migration[] = [
       CREATE INDEX admin_login_attempts_recent ON admin_login_attempts (at);
     `,
   },
+  {
+    version: 3,
+    name: "product drafts",
+    sql: `
+      -- Unpublished edits made in /admin, at most one per product. The live
+      -- product (products) changes only when a draft is published.
+      -- base_revision is the product_revisions id the draft started from:
+      -- publishing is refused if the live product has changed since.
+      CREATE TABLE product_drafts (
+        slug TEXT PRIMARY KEY REFERENCES products (slug) ON DELETE CASCADE,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        base_revision INTEGER NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

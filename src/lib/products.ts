@@ -39,8 +39,9 @@ export function readAllProducts(): Product[] {
 
 /**
  * Cached for pages, which stay prerendered. Tagged so that publishing an
- * edit (admin stage) can refresh them with updateTag(PRODUCTS_CACHE_TAG);
- * until then the cache refreshes within minutes of a database change.
+ * edit in /admin refreshes them with updateTag(PRODUCTS_CACHE_TAG) (see
+ * src/app/admin/products/actions.ts). Other database changes (the db:*
+ * commands) show within minutes.
  */
 export async function loadProducts(): Promise<Product[]> {
   "use cache";

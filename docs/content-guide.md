@@ -31,6 +31,8 @@ Only switch a fact to `verified` once it's true. This applies especially to:
 
 ## Common tasks
 
+> **Products are edited in the admin area now.** Once a product has been published from `/admin`, the database is its master copy and changes to `products.ts` no longer reach the live site. See [Admin area](admin.md#editing-products). The steps below still describe the fields, and still apply to label information until it can be edited in the admin area.
+
 ### Set or change a price
 In [`products.ts`](../src/content/products.ts), under the product's `variants`, set the price in **cents**:
 

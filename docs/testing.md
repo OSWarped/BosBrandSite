@@ -43,7 +43,7 @@ These run against a production build on port 3100. Forms use the `log` providers
 
 ## Products from the database: `npm run test:e2e:database`
 
-[`scripts/e2e-database.mjs`](../scripts/e2e-database.mjs) creates a SQLite database in a temporary folder, imports `src/content/products.ts`, then runs the browser tests (desktop and mobile) and the purchase rehearsal with `PRODUCT_SOURCE=database`. Everything should pass exactly as with the files. It also switches the admin area on for localhost and creates a test account with a random password, so [`e2e/admin.spec.ts`](../e2e/admin.spec.ts) can sign in, list products and sign out (with `npm run test:e2e` that spec only checks `/admin` is a 404). The database is deleted afterwards. See [Database](database.md).
+[`scripts/e2e-database.mjs`](../scripts/e2e-database.mjs) creates a SQLite database in a temporary folder, imports `src/content/products.ts`, then runs the browser tests (desktop and mobile) and the purchase rehearsal with `PRODUCT_SOURCE=database`. Everything should pass exactly as with the files. It also switches the admin area on for localhost and creates a test account with a random password, so [`e2e/admin.spec.ts`](../e2e/admin.spec.ts) can sign in, list products and sign out (with `npm run test:e2e` that spec only checks `/admin` is a 404). Last, on its own because it changes The Original, [`e2e/admin-editing.spec.ts`](../e2e/admin-editing.spec.ts) edits, previews, publishes and restores a product, checks the public page updates, and runs accessibility checks on the admin pages. The database is deleted afterwards. See [Database](database.md).
 
 ## Purchase rehearsal: `e2e-commerce/`
 

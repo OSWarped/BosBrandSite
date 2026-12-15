@@ -5,7 +5,8 @@
 // the files. Extra arguments go to both Playwright runs.
 //
 // It also switches the admin area on for localhost and creates an account
-// with a random password, which e2e/admin.spec.ts signs in with.
+// with a random password, which e2e/admin.spec.ts signs in with. Finally it
+// runs the product editing test (e2e/admin-editing.spec.ts) on its own.
 //
 //   npm run test:e2e:database
 import { spawnSync } from "node:child_process";
@@ -24,9 +25,9 @@ const env = {
   E2E_ADMIN_USERNAME: "e2e-admin",
   E2E_ADMIN_PASSWORD: randomBytes(18).toString("base64url"),
 };
-const run = (args, input) =>
+const run = (args, input, extraEnv = {}) =>
   spawnSync("npm", args, {
-    env,
+    env: { ...env, ...extraEnv },
     input,
     stdio: [input === undefined ? "inherit" : "pipe", "inherit", "inherit"],
     shell: process.platform === "win32",
@@ -40,8 +41,14 @@ try {
     ["run", "-s", "db:admin", "--", "add", env.E2E_ADMIN_USERNAME, "--password-stdin"],
     ["exec", "--", "playwright", "test", "--project=desktop", "--project=mobile", ...process.argv.slice(2)],
     ["exec", "--", "playwright", "test", "-c", "playwright.commerce.config.ts", ...process.argv.slice(2)],
+    // Changes products, so it runs last and alone (see e2e/admin-editing.spec.ts).
+    ["exec", "--", "playwright", "test", "--project=desktop", "e2e/admin-editing.spec.ts", ...process.argv.slice(2)],
   ]) {
-    status = run(args, args.includes("--password-stdin") ? `${env.E2E_ADMIN_PASSWORD}\n` : undefined);
+    status = run(
+      args,
+      args.includes("--password-stdin") ? `${env.E2E_ADMIN_PASSWORD}\n` : undefined,
+      args.includes("e2e/admin-editing.spec.ts") ? { E2E_ADMIN_EDITING: "1" } : {},
+    );
     if (status !== 0) break;
   }
 } finally {

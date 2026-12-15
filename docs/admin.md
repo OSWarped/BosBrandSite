@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s will manage products. For now it signs you in and shows the products in the database. **Nothing can be edited yet**: that is the next stage (see [Implementation roadmap](implementation-roadmap.md), Priority 3).
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft, preview it, and publish it. Label and safety information (ingredients, allergens, nutrition, storage, recipe version, sign-offs) can't be edited here yet: that's the next stage (see [Implementation roadmap](implementation-roadmap.md), Priority 3). Photos come after that.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -60,6 +60,28 @@ Each `sudo` step runs in your own terminal.
 
 **Switching off:** set `FEATURE_ADMIN=false` and restart. Accounts stay in the database.
 
+## Editing products
+
+Choose a product from the list at `/admin`.
+
+1. **Edit and save a draft.** The form shows the live product, or your draft if there is one. Saving checks every field and says exactly what's wrong. Nothing on the public site changes.
+2. **Preview.** Shows the product page exactly as visitors would see it with the draft published.
+3. **Publish**, with an optional note for the history. The public pages update within a few seconds. **Discard draft** throws the draft away instead.
+
+What you can edit: name, category, short description, description (blank line between paragraphs), suggested uses, whether it's shown on the site, availability, featured ingredients, related recipes, search title and description, and for each size its label, net weight and price. You can add a size but not remove one (past orders refer to it). The web address (slug) and QR code never change here: printed jars point to them.
+
+**Prices:** a price is either *confirmed* (shown on the site) or *not confirmed yet*, with a note saying what's needed. While not confirmed, any amount you enter is kept as a working figure and never shown.
+
+**Publishing refuses** anything that breaks the content rules, and lists the reasons. A to-do list on the edit page shows them before you try:
+- a product that is *coming soon* can't be shown on the site;
+- *available online* needs complete, approved label information and a confirmed price (and online sales stay off anyway until commerce is switched on);
+- SKUs must be unique, and featured ingredients and related recipes must exist;
+- if the live product changed after your draft started (say, a restore or an import), publishing is refused rather than quietly undoing that change.
+
+**History:** every publish is recorded with who, when and the note. *Restore as draft* turns any earlier version into the draft, ready to preview and publish. Nothing is ever deleted from the history.
+
+**The database is now the master copy** of any product you publish: see [Database](database.md). Back up after important edits until the external backup drive is attached.
+
 ## Before the site is public
 
 When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` stays on:
@@ -76,5 +98,6 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Accounts, sessions, sign-in attempts | Tables `admin_users`, `admin_sessions`, `admin_login_attempts` (migration 2). Attempts are kept 30 days. Backed up with the rest of the database. |
 | Network check | `src/proxy.ts`, `src/lib/admin/network.ts` |
 | Passwords, sessions, throttling | `src/lib/admin/password.ts`, `src/lib/admin/store.ts`, `src/lib/admin/auth.ts` |
-| Pages and sign-in | `src/app/admin/` |
-| Tests | `src/lib/admin/admin.test.ts`; `e2e/admin.spec.ts` runs with the admin area on during `npm run test:e2e:database` |
+| Pages, sign-in and editing actions | `src/app/admin/` |
+| Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |

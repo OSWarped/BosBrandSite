@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { type Page, expect, test } from "@playwright/test";
 
 /**
  * The admin area. With npm run test:e2e it is switched off, so /admin must be
@@ -7,6 +8,8 @@ import { expect, test } from "@playwright/test";
  */
 const username = process.env.E2E_ADMIN_USERNAME;
 const password = process.env.E2E_ADMIN_PASSWORD;
+const wcag = async (page: Page) =>
+  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
 const enabled = process.env.FEATURE_ADMIN === "true" && !!username && !!password;
 
 test.describe("admin area switched off", () => {
@@ -43,6 +46,7 @@ test.describe("admin area", () => {
 
   test("refuses a wrong password, then signs in, lists products and signs out", async ({ page }) => {
     await page.goto("/admin/login");
+    expect(await wcag(page)).toEqual([]);
     await page.getByLabel("Username").fill(username!);
     await page.getByLabel("Password").fill(`${password}-wrong`);
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -55,6 +59,7 @@ test.describe("admin area", () => {
     await expect(page.getByText(`Signed in as ${username}`)).toBeVisible();
     await expect(page.getByRole("table", { name: "Products in the database" })).toBeVisible();
     await expect(page.getByRole("rowheader", { name: /The Original/ })).toBeVisible();
+    expect(await wcag(page)).toEqual([]);
 
     const cookie = (await page.context().cookies()).find((c) => c.name === "bos_admin_session");
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict", path: "/admin" });

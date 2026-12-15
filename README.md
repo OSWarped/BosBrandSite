@@ -30,7 +30,7 @@ With no settings at all, the site runs in its launch configuration:
 | [Environment variables](docs/environment.md) | Every setting in `.env.example`: what it does and when it's required |
 | [Testing](docs/testing.md) | Unit, browser and accessibility tests, and how to run them |
 | [E-commerce roadmap](docs/ecommerce-roadmap.md) | Phases 2 and 3: online sales with Stripe Checkout, local delivery and pickup, subscriptions, wholesale |
-| [Admin area](docs/admin.md) | Signing in at `/admin`, accounts, how it is protected, turning it on |
+| [Admin area](docs/admin.md) | Signing in at `/admin`, editing and publishing products, accounts, how it is protected |
 | [Database](docs/database.md) | Products in SQLite: how it works, the `db:*` commands, switching the server to the database and back |
 | [Launching online ordering](docs/launch-online-ordering.md) | Step-by-step: rehearse in Stripe test mode, preview, go live, run day to day, pause or roll back |
 | [Regulatory compliance](docs/regulatory-compliance.md) | How the site meets the Texas Cottage Food Law requirements in [website-regulations.md](docs/website-regulations.md), and what's still open |

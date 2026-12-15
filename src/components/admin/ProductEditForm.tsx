@@ -1,0 +1,167 @@
+"use client";
+
+import { useActionState } from "react";
+import { type EditState, saveProductDraft } from "@/app/admin/products/actions";
+import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
+import { buttonClass } from "@/components/ui/primitives";
+import type { FormValues } from "@/lib/admin/product-form";
+
+const AVAILABILITY = [
+  { value: "farmers-markets", label: "At markets and in person" },
+  { value: "online", label: "Online (needs complete, approved label information)" },
+  { value: "sold-out", label: "Sold out" },
+  { value: "coming-soon", label: "Coming soon (must be hidden)" },
+  { value: "discontinued", label: "Discontinued" },
+] as const;
+
+type Option = { value: string; label: string };
+
+const initialState: EditState = { status: "idle", version: 0 };
+
+export function ProductEditForm({
+  slug,
+  dataKey,
+  initial,
+  ingredients,
+  recipes,
+}: {
+  slug: string;
+  /** Changes whenever the data behind the form does (draft saved, discarded, published, restored). */
+  dataKey: string;
+  initial: FormValues;
+  ingredients: Option[];
+  recipes: Option[];
+}) {
+  const [state, action, pending] = useActionState(saveProductDraft.bind(null, slug), initialState);
+  const values = state.values ?? initial;
+  const errors = state.errors ?? {};
+  const text = (key: string) => (typeof values[key] === "string" ? (values[key] as string) : "");
+  const chosen = (key: string) => (Array.isArray(values[key]) ? (values[key] as string[]) : []);
+  const field = (id: string) => ({ id, defaultValue: text(id), error: errors[id] });
+  const existing = Number(initial.variantCount);
+
+  return (
+    // Remounting re-applies the values: uncontrolled fields ignore new defaults otherwise.
+    <form action={action} key={`${dataKey}:${state.version}`} className="space-y-10" noValidate>
+      {state.status !== "idle" && (
+        <p
+          role={state.status === "error" ? "alert" : "status"}
+          className={`border-l-2 px-5 py-4 font-semibold ${state.status === "error" ? "border-red text-red" : "border-gold text-navy"} bg-paper`}
+        >
+          {state.message}
+          {errors.form && <span className="mt-2 block font-normal whitespace-pre-wrap">{errors.form}</span>}
+          {errors.variantCount && <span className="mt-2 block font-normal">{errors.variantCount}</span>}
+        </p>
+      )}
+
+      <fieldset className="space-y-6">
+        <legend className="font-serif text-title">Basics</legend>
+        <TextField {...field("name")} label="Name" required maxLength={80} />
+        <TextField {...field("category")} label="Category" required maxLength={80} hint="For example, Mixed Nut Butter." />
+        <TextAreaField {...field("shortDescription")} label="Short description" required rows={3} hint="Shown on product cards and in search results." />
+        <TextAreaField {...field("description")} label="Description" required rows={8} hint="Leave a blank line between paragraphs." />
+        <TextAreaField {...field("suggestedUses")} label="Suggested uses" rows={4} hint="One per line." />
+      </fieldset>
+
+      <fieldset className="space-y-6">
+        <legend className="font-serif text-title">On the site</legend>
+        <fieldset>
+          <legend className="label-caps text-[0.75rem]">Shown on the site</legend>
+          <div className="mt-3 flex flex-wrap gap-6">
+            {[
+              { value: "published", label: "Shown" },
+              { value: "draft", label: "Hidden" },
+            ].map((o) => (
+              <label key={o.value} className="flex items-center gap-2">
+                <input type="radio" name="status" value={o.value} defaultChecked={text("status") === o.value} />
+                {o.label}
+              </label>
+            ))}
+          </div>
+          {errors.status && <p className="mt-2 text-sm font-semibold text-red">{errors.status}</p>}
+        </fieldset>
+        <SelectField {...field("availability")} label="Availability" required options={AVAILABILITY} />
+        <Checkboxes name="featuredIngredients" legend="Featured ingredients" options={ingredients} chosen={chosen("featuredIngredients")} />
+        <Checkboxes name="relatedRecipes" legend="Related recipes" options={recipes} chosen={chosen("relatedRecipes")} />
+      </fieldset>
+
+      <fieldset className="space-y-8">
+        <legend className="font-serif text-title">Sizes and prices</legend>
+        <input type="hidden" name="variantCount" value={text("variantCount") || String(existing)} />
+        {Array.from({ length: existing + 1 }, (_, i) => {
+          const key = (f: string) => `variant.${i}.${f}`;
+          const isNew = i === existing;
+          const priceStatus = text(key("priceStatus")) || "pending";
+          return (
+            <fieldset key={i} className="space-y-5 border border-navy/15 bg-paper p-6">
+              <legend className="px-2 font-semibold text-navy">
+                {isNew ? "Add a size (optional)" : `${text(key("sizeLabel")) || "Size"}, SKU ${text(key("sku"))}`}
+              </legend>
+              {isNew ? (
+                <TextField {...field(key("sku"))} label="SKU" hint="Letters, digits and dashes, e.g. BOS-ORIG-8OZ. Can’t be changed later." />
+              ) : (
+                <input type="hidden" name={key("sku")} value={text(key("sku"))} />
+              )}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField {...field(key("sizeLabel"))} label="Size label" required={!isNew} hint="As printed on the jar." />
+                <TextField {...field(key("netWeightGrams"))} label="Net weight (grams)" required={!isNew} inputMode="decimal" />
+              </div>
+              <fieldset>
+                <legend className="label-caps text-[0.75rem]">Price</legend>
+                <div className="mt-3 flex flex-wrap gap-6">
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name={key("priceStatus")} value="verified" defaultChecked={priceStatus === "verified"} />
+                    Confirmed
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name={key("priceStatus")} value="pending" defaultChecked={priceStatus === "pending"} />
+                    Not confirmed yet
+                  </label>
+                </div>
+              </fieldset>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField
+                  {...field(key("price"))}
+                  label="Price (USD)"
+                  inputMode="decimal"
+                  hint="Shown only once confirmed. While not confirmed, it’s kept as a working figure."
+                />
+                <TextField
+                  {...field(key("priceNote"))}
+                  label="What’s needed to confirm it"
+                  hint="Required while the price isn’t confirmed."
+                />
+              </div>
+            </fieldset>
+          );
+        })}
+      </fieldset>
+
+      <fieldset className="space-y-6">
+        <legend className="font-serif text-title">Search engines</legend>
+        <TextField {...field("seoTitle")} label="Search title" maxLength={70} hint="Leave blank to use the name and category." />
+        <TextAreaField {...field("seoDescription")} label="Search description" rows={3} maxLength={200} hint="Leave blank to use the short description." />
+      </fieldset>
+
+      <button type="submit" disabled={pending} className={buttonClass("primary")}>
+        {pending ? "Saving…" : "Save draft"}
+      </button>
+    </form>
+  );
+}
+
+function Checkboxes({ name, legend, options, chosen }: { name: string; legend: string; options: Option[]; chosen: string[] }) {
+  return (
+    <fieldset>
+      <legend className="label-caps text-[0.75rem]">{legend}</legend>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <label key={o.value} className="flex items-center gap-2">
+            <input type="checkbox" name={name} value={o.value} defaultChecked={chosen.includes(o.value)} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

@@ -1,6 +1,8 @@
 # Database
 
-Products can be read from a SQLite database instead of `src/content/products.ts`. This is the foundation for editing products on the site (see the [Implementation roadmap](implementation-roadmap.md), priorities 2 to 4). There are no editing screens yet. Until there are, **`src/content/products.ts` is the master copy**, and the database is filled from it.
+Products can be read from a SQLite database instead of `src/content/products.ts`, and edited in the [admin area](admin.md#editing-products).
+
+**Which copy is the master?** The database was first filled from `src/content/products.ts`. From the first time a product is published in the admin area, **the database is its master copy** and the file is only its starting point. `npm run db:import-products -- --replace` refuses to overwrite a product edited in the admin area unless you also add `--force`. For a readable snapshot of the database's products, run `npm run db:export-products -- --out products.json`.
 
 ## How it works
 
@@ -11,13 +13,15 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 - **Validated both ways:** products are checked with the same rules (`src/content/schema.ts`) whichever source is used, and in the database they're checked on the way in and on the way out. Pending values, verified values and the label and safety sign-offs mean exactly what they mean in the files.
 - **No silent fallback:** with `PRODUCT_SOURCE=database`, a missing, unmigrated or invalid database makes product pages fail, and `/api/health` answers 503 (the reason goes to the service log). A deployment in that state is rolled back automatically.
 - **Speed:** pages are cached, and refresh within minutes of a database change. QR-code links and real 404s for unknown products check the source on every request.
-- **Read-only:** the site opens the database in read-only mode (`query_only`). Only the `npm run db:*` commands write to it.
+- **Who writes:** the public site opens the database read-only (`query_only`). Only the admin area (on its own connection) and the `npm run db:*` commands write to it.
 
 | Table | Holds |
 | --- | --- |
 | `products` | One row per product: its slug, status, display order and the whole product document. |
 | `product_skus`, `product_qr_codes` | One row per SKU and per QR code, so the database itself refuses duplicates across products. |
 | `product_revisions` | Every version each product has had: when, by whom and why. The database refuses to change or delete these rows. |
+| `product_drafts` | Unpublished edits from the admin area, at most one per product, with the revision each started from. |
+| `admin_users`, `admin_sessions`, `admin_login_attempts` | Admin accounts, sign-ins and attempts: see [Admin area](admin.md). |
 | `schema_migrations` | Which migrations have been applied. |
 
 Code: [`src/lib/db/`](../src/lib/db/) (migrations, opening the database, the product store), [`src/lib/products.ts`](../src/lib/products.ts) (the one place the site reads products), [`scripts/db.ts`](../scripts/db.ts) (the commands).
@@ -30,7 +34,7 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 | --- | --- |
 | `npm run db:migrate` | Creates the file if needed and applies pending migrations. Safe to repeat. The deploy script runs it whenever `DATABASE_PATH` is set. |
 | `npm run db:status` | Shows the schema version and the number of products. |
-| `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. |
+| `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products edited in the admin area are never replaced unless you add `--force` as well. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. |
 | `npm run db:admin -- <list\|add\|password\|disable\|enable> [username]` | Admin accounts: see [Admin area](admin.md#accounts). |
 | `npm run db:export-products` | Prints the database's products as JSON. `-- --out products.json` writes them to a new file instead. |
 
@@ -52,7 +56,7 @@ The live site keeps reading the files until you choose to switch. Each step that
 
 **Switching back** is one line: set `PRODUCT_SOURCE=files` and restart the service. The database stays as it is.
 
-**Backups:** while the files are the master copy, the database can always be rebuilt from them. Before product editing starts (and the database becomes the only copy), choose an off-server backup destination and rehearse a restore. See [Deployment](deployment.md#backup-and-restore).
+**Backups:** once products are edited in the admin area, the database is the only copy of those edits. Nightly backups go to `/var/backups/bosbrand` on the server's own disk, which doesn't protect against that disk failing. Until the external drive is attached, copy a backup (or a `db:export-products` snapshot) off the server after important edits. See [Deployment](deployment.md#backup-and-restore).
 
 ## Changing the database structure
 

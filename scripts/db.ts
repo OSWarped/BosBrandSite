@@ -3,7 +3,7 @@
  *
  *   npm run db:migrate                     create the file if needed and apply pending migrations
  *   npm run db:status                      schema version and product count
- *   npm run db:import-products [-- --replace]
+ *   npm run db:import-products [-- --replace [--force]]
  *                                          copy src/content/products.ts into the database
  *   npm run db:export-products [-- --out products.json]
  *                                          write the database's products as JSON (stdout by default)
@@ -24,7 +24,7 @@ import { createInterface } from "node:readline";
 import { products } from "../src/content/products";
 import { openDatabase, migrate, schemaVersion, assertMigrated } from "../src/lib/db/database";
 import { LATEST_SCHEMA_VERSION } from "../src/lib/db/migrations";
-import { ImportConflictError, importProducts, readProducts } from "../src/lib/db/product-store";
+import { importProducts, readProducts } from "../src/lib/db/product-store";
 import { passwordProblem } from "../src/lib/admin/password";
 import { createUser, listUsers, setDisabled, setPassword } from "../src/lib/admin/store";
 
@@ -120,6 +120,7 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
     assertMigrated(db);
     const result = importProducts(db, products, {
       replace: flag("--replace"),
+      force: flag("--force"),
       changedBy: `cli:${userInfo().username}`,
       reason: "Imported from src/content/products.ts",
     });
@@ -166,6 +167,6 @@ run(db).then(
   () => db.close(),
   (error) => {
     db.close();
-    fail(error instanceof ImportConflictError || error instanceof Error ? error.message : String(error));
+    fail(error instanceof Error ? error.message : String(error));
   },
 );

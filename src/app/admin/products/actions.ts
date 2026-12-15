@@ -1,0 +1,127 @@
+"use server";
+
+import { refresh, updateTag } from "next/cache";
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { notFound } from "next/navigation";
+import { getEnv } from "@/config/env";
+import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
+import { type ContentContext, discardDraft, getDraft, publishDraft, restoreAsDraft, saveDraft } from "@/lib/admin/product-editor";
+import { type FieldErrors, type FormValues, formValues, productFromForm } from "@/lib/admin/product-form";
+import { content } from "@/lib/content";
+import { readProduct } from "@/lib/db/product-store";
+import { PRODUCTS_CACHE_TAG } from "@/lib/products";
+
+/**
+ * Product editing actions. Each one checks the session itself (an action can
+ * be called without loading the page), and only the server decides what is
+ * saved: the browser sends form values, never a product document.
+ */
+
+export type EditState = {
+  status: "idle" | "saved" | "error";
+  message?: string;
+  errors?: FieldErrors;
+  /** What was submitted, so the form keeps it after an error. */
+  values?: FormValues;
+  /** Changes on every response, so the form re-applies its values. */
+  version: number;
+};
+
+export type PublishState = { status: "idle" | "published" | "error"; message?: string; problems?: string[] };
+
+const contentContext = (): ContentContext => ({
+  ingredientIds: content.ingredients.map((i) => i.id),
+  recipeSlugs: content.recipes.map((r) => r.slug),
+});
+
+function liveProduct(slug: string) {
+  const live = readProduct(getAdminDatabase(), slug);
+  if (!live) notFound();
+  return live;
+}
+
+export async function saveProductDraft(slug: string, previous: EditState, data: FormData): Promise<EditState> {
+  const admin = await requireAdmin();
+  const live = liveProduct(slug);
+  const db = getAdminDatabase();
+  const values = formValues(data);
+  const version = previous.version + 1;
+  const result = productFromForm(getDraft(db, slug)?.product ?? live, values);
+  if (!result.ok) {
+    return { status: "error", message: "Some fields need attention.", errors: result.errors, values, version };
+  }
+  if (result.product.slug !== slug) return { status: "error", message: "That product doesn’t match this page.", values, version };
+  const { saved } = saveDraft(db, result.product, { username: admin.username });
+  refresh();
+  return {
+    status: "saved",
+    message: saved ? "Draft saved. The live site hasn’t changed." : "This matches the live product, so there’s no draft.",
+    version,
+  };
+}
+
+export async function publishProduct(slug: string, _previous: PublishState, data: FormData): Promise<PublishState> {
+  const admin = await requireAdmin();
+  liveProduct(slug);
+  const result = publishDraft(getAdminDatabase(), slug, {
+    username: admin.username,
+    reason: String(data.get("reason") ?? ""),
+    context: contentContext(),
+  });
+  if (!result.ok) return { status: "error", message: "The draft wasn’t published.", problems: result.problems };
+  // Product pages, the products list, sitemap and social images all read through this tag.
+  updateTag(PRODUCTS_CACHE_TAG);
+  const host = (await headers()).get("host");
+  after(() =>
+    rebuildPages(host, [`/products/${slug}`, "/products", "/", "/sitemap.xml", `/products/${slug}/opengraph-image`]),
+  );
+  return { status: "published", message: "Published. The site shows the new version within a few seconds." };
+}
+
+/**
+ * After an invalidation, Next.js serves a prerendered page's old copy once
+ * more while it rebuilds it in the background. Visiting the affected pages
+ * here makes that happen now, so visitors don't get the old version (if
+ * nobody visited for an hour, the first visitor would). It runs after the
+ * action's response (after()), once the invalidation has taken effect.
+ * Same server only (never a host taken on trust from the request), fixed
+ * paths, short timeout; a failure only means the rebuild waits for a visitor.
+ */
+async function rebuildPages(host: string | null, paths: string[]): Promise<void> {
+  // Only ever this site: the configured address, or this machine.
+  const { siteUrl } = getEnv();
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+  if (!host || (host !== siteUrl.host && !local.test(host))) return;
+  const origin = `${siteUrl.protocol}//${host}`;
+  const visit = async (path: string) => {
+    // The first visit may get the old copy (no cache header) and start the
+    // rebuild; a HIT or MISS means a fresh copy is stored.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const response = await fetch(new URL(path, origin), { cache: "no-store", signal: AbortSignal.timeout(5000) });
+      await response.arrayBuffer();
+      if (["HIT", "MISS"].includes(response.headers.get("x-nextjs-cache") ?? "")) return;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  };
+  await Promise.allSettled(paths.map(visit));
+}
+
+export async function discardProductDraft(slug: string): Promise<void> {
+  await requireAdmin();
+  liveProduct(slug);
+  discardDraft(getAdminDatabase(), slug);
+  refresh();
+}
+
+export async function restoreProductVersion(slug: string, revisionId: number): Promise<{ error?: string }> {
+  const admin = await requireAdmin();
+  liveProduct(slug);
+  try {
+    restoreAsDraft(getAdminDatabase(), slug, revisionId, { username: admin.username });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "That version couldn’t be restored." };
+  }
+  refresh();
+  return {};
+}

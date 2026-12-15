@@ -7,8 +7,8 @@ import { type DB, assertMigrated, openDatabase } from "./database";
  * process). It never creates the file or runs migrations: those are
  * deliberate steps (npm run db:migrate, run by the deploy script).
  *
- * Read-only for now (`query_only`): nothing on the site writes yet. The admin
- * stage will open a separate writable path with its own safeguards.
+ * Read-only (`query_only`): the public site never writes. The admin area
+ * writes through its own connection (src/lib/admin/auth.ts).
  */
 let connection: DB | undefined;
 

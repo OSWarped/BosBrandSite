@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/admin/actions";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Container, buttonClass } from "@/components/ui/primitives";
 import { getEnv } from "@/config/env";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
+import { draftSlugs } from "@/lib/admin/product-editor";
 import { formatCents, missingForOnlineSale } from "@/lib/commerce/catalog";
 import { readProducts } from "@/lib/db/product-store";
 
@@ -23,17 +25,18 @@ export default function AdminHomePage() {
   );
 }
 
-/** Read-only for now: editing comes in the next stage. */
 async function ProductList() {
   const admin = await requireAdmin();
-  const products = readProducts(getAdminDatabase());
+  const db = getAdminDatabase();
+  const products = readProducts(db);
+  const drafts = draftSlugs(db);
   const fromFiles = getEnv().PRODUCT_SOURCE !== "database";
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-ink-muted">
-          Signed in as <strong className="text-navy">{admin.username}</strong>. Editing isn’t available yet.
+          Signed in as <strong className="text-navy">{admin.username}</strong>. Choose a product to edit it.
         </p>
         <form action={signOut}>
           <button type="submit" className={buttonClass("secondary")}>
@@ -70,7 +73,11 @@ async function ProductList() {
                 return (
                   <tr key={p.slug} className="border-b border-navy/10 align-top">
                     <th scope="row" className="py-3 pr-4 font-semibold text-navy">
-                      {p.name} <span className="font-normal text-ink-muted">{p.category}</span>
+                      <Link href={`/admin/products/${p.slug}`} className="underline decoration-gold underline-offset-4 hover:text-red">
+                        {p.name}
+                      </Link>{" "}
+                      <span className="font-normal text-ink-muted">{p.category}</span>
+                      {drafts.has(p.slug) && <span className="ml-2 label-caps text-[0.7rem] text-red">Unpublished draft</span>}
                       <span className="block font-mono text-xs font-normal text-ink-muted">{p.slug}</span>
                     </th>
                     <td className="py-3 pr-4">{p.status === "published" ? "Published" : "Draft"}</td>

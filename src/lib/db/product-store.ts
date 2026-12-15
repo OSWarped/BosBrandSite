@@ -39,6 +39,29 @@ export class ImportConflictError extends Error {
   }
 }
 
+/** Revisions made in /admin are recorded with changed_by "admin:<username>". */
+export const ADMIN_CHANGED_BY_PREFIX = "admin:";
+
+export class AdminEditConflictError extends Error {
+  constructor(public readonly slugs: string[]) {
+    super(
+      `These products have been edited in the admin area: ${slugs.join(", ")}. The database is their master copy now, ` +
+        "so --replace won't overwrite them. Nothing was imported. Add --force only if you really mean to replace " +
+        "those edits with src/content/products.ts (the old versions stay in product_revisions).",
+    );
+  }
+}
+
+/** Slugs with at least one revision made in /admin. */
+export function adminEditedSlugs(db: DB): Set<string> {
+  return new Set(
+    db
+      .prepare("SELECT DISTINCT slug FROM product_revisions WHERE changed_by LIKE ? || '%'")
+      .pluck()
+      .all(ADMIN_CHANGED_BY_PREFIX) as string[],
+  );
+}
+
 export type ImportResult = {
   inserted: string[];
   updated: string[];
@@ -51,12 +74,13 @@ export type ImportResult = {
  * Copies products into the database (e.g. from src/content/products.ts).
  * Safe to repeat: identical products are left alone. A product whose stored
  * content differs is a conflict unless `replace` is set. Every insert or
- * change adds a product_revisions entry. All or nothing.
+ * change adds a product_revisions entry. All or nothing. Products edited in
+ * /admin are never replaced unless `force` is also set.
  */
 export function importProducts(
   db: DB,
   input: unknown,
-  options: { replace?: boolean; changedBy: string; reason: string; now?: Date },
+  options: { replace?: boolean; force?: boolean; changedBy: string; reason: string; now?: Date },
 ): ImportResult {
   const incoming = products.parse(input);
   assertUnique(incoming);
@@ -74,6 +98,11 @@ export function importProducts(
     else conflicts.push(p.slug);
   }
   if (conflicts.length > 0) throw new ImportConflictError(conflicts);
+  if (!options.force) {
+    const edited = adminEditedSlugs(db);
+    const overwritten = result.updated.filter((slug) => edited.has(slug));
+    if (overwritten.length > 0) throw new AdminEditConflictError(overwritten);
+  }
   const incomingSlugs = new Set(incoming.map((p) => p.slug));
   result.onlyInDatabase = [...stored.keys()].filter((slug) => !incomingSlugs.has(slug));
 
@@ -130,4 +159,53 @@ export function listRevisions(db: DB, slug: string): Revision[] {
       "SELECT id, slug, changed_at AS changedAt, changed_by AS changedBy, reason FROM product_revisions WHERE slug = ? ORDER BY id",
     )
     .all(slug) as Revision[];
+}
+
+// --- Single products (used by the admin editor) ---------------------------------
+
+/** One product, validated, or null if there is no such product. */
+export function readProduct(db: DB, slug: string): Product | null {
+  const row = db.prepare("SELECT document FROM products WHERE slug = ?").get(slug) as { document: string } | undefined;
+  return row ? productSchema.parse(JSON.parse(row.document)) : null;
+}
+
+/** True when two products have exactly the same content. */
+export const sameProduct = (a: Product, b: Product) => serialize(productSchema.parse(a)) === serialize(productSchema.parse(b));
+
+/** The id of a product's latest revision (0 if it has none). */
+export function currentRevision(db: DB, slug: string): number {
+  return (db.prepare("SELECT COALESCE(MAX(id), 0) FROM product_revisions WHERE slug = ?").pluck().get(slug) as number) ?? 0;
+}
+
+/** A past version's stored document (not validated: the schema may have changed since). */
+export function revisionDocument(db: DB, slug: string, id: number): unknown | null {
+  const document = db.prepare("SELECT document FROM product_revisions WHERE slug = ? AND id = ?").pluck().get(slug, id) as
+    | string
+    | undefined;
+  return document === undefined ? null : JSON.parse(document);
+}
+
+/**
+ * Replaces an existing product (same slug), keeping its place in the list,
+ * and records a revision. Call inside a transaction with any related writes.
+ */
+export function replaceProduct(db: DB, input: Product, options: { changedBy: string; reason: string; at: string }): void {
+  const p = productSchema.parse(input);
+  const document = serialize(p);
+  const changed = db
+    .prepare("UPDATE products SET status = ?, document = ?, updated_at = ? WHERE slug = ?")
+    .run(p.status, document, options.at, p.slug).changes;
+  if (changed !== 1) throw new Error(`No product "${p.slug}" to replace`);
+  db.prepare("DELETE FROM product_skus WHERE slug = ?").run(p.slug);
+  db.prepare("DELETE FROM product_qr_codes WHERE slug = ?").run(p.slug);
+  const addSku = db.prepare("INSERT INTO product_skus (sku, slug) VALUES (?, ?)");
+  for (const variant of p.variants) addSku.run(variant.sku, p.slug);
+  if (p.qrCode) db.prepare("INSERT INTO product_qr_codes (code, slug) VALUES (?, ?)").run(p.qrCode, p.slug);
+  db.prepare("INSERT INTO product_revisions (slug, document, changed_at, changed_by, reason) VALUES (?, ?, ?, ?, ?)").run(
+    p.slug,
+    document,
+    options.at,
+    options.changedBy,
+    options.reason,
+  );
 }
