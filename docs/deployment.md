@@ -58,6 +58,14 @@ sudo deploy/systemd/deploy-release.sh --apply
 curl --fail http://192.168.20.68:3010/api/health
 ```
 
+**Open the port to the home network.** blake-web runs the ufw firewall, and the scripts never change firewall rules. Without this rule the site answers only on the server itself, and other computers time out (“took too long to respond”):
+
+```bash
+sudo ufw allow from 192.168.20.0/24 to any port 3010 proto tcp comment 'Bo’s site (LAN)'
+```
+
+Allow only the home network, never `Anywhere`, and keep port 3010 out of the router's port forwarding.
+
 The installer preserves an existing environment file and never starts the service. The deployer accepts only a clean `main` checkout, runs `npm ci`, all checks and a production build as `bosbrand` with Bo’s Node 24, then atomically switches `/srv/bosbrand/app`. It enables/starts the service only after the build succeeds. A failed health check restores the prior release automatically.
 
 For the interim deployment, `SITE_URL=http://192.168.20.68:3010` and `BLOCK_INDEXING=true`. Once a domain exists, switch to its HTTPS URL and rebuild because canonical URLs, the sitemap and social metadata use this setting. Leave all commerce feature flags off for the first deployment.

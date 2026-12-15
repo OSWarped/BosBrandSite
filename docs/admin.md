@@ -8,7 +8,7 @@ It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allow
 
 Three layers, in order of importance:
 
-1. **The home network.** The site listens on `192.168.20.68:3010`, which the router doesn't forward. Nobody outside the house can reach it at all. This is the real gate.
+1. **The home network.** The site listens on `192.168.20.68:3010`, which the router doesn't forward and the server's firewall (ufw) opens to `192.168.20.0/24` only. Nobody outside the house can reach it at all. This is the real gate.
 2. **Allowed networks** (`ADMIN_ALLOWED_NETWORKS`, e.g. `192.168.20.0/24`). The site itself refuses `/admin` to any other address. This is a backup only: the address comes from the `X-Forwarded-For` header, and someone who can connect to the site directly can write that header themselves. It becomes trustworthy only behind nginx configured as described in [Before the site is public](#before-the-site-is-public).
 3. **An account and password.**
    - Passwords are at least 12 characters, stored only as scrypt hashes.
@@ -56,7 +56,7 @@ Each `sudo` step runs in your own terminal.
    sudo systemctl restart bos-brand-site.service
    ```
    The site refuses to start if the networks are mistyped, so check `systemctl status bos-brand-site.service` afterwards.
-4. **Sign in** at `http://192.168.20.68:3010/admin` from a computer at home.
+4. **Sign in** at `http://192.168.20.68:3010/admin` from a computer at home (or connected to the home network by VPN). If the browser times out instead of showing a page, the firewall rule for port 3010 is missing: see [Install the LAN service](deployment.md#install-the-lan-service).
 
 **Switching off:** set `FEATURE_ADMIN=false` and restart. Accounts stay in the database.
 
