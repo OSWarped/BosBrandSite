@@ -17,7 +17,7 @@ export default function AdminHomePage() {
     <>
       <PageHeader eyebrow="Admin" title="Products" />
       <Container className="py-12">
-        <Suspense fallback={<p className="text-ink-muted">Loading…</p>}>
+        <Suspense fallback={<p className="text-cream/75">Loading…</p>}>
           <ProductList />
         </Suspense>
       </Container>
@@ -35,8 +35,8 @@ async function ProductList() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-ink-muted">
-          Signed in as <strong className="text-navy">{admin.username}</strong>. Choose a product to edit it.
+        <p className="text-cream/75">
+          Signed in as <strong className="text-cream">{admin.username}</strong>. Choose a product to edit it.
         </p>
         <form action={signOut}>
           <button type="submit" className={buttonClass("secondary")}>
@@ -46,20 +46,20 @@ async function ProductList() {
       </div>
 
       {fromFiles && (
-        <p role="note" className="border-l-2 border-gold bg-paper px-5 py-4 text-sm text-ink-muted">
+        <p role="note" className="border-l-2 border-gold bg-navy-soft px-5 py-4 text-sm text-cream/75">
           The public site reads products from <code>src/content/products.ts</code> (PRODUCT_SOURCE=files). This list
           shows the database.
         </p>
       )}
 
       {products.length === 0 ? (
-        <p className="text-ink-muted">The database has no products yet. Run npm run db:import-products.</p>
+        <p className="text-cream/75">The database has no products yet. Run npm run db:import-products.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
             <caption className="sr-only">Products in the database</caption>
             <thead>
-              <tr className="border-b border-navy/20">
+              <tr className="border-b border-cream/20">
                 <th scope="col" className="py-3 pr-4">Product</th>
                 <th scope="col" className="py-3 pr-4">Status</th>
                 <th scope="col" className="py-3 pr-4">Availability</th>
@@ -71,14 +71,14 @@ async function ProductList() {
               {products.map((p) => {
                 const missing = missingForOnlineSale(p);
                 return (
-                  <tr key={p.slug} className="border-b border-navy/10 align-top">
-                    <th scope="row" className="py-3 pr-4 font-semibold text-navy">
-                      <Link href={`/admin/products/${p.slug}`} className="underline decoration-gold underline-offset-4 hover:text-red">
+                  <tr key={p.slug} className="border-b border-cream/10 align-top">
+                    <th scope="row" className="py-3 pr-4 font-semibold text-cream">
+                      <Link href={`/admin/products/${p.slug}`} className="underline decoration-gold underline-offset-4 hover:text-gold">
                         {p.name}
                       </Link>{" "}
-                      <span className="font-normal text-ink-muted">{p.category}</span>
-                      {drafts.has(p.slug) && <span className="ml-2 label-caps text-[0.7rem] text-red">Unpublished draft</span>}
-                      <span className="block font-mono text-xs font-normal text-ink-muted">{p.slug}</span>
+                      <span className="font-normal text-cream/75">{p.category}</span>
+                      {drafts.has(p.slug) && <span className="ml-2 label-caps text-[0.7rem] text-gold">Unpublished draft</span>}
+                      <span className="block font-mono text-xs font-normal text-cream/75">{p.slug}</span>
                     </th>
                     <td className="py-3 pr-4">{p.status === "published" ? "Published" : "Draft"}</td>
                     <td className="py-3 pr-4">{p.availability}</td>

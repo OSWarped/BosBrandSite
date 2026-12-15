@@ -11,7 +11,7 @@ const STATUS_LABEL = { cancelled: "Cancelled", tentative: "Tentative", scheduled
 export function EventList({ events, tone = "light" }: { events: Event[]; tone?: "light" | "dark" }) {
   const dark = tone === "dark";
   return (
-    <ol className={cx("divide-y border-y", dark ? "divide-cream/15 border-cream/15" : "divide-navy/15 border-navy/15")}>
+    <ol className={cx("divide-y border-y", dark ? "divide-cream/15 border-cream/15" : "divide-cream/15 border-cream/15")}>
       {events.map((e) => {
         const cancelled = e.status === "cancelled";
         const status = STATUS_LABEL[e.status];
@@ -22,12 +22,12 @@ export function EventList({ events, tone = "light" }: { events: Event[]; tone?: 
             </p>
             <div>
               <p className={cx("font-semibold", cancelled && "line-through decoration-red")}>{e.market.name}</p>
-              <p className={dark ? "text-cream/75" : "text-ink-muted"}>
+              <p className={dark ? "text-cream/75" : "text-cream/75"}>
                 {formatTimeRange(e.startTime, e.endTime)} · {e.market.address.city}, {e.market.address.state}
               </p>
               {(status || e.note) && (
                 <p className="mt-1 text-sm">
-                  {status && <span className={cx("label-caps mr-2 text-[0.6875rem]", dark ? "text-gold" : "text-red")}>{status}</span>}
+                  {status && <span className={cx("label-caps mr-2 text-[0.6875rem]", dark ? "text-gold" : "text-red-soft")}>{status}</span>}
                   {e.note}
                 </p>
               )}
@@ -37,7 +37,7 @@ export function EventList({ events, tone = "light" }: { events: Event[]; tone?: 
                 href={e.market.directionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cx("inline-flex items-center gap-2 text-sm underline underline-offset-4", dark ? "hover:text-gold" : "hover:text-red")}
+                className={cx("inline-flex items-center gap-2 text-sm underline underline-offset-4", dark ? "hover:text-gold" : "hover:text-gold")}
               >
                 <MapPinIcon className="size-4" />
                 Directions<span className="sr-only"> to {e.market.name} (opens in a new tab)</span>

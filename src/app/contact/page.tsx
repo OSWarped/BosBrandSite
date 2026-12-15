@@ -46,21 +46,21 @@ export default function ContactPage() {
             {(email) => (
               <div>
                 <h2 className="label-caps text-[0.75rem]">Email</h2>
-                <a href={`mailto:${email}`} className="mt-3 inline-block underline underline-offset-4 hover:text-red">
+                <a href={`mailto:${email}`} className="mt-3 inline-block underline underline-offset-4 hover:text-gold">
                   {email}
                 </a>
               </div>
             )}
           </Pending>
 
-          <div className="border-t border-navy/15 pt-8 text-ink-muted">
+          <div className="border-t border-cream/15 pt-8 text-cream/75">
             <p>
               Looking for us in person? See our{" "}
-              <Link href="/find-us" className="underline underline-offset-4 hover:text-red">
+              <Link href="/find-us" className="underline underline-offset-4 hover:text-gold">
                 farmers market schedule
               </Link>
               . Quick answers may be in our{" "}
-              <Link href="/faq" className="underline underline-offset-4 hover:text-red">
+              <Link href="/faq" className="underline underline-offset-4 hover:text-gold">
                 FAQ
               </Link>
               .

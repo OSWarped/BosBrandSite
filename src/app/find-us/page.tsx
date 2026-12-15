@@ -71,7 +71,7 @@ export default function FindUsPage() {
         lede="Bo’s is starting close to home, at local farmers markets. Here’s where we’ll be."
       />
 
-      <section aria-labelledby="upcoming" className="bg-cream py-20 lg:py-24">
+      <section aria-labelledby="upcoming" className="bg-navy py-20 lg:py-24">
         <Container className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <SectionHeading
@@ -93,7 +93,7 @@ export default function FindUsPage() {
       </section>
 
       {markets.length > 0 && (
-        <section aria-labelledby="markets" className="bg-paper py-20 lg:py-24">
+        <section aria-labelledby="markets" className="bg-navy-soft py-20 lg:py-24">
           <Container>
             <SectionHeading
               id="markets"
@@ -102,10 +102,10 @@ export default function FindUsPage() {
             />
             <ul className="mt-12 grid gap-10 md:grid-cols-2">
               {markets.map((m) => (
-                <li key={m.id} className="border-t border-navy/20 pt-6">
+                <li key={m.id} className="border-t border-cream/20 pt-6">
                   <h3 className="font-serif text-title">{m.name}</h3>
                   {m.description && (
-                    <p className="mt-2 text-ink-muted">{m.description}</p>
+                    <p className="mt-2 text-cream/75">{m.description}</p>
                   )}
                   <address className="mt-4 not-italic">
                     {m.address.street}
@@ -113,7 +113,7 @@ export default function FindUsPage() {
                     {m.address.city}, {m.address.state} {m.address.postalCode}
                   </address>
                   {m.regularSchedule && (
-                    <p className="mt-2 text-ink-muted">{m.regularSchedule}</p>
+                    <p className="mt-2 text-cream/75">{m.regularSchedule}</p>
                   )}
                   <p className="mt-4 flex flex-wrap gap-6 text-sm">
                     {m.directionsUrl && (
@@ -121,7 +121,7 @@ export default function FindUsPage() {
                         href={m.directionsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline underline-offset-4 hover:text-red"
+                        className="underline underline-offset-4 hover:text-gold"
                       >
                         Directions
                         <span className="sr-only">
@@ -135,7 +135,7 @@ export default function FindUsPage() {
                         href={m.websiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline underline-offset-4 hover:text-red"
+                        className="underline underline-offset-4 hover:text-gold"
                       >
                         Market website
                         <span className="sr-only">
@@ -155,7 +155,7 @@ export default function FindUsPage() {
       {partners.length > 0 && (
         <section
           aria-labelledby="retailers"
-          className="bg-cream py-20 lg:py-24"
+          className="bg-navy py-20 lg:py-24"
         >
           <Container>
             <SectionHeading
@@ -165,9 +165,9 @@ export default function FindUsPage() {
             />
             <ul className="mt-12 grid gap-10 md:grid-cols-3">
               {partners.map((p) => (
-                <li key={p.id} className="border-t border-navy/20 pt-6">
+                <li key={p.id} className="border-t border-cream/20 pt-6">
                   <h3 className="font-serif text-xl">{p.name}</h3>
-                  <address className="mt-3 not-italic text-ink-muted">
+                  <address className="mt-3 not-italic text-cream/75">
                     {p.address.street}
                     <br />
                     {p.address.city}, {p.address.state} {p.address.postalCode}
@@ -177,7 +177,7 @@ export default function FindUsPage() {
                       href={p.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 inline-block text-sm underline underline-offset-4 hover:text-red"
+                      className="mt-3 inline-block text-sm underline underline-offset-4 hover:text-gold"
                     >
                       Visit website
                       <span className="sr-only">
@@ -195,7 +195,7 @@ export default function FindUsPage() {
 
       <section
         aria-labelledby="partner-with-us"
-        className="bg-navy py-20 text-cream"
+        className="bg-navy-soft py-20 text-cream"
       >
         <Container className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
           <div>

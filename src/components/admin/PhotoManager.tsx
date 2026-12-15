@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/primitives";
 import type { ImageAsset } from "@/content/schema";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
-const link = "underline decoration-gold underline-offset-4 hover:text-red disabled:opacity-60";
+const link = "underline decoration-gold underline-offset-4 hover:text-gold disabled:opacity-60";
 
 type Message = { error: boolean; text: string } | null;
 
@@ -52,7 +52,7 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
   return (
     <div className="space-y-6">
       {message && (
-        <p role={message.error ? "alert" : "status"} className={message.error ? "font-semibold text-red" : "font-semibold text-navy"}>
+        <p role={message.error ? "alert" : "status"} className={message.error ? "font-semibold text-red-soft" : "font-semibold text-cream"}>
           {message.text}
         </p>
       )}
@@ -60,14 +60,14 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
       <ol className="space-y-4">
         {images.map((image, i) => (
           <li key={image.kind === "image" ? image.src : `placeholder-${i}`}>
-            <fieldset className="grid gap-4 border border-navy/15 bg-paper p-4 sm:grid-cols-[8rem_1fr]">
-              <legend className="px-2 font-semibold text-navy">
+            <fieldset className="grid gap-4 border border-cream/15 bg-navy-soft p-4 sm:grid-cols-[8rem_1fr]">
+              <legend className="px-2 font-semibold text-cream">
                 Photo {i + 1}
                 {i === 0 && " (main)"}
               </legend>
               {image.kind === "image" ? (
                 <>
-                  <Image src={image.src} alt="" width={image.width} height={image.height} sizes="8rem" className="h-auto w-32 border border-navy/10" />
+                  <Image src={image.src} alt="" width={image.width} height={image.height} sizes="8rem" className="h-auto w-32 border border-cream/10" />
                   <div className="space-y-3">
                     <form
                       className="space-y-2"
@@ -79,7 +79,7 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
                       <label htmlFor={`alt-${i}`} className="label-caps text-[0.75rem]">
                         Description (alt text)
                       </label>
-                      <textarea id={`alt-${i}`} name="alt" defaultValue={image.alt} rows={2} maxLength={250} className="block w-full border border-navy/40 bg-cream px-3 py-2" />
+                      <textarea id={`alt-${i}`} name="alt" defaultValue={image.alt} rows={2} maxLength={250} className="block w-full border border-cream/40 bg-navy px-3 py-2" />
                       <button type="submit" disabled={pending} className={link}>
                         Save description
                       </button>
@@ -115,7 +115,7 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-ink-muted sm:col-span-2">Placeholder: “{image.label}”. Upload a photo to replace it.</p>
+                <p className="text-sm text-cream/75 sm:col-span-2">Placeholder: “{image.label}”. Upload a photo to replace it.</p>
               )}
             </fieldset>
           </li>
@@ -123,14 +123,14 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
       </ol>
 
       {uploadsEnabled ? (
-        <form onSubmit={submitUpload()} className="space-y-4 border border-navy/15 bg-paper p-6">
-          <p className="font-semibold text-navy">Add a photo</p>
+        <form onSubmit={submitUpload()} className="space-y-4 border border-cream/15 bg-navy-soft p-6">
+          <p className="font-semibold text-cream">Add a photo</p>
           <div>
             <label htmlFor="photo-file" className="label-caps text-[0.75rem]">
               Photo
             </label>
             <input id="photo-file" type="file" name="file" accept={ACCEPT} required className="mt-2 block" aria-describedby="photo-file-hint" />
-            <p id="photo-file-hint" className="mt-2 text-sm text-ink-muted">
+            <p id="photo-file-hint" className="mt-2 text-sm text-cream/75">
               JPEG, PNG or WebP, up to 9 MB. Location and other hidden data are removed.
             </p>
           </div>
@@ -145,9 +145,9 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
               rows={2}
               maxLength={250}
               aria-describedby="photo-alt-hint"
-              className="mt-2 block w-full border border-navy/40 bg-cream px-3 py-2"
+              className="mt-2 block w-full border border-cream/40 bg-navy px-3 py-2"
             />
-            <p id="photo-alt-hint" className="mt-2 text-sm text-ink-muted">
+            <p id="photo-alt-hint" className="mt-2 text-sm text-cream/75">
               What the photo shows, for people who can’t see it, e.g. “A 4 oz jar of The Original with a gold lid”.
             </p>
           </div>
@@ -156,7 +156,7 @@ export function PhotoManager({ slug, images, uploadsEnabled }: { slug: string; i
           </button>
         </form>
       ) : (
-        <p className="text-sm text-ink-muted">Uploads are switched off on this server (UPLOADS_PATH isn’t set).</p>
+        <p className="text-sm text-cream/75">Uploads are switched off on this server (UPLOADS_PATH isn’t set).</p>
       )}
     </div>
   );

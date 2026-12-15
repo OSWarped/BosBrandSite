@@ -46,7 +46,7 @@ export function ProductEditForm({
       {state.status !== "idle" && (
         <p
           role={state.status === "error" ? "alert" : "status"}
-          className={`border-l-2 px-5 py-4 font-semibold ${state.status === "error" ? "border-red text-red" : "border-gold text-navy"} bg-paper`}
+          className={`border-l-2 px-5 py-4 font-semibold ${state.status === "error" ? "border-red text-red-soft" : "border-gold text-cream"} bg-navy-soft`}
         >
           {state.message}
           {errors.form && <span className="mt-2 block font-normal whitespace-pre-wrap">{errors.form}</span>}
@@ -78,7 +78,7 @@ export function ProductEditForm({
               </label>
             ))}
           </div>
-          {errors.status && <p className="mt-2 text-sm font-semibold text-red">{errors.status}</p>}
+          {errors.status && <p className="mt-2 text-sm font-semibold text-red-soft">{errors.status}</p>}
         </fieldset>
         <SelectField {...field("availability")} label="Availability" required options={AVAILABILITY} />
         <Checkboxes name="featuredIngredients" legend="Featured ingredients" options={ingredients} chosen={chosen("featuredIngredients")} />
@@ -93,8 +93,8 @@ export function ProductEditForm({
           const isNew = i === existing;
           const priceStatus = text(key("priceStatus")) || "pending";
           return (
-            <fieldset key={i} className="space-y-5 border border-navy/15 bg-paper p-6">
-              <legend className="px-2 font-semibold text-navy">
+            <fieldset key={i} className="space-y-5 border border-cream/15 bg-navy-soft p-6">
+              <legend className="px-2 font-semibold text-cream">
                 {isNew ? "Add a size (optional)" : `${text(key("sizeLabel")) || "Size"}, SKU ${text(key("sku"))}`}
               </legend>
               {isNew ? (
@@ -139,7 +139,7 @@ export function ProductEditForm({
 
       <fieldset className="space-y-8">
         <legend className="font-serif text-title">Label and safety information</legend>
-        <p className="text-sm text-ink-muted">
+        <p className="text-sm text-cream/75">
           Copy these exactly from the approved label. Only confirmed facts appear on the site. Changing a fact clears the label
           approval or safety review that depends on it; give those again from the panel beside the form.
         </p>
@@ -223,8 +223,8 @@ function Fact({
 }) {
   const status = text(`${name}Status`) || "pending";
   return (
-    <fieldset className="space-y-5 border border-navy/15 bg-paper p-6">
-      <legend className="px-2 font-semibold text-navy">{legend}</legend>
+    <fieldset className="space-y-5 border border-cream/15 bg-navy-soft p-6">
+      <legend className="px-2 font-semibold text-cream">{legend}</legend>
       {children}
       <fieldset>
         <legend className="label-caps text-[0.75rem]">{legend}: status</legend>
@@ -238,7 +238,7 @@ function Fact({
             Not confirmed yet
           </label>
         </div>
-        {!ownField && errors[name] && <p className="mt-2 text-sm font-semibold text-red">{errors[name]}</p>}
+        {!ownField && errors[name] && <p className="mt-2 text-sm font-semibold text-red-soft">{errors[name]}</p>}
       </fieldset>
       <TextField
         id={`${name}Note`}

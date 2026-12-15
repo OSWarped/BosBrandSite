@@ -28,7 +28,7 @@ export default function EditProductPage({ params }: PageProps<"/admin/products/[
     <>
       <PageHeader eyebrow="Admin" title="Edit product" />
       <Container className="py-12">
-        <Suspense fallback={<p className="text-ink-muted">Loading…</p>}>
+        <Suspense fallback={<p className="text-cream/75">Loading…</p>}>
           <Editor params={params} />
         </Suspense>
       </Container>
@@ -57,13 +57,13 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
     <div className="grid gap-14 lg:grid-cols-12">
       <div className="space-y-10 lg:col-span-8">
         <p>
-          <Link href="/admin" className="underline decoration-gold underline-offset-4 hover:text-red">
+          <Link href="/admin" className="underline decoration-gold underline-offset-4 hover:text-gold">
             All products
           </Link>
         </p>
         <h2 className="font-display text-display">{current.name}</h2>
         {fromFiles && (
-          <p role="note" className="border-l-2 border-red bg-paper px-5 py-4 text-sm">
+          <p role="note" className="border-l-2 border-red bg-navy-soft px-5 py-4 text-sm">
             The public site reads products from the files (PRODUCT_SOURCE=files), so publishing here won’t change it.
           </p>
         )}
@@ -78,22 +78,22 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
           <h2 id="photos-title" className="font-serif text-title">
             Photos
           </h2>
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm text-cream/75">
             The first photo is the main one on product pages, product cards and social previews. Changes go into the draft.
           </p>
           <PhotoManager slug={slug} images={current.images} uploadsEnabled={Boolean(getEnv().UPLOADS_PATH)} />
         </section>
-        <p className="text-sm text-ink-muted">The web address and the QR code aren’t editable here.</p>
+        <p className="text-sm text-cream/75">The web address and the QR code aren’t editable here.</p>
       </div>
 
       <aside className="space-y-10 lg:col-span-4">
-        <section aria-labelledby="draft-title" className="space-y-5 border border-gold/50 bg-paper p-6">
+        <section aria-labelledby="draft-title" className="space-y-5 border border-gold/50 bg-navy-soft p-6">
           <h2 id="draft-title" className="font-serif text-title">
             {draft ? "Draft" : "No draft"}
           </h2>
           {draft ? (
             <>
-              <p className="text-sm text-ink-muted">
+              <p className="text-sm text-cream/75">
                 Saved by {draft.updatedBy}, {when(draft.updatedAt)}. Not live yet.
               </p>
               <div className="flex flex-wrap gap-3">
@@ -108,7 +108,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
               </div>
               {problems.length > 0 && (
                 <div className="text-sm">
-                  <p className="font-semibold text-red">Before publishing:</p>
+                  <p className="font-semibold text-red-soft">Before publishing:</p>
                   <ul className="mt-2 list-disc pl-5">
                     {problems.map((p) => (
                       <li key={p}>{p}</li>
@@ -118,22 +118,22 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
               )}
             </>
           ) : (
-            <p className="text-sm text-ink-muted">The form shows the live version. Saving a change creates a draft.</p>
+            <p className="text-sm text-cream/75">The form shows the live version. Saving a change creates a draft.</p>
           )}
           {/* Always mounted, so its confirmation survives the draft disappearing on publish. */}
           <PublishPanel slug={slug} hasDraft={Boolean(draft)} />
         </section>
 
-        <section aria-labelledby="signoff-title" className="space-y-4 border border-gold/50 bg-paper p-6">
+        <section aria-labelledby="signoff-title" className="space-y-4 border border-gold/50 bg-navy-soft p-6">
           <h2 id="signoff-title" className="font-serif text-title">
             Sign-offs
           </h2>
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm text-cream/75">
             Needed before a product can be sold online. They’re given on the draft and go live when it’s published. Check the
             preview against the printed label first.
           </p>
           {reminders.length > 0 && (
-            <div role="note" className="border-l-2 border-red bg-cream px-4 py-3 text-sm">
+            <div role="note" className="border-l-2 border-red bg-navy px-4 py-3 text-sm">
               <p className="font-semibold">Allergen reminder</p>
               <ul className="mt-1 list-disc pl-5">
                 {reminders.map((r) => (

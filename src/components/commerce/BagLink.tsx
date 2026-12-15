@@ -13,7 +13,7 @@ export function BagLink() {
     <Link
       href="/cart"
       aria-label={label}
-      className="relative inline-flex size-11 items-center justify-center text-navy transition-colors hover:text-red"
+      className="relative inline-flex size-11 items-center justify-center text-cream transition-colors hover:text-gold"
     >
       <BagIcon className="size-6" />
       {count > 0 && (

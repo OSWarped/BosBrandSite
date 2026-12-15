@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <div className="bg-cream">{children}</div>;
+  return <div className="bg-navy">{children}</div>;
 }

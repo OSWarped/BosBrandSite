@@ -15,7 +15,7 @@ export async function AnnouncementBar() {
   if (announcements.length === 0) return null;
 
   return (
-    <aside aria-label="Announcements" className="bg-navy text-cream">
+    <aside aria-label="Announcements" className="bg-navy-soft text-cream">
       <ul className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-1 px-6 py-2.5 text-center">
         {announcements.map((a) => (
           <li key={a.id} className="text-[0.8125rem] tracking-[0.08em]">

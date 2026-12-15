@@ -28,7 +28,7 @@ export function NavList({ items, pathname = null, variant, onNavigate }: NavList
               aria-current={active ? "page" : undefined}
               className={cx(
                 variant === "desktop"
-                  ? "relative py-2 text-[0.9375rem] font-medium tracking-wide text-navy transition-colors hover:text-red after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-red after:transition-transform after:duration-300"
+                  ? "relative py-2 text-[0.9375rem] font-medium tracking-wide text-cream transition-colors hover:text-gold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-red after:transition-transform after:duration-300"
                   : "block border-b border-cream/15 py-5 font-serif text-3xl text-cream transition-colors hover:text-gold",
                 variant === "desktop" && (active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100"),
                 variant === "mobile" && active && "text-gold",

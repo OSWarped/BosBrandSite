@@ -27,7 +27,7 @@ export function NewsletterForm({ tone }: { tone: "light" | "dark" }) {
 
   if (state.status === "success") {
     return (
-      <p ref={statusRef} tabIndex={-1} role="status" className={cx("font-serif text-xl focus:outline-none", dark ? "text-cream" : "text-navy")}>
+      <p ref={statusRef} tabIndex={-1} role="status" className={cx("font-serif text-xl focus:outline-none", dark ? "text-cream" : "text-cream")}>
         {state.message}
       </p>
     );
@@ -35,7 +35,7 @@ export function NewsletterForm({ tone }: { tone: "light" | "dark" }) {
 
   return (
     <form action={action} noValidate className="relative" key={state.values?.email ?? ""}>
-      <label htmlFor={`${id}-email`} className={cx("label-caps text-[0.75rem]", dark ? "text-cream" : "text-navy")}>
+      <label htmlFor={`${id}-email`} className={cx("label-caps text-[0.75rem]", dark ? "text-cream" : "text-cream")}>
         Email address
       </label>
       <div className="mt-2 flex flex-col gap-3 sm:flex-row">
@@ -54,8 +54,8 @@ export function NewsletterForm({ tone }: { tone: "light" | "dark" }) {
             "min-h-12 w-full rounded-xs border px-4 py-3 sm:max-w-sm",
             dark
               ? "border-cream/40 bg-navy-soft text-cream placeholder:text-cream/60 focus:border-cream"
-              : "border-navy/40 bg-paper text-navy placeholder:text-ink-muted/80 focus:border-navy",
-            "aria-[invalid=true]:border-red",
+              : "border-cream/40 bg-navy-soft text-cream placeholder:text-cream/50 focus:border-cream",
+            "aria-[invalid=true]:border-red-soft",
           )}
         />
         <button
@@ -67,15 +67,15 @@ export function NewsletterForm({ tone }: { tone: "light" | "dark" }) {
         </button>
       </div>
       {error && (
-        <p id={`${id}-error`} role="alert" className={cx("mt-2 text-sm font-semibold", dark ? "text-cream" : "text-red")}>
+        <p id={`${id}-error`} role="alert" className={cx("mt-2 text-sm font-semibold", dark ? "text-cream" : "text-red-soft")}>
           {dark && <span aria-hidden="true" className="mr-2 inline-block size-1.5 rotate-45 bg-red align-middle" />}
           {error}
         </p>
       )}
       <SpamFields />
-      <p id={`${id}-consent`} className={cx("mt-3 text-sm", dark ? "text-cream/70" : "text-ink-muted")}>
+      <p id={`${id}-consent`} className={cx("mt-3 text-sm", dark ? "text-cream/70" : "text-cream/75")}>
         By subscribing, you agree to receive marketing emails from Bo’s. Unsubscribe at any time. See our{" "}
-        <Link href="/privacy" className={cx("underline underline-offset-4", dark ? "hover:text-gold" : "hover:text-red")}>
+        <Link href="/privacy" className={cx("underline underline-offset-4", dark ? "hover:text-gold" : "hover:text-gold")}>
           Privacy Policy
         </Link>
         .

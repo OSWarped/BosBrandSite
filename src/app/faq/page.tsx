@@ -22,24 +22,24 @@ export default function FaqPage() {
 
       <Container className="max-w-3xl py-16 lg:py-24">
         {features.commerce && features.regulatoryMode === "cottage" && (
-          <p role="note" className="mb-12 border-l-2 border-gold bg-paper px-5 py-4 text-ink-muted">
+          <p role="note" className="mb-12 border-l-2 border-gold bg-navy-soft px-5 py-4 text-cream/75">
             {COTTAGE_FOOD_NOTICE}
           </p>
         )}
         {faqs.length === 0 ? (
           <EmptyState title="Answers coming soon">In the meantime, feel free to send us a question.</EmptyState>
         ) : (
-          <div className="divide-y divide-navy/15 border-y border-navy/15">
+          <div className="divide-y divide-cream/15 border-y border-cream/15">
             {faqs.map((faq) => (
               <details key={faq.id} id={faq.id} className="group py-2" name="faq">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-serif text-xl marker:hidden hover:text-red [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-serif text-xl marker:hidden hover:text-gold [&::-webkit-details-marker]:hidden">
                   {faq.question}
                   <span aria-hidden="true" className="relative size-4 shrink-0">
                     <span className="absolute inset-x-0 top-1/2 h-px bg-current" />
                     <span className="absolute inset-y-0 left-1/2 w-px bg-current transition-transform duration-300 group-open:scale-y-0" />
                   </span>
                 </summary>
-                <p className="pb-6 text-lg text-ink-muted">{faq.answer.value}</p>
+                <p className="pb-6 text-lg text-cream/75">{faq.answer.value}</p>
               </details>
             ))}
           </div>

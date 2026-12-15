@@ -39,10 +39,10 @@ export function FeedbackForm({ connected, products, initialProduct }: Props) {
 
   if (state.status === "success") {
     return (
-      <div ref={successRef} tabIndex={-1} role="status" className="border border-gold/60 bg-paper p-10 focus:outline-none">
-        <p className="label-caps text-red">Feedback sent</p>
+      <div ref={successRef} tabIndex={-1} role="status" className="border border-gold/60 bg-navy-soft p-10 focus:outline-none">
+        <p className="label-caps text-gold">Feedback sent</p>
         <h2 className="mt-4 font-serif text-headline">Thank you!</h2>
-        <p className="mt-4 text-lede text-ink-muted">We read every message. If you left your email, we’ll be in touch if we have questions.</p>
+        <p className="mt-4 text-lede text-cream/75">We read every message. If you left your email, we’ll be in touch if we have questions.</p>
       </div>
     );
   }
@@ -59,7 +59,7 @@ export function FeedbackForm({ connected, products, initialProduct }: Props) {
       aria-describedby={connected ? undefined : "feedback-not-connected"}
     >
       {state.status === "error" && state.message && (
-        <p data-form-error tabIndex={-1} role="alert" className="border-l-2 border-red bg-paper px-5 py-4 font-semibold text-red focus:outline-none">
+        <p data-form-error tabIndex={-1} role="alert" className="border-l-2 border-red bg-navy-soft px-5 py-4 font-semibold text-red-soft focus:outline-none">
           {state.message}
         </p>
       )}
@@ -100,12 +100,12 @@ export function FeedbackForm({ connected, products, initialProduct }: Props) {
       <fieldset disabled={!connected}>
         <legend className="label-caps text-[0.75rem]">
           How would you rate it?
-          <span className="ml-2 font-normal tracking-normal normal-case text-ink-muted">(optional)</span>
+          <span className="ml-2 font-normal tracking-normal normal-case text-cream/75">(optional)</span>
         </legend>
         <div className="mt-3 flex flex-wrap gap-3">
           {["1", "2", "3", "4", "5"].map((n) => (
-            <label key={n} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xs border border-navy/30 px-4 has-checked:border-navy has-checked:bg-cream">
-              <input type="radio" name="rating" value={n} defaultChecked={values.rating === n} className="accent-navy" />
+            <label key={n} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xs border border-cream/30 px-4 has-checked:border-cream has-checked:bg-navy-raised">
+              <input type="radio" name="rating" value={n} defaultChecked={values.rating === n} className="accent-gold" />
               <span>
                 {n}
                 <span className="sr-only"> out of 5</span>
@@ -113,7 +113,7 @@ export function FeedbackForm({ connected, products, initialProduct }: Props) {
             </label>
           ))}
         </div>
-        {errors.rating && <p className="mt-2 text-sm font-semibold text-red">{errors.rating}</p>}
+        {errors.rating && <p className="mt-2 text-sm font-semibold text-red-soft">{errors.rating}</p>}
       </fieldset>
 
       <TextAreaField id="message" label="Your feedback" required maxLength={5000} rows={6} defaultValue={values.message} error={errors.message} disabled={!connected} />
@@ -135,16 +135,16 @@ export function FeedbackForm({ connected, products, initialProduct }: Props) {
 
       <SpamFields />
 
-      <p className="text-sm text-ink-muted">
+      <p className="text-sm text-cream/75">
         Your feedback goes privately to the Bo’s family and is never published. See our{" "}
-        <Link href="/privacy" className="underline underline-offset-4 hover:text-red">
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-gold">
           Privacy Policy
         </Link>
         .
       </p>
 
       {!connected && (
-        <p id="feedback-not-connected" role="note" className="border-l-2 border-red bg-paper px-5 py-4 text-ink-muted">
+        <p id="feedback-not-connected" role="note" className="border-l-2 border-red bg-navy-soft px-5 py-4 text-cream/75">
           Our feedback form isn’t accepting messages yet. Please check back soon.
         </p>
       )}

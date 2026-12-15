@@ -14,7 +14,7 @@ const initial: CheckoutState = { status: "idle" };
 type Props = { lines: BagLine[]; options: FulfillmentOptions; testMode: boolean; cottage: boolean };
 
 const radioCard =
-  "flex cursor-pointer gap-3 rounded-xs border border-navy/30 p-4 has-checked:border-navy has-checked:bg-cream";
+  "flex cursor-pointer gap-3 rounded-xs border border-cream/30 p-4 has-checked:border-cream has-checked:bg-navy-raised";
 
 /**
  * Delivery or pickup details, then off to Stripe. The server re-checks every
@@ -48,7 +48,7 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
         <button type="button" disabled className={buttonClass("primary", "mt-6 w-full")}>
           Checkout
         </button>
-        <p className="mt-3 text-center text-sm text-ink-muted">Online ordering isn’t open yet.</p>
+        <p className="mt-3 text-center text-sm text-cream/75">Online ordering isn’t open yet.</p>
       </>
     );
   }
@@ -78,7 +78,7 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
                   value={m}
                   checked={method === m}
                   onChange={() => setMethod(m)}
-                  className="mt-1 accent-navy"
+                  className="mt-1 accent-gold"
                 />
                 <span className="font-semibold">{fulfillmentLabels[m]}</span>
               </label>
@@ -94,7 +94,7 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
 
       {method === "delivery" && delivery && (
         <div className="space-y-5">
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm text-cream/75">
             We deliver your order ourselves to {delivery.areaDescription}.{" "}
             {delivery.feeCents > 0 ? `Delivery is ${formatCents(delivery.feeCents)}` : "Delivery is free"}
             {delivery.minimumOrderCents > 0 && `, with a ${formatCents(delivery.minimumOrderCents)} minimum order`}.
@@ -133,12 +133,12 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
                       value={l.id}
                       checked={location.id === l.id}
                       onChange={() => setLocationId(l.id)}
-                      className="mt-1 accent-navy"
+                      className="mt-1 accent-gold"
                     />
                     <span>
                       <span className="block font-semibold">{l.name}</span>
-                      <span className="block text-sm text-ink-muted">{l.description}</span>
-                      {l.address && <span className="block text-sm text-ink-muted">{l.address}</span>}
+                      <span className="block text-sm text-cream/75">{l.description}</span>
+                      {l.address && <span className="block text-sm text-cream/75">{l.address}</span>}
                     </span>
                   </label>
                 ))}
@@ -148,8 +148,8 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
             <div className="text-sm">
               <input type="hidden" name="location" value={location.id} />
               <p className="font-semibold">{location.name}</p>
-              <p className="text-ink-muted">{location.description}</p>
-              {location.address && <p className="text-ink-muted">{location.address}</p>}
+              <p className="text-cream/75">{location.description}</p>
+              {location.address && <p className="text-cream/75">{location.address}</p>}
             </div>
           )}
           <SelectField
@@ -165,15 +165,15 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
       )}
 
       {state.status === "error" && (
-        <p ref={errorRef} tabIndex={-1} role="alert" className="mt-6 border-l-2 border-red bg-cream px-4 py-3 text-sm focus:outline-none">
+        <p ref={errorRef} tabIndex={-1} role="alert" className="mt-6 border-l-2 border-red bg-navy px-4 py-3 text-sm focus:outline-none">
           {state.message}
         </p>
       )}
 
       {cottage && (
-        <div className="mt-6 border border-navy/30 p-4 text-sm">
+        <div className="mt-6 border border-cream/30 p-4 text-sm">
           <p className="font-semibold">{COTTAGE_FOOD_DISCLOSURE}</p>
-          <p className="mt-2 text-ink-muted">
+          <p className="mt-2 text-cream/75">
             Full label information, including ingredients and allergens, is on each product’s page.
           </p>
         </div>
@@ -182,9 +182,9 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
       <button type="submit" disabled={pending} className={buttonClass("primary", "mt-6 w-full")}>
         {pending ? "Opening secure checkout…" : "Checkout"}
       </button>
-      <p className="mt-3 text-center text-sm text-ink-muted">You’ll pay securely on Stripe.</p>
+      <p className="mt-3 text-center text-sm text-cream/75">You’ll pay securely on Stripe.</p>
       {testMode && (
-        <p className="mt-3 border border-dashed border-red px-3 py-2 text-center text-sm text-red-deep">
+        <p className="mt-3 border border-dashed border-red px-3 py-2 text-center text-sm text-red-soft">
           Test mode: no real payments are taken.
         </p>
       )}

@@ -13,10 +13,10 @@ export function SiteHeader() {
   const site = getSite();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-navy/10 bg-cream/95 backdrop-blur-sm supports-[backdrop-filter]:bg-cream/85">
+    <header className="sticky top-0 z-40 border-b border-cream/10 bg-navy/95 backdrop-blur-sm supports-[backdrop-filter]:bg-navy/85">
       <Container className="flex h-20 items-center justify-between gap-6 lg:h-24">
         <Link href="/" className="-my-2 block shrink-0" aria-label="Bo’s home">
-          <Logo variant="wordmark" alt="" preload className="h-14 w-auto lg:h-16" />
+          <Logo variant="wordmark-cream" alt="" preload className="h-14 w-auto lg:h-16" />
         </Link>
 
         <nav aria-label="Main" className="ml-auto hidden lg:block">

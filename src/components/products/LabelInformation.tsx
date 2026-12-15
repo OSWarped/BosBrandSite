@@ -6,9 +6,9 @@ import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1 border-t border-navy/15 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
-      <dt className="label-caps pt-0.5 text-[0.75rem] text-navy">{term}</dt>
-      <dd className="text-ink-muted">{children}</dd>
+    <div className="grid gap-1 border-t border-cream/15 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+      <dt className="label-caps pt-0.5 text-[0.75rem] text-cream">{term}</dt>
+      <dd className="text-cream/75">{children}</dd>
     </div>
   );
 }
@@ -26,7 +26,7 @@ export function LabelInformation({ product, cottage }: { product: Product; cotta
       <h2 id="label-information-title" className="font-serif text-title">
         Label information
       </h2>
-      <dl className="mt-4 border-b border-navy/15">
+      <dl className="mt-4 border-b border-cream/15">
         <Row term="Product">
           {product.name} {product.category}
         </Row>
@@ -40,7 +40,7 @@ export function LabelInformation({ product, cottage }: { product: Product; cotta
           <Pending value={product.allergens} fallback="Allergen statement coming soon. Please check the jar label.">
             {(a) => (
               <>
-                <span className="font-semibold text-navy">{a.statement ?? `Contains ${listToSentence(a.contains)}.`}</span>
+                <span className="font-semibold text-cream">{a.statement ?? `Contains ${listToSentence(a.contains)}.`}</span>
                 {a.crossContact && <span className="mt-1 block">{a.crossContact}</span>}
               </>
             )}
@@ -53,7 +53,7 @@ export function LabelInformation({ product, cottage }: { product: Product; cotta
           </Pending>
         </Row>
       </dl>
-      {cottage && <p className="mt-6 border border-navy/30 p-4 text-sm font-semibold text-navy">{COTTAGE_FOOD_DISCLOSURE}</p>}
+      {cottage && <p className="mt-6 border border-cream/30 p-4 text-sm font-semibold text-cream">{COTTAGE_FOOD_DISCLOSURE}</p>}
     </section>
   );
 }

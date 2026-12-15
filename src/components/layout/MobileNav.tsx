@@ -36,7 +36,7 @@ export function MobileNav({ items, tagline }: { items: NavItem[]; tagline: strin
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls={id}
-        className="-mr-2 inline-flex size-11 items-center justify-center text-navy lg:hidden"
+        className="-mr-2 inline-flex size-11 items-center justify-center text-cream lg:hidden"
       >
         <MenuIcon className="size-7" />
         <span className="sr-only">Open menu</span>
@@ -51,7 +51,7 @@ export function MobileNav({ items, tagline }: { items: NavItem[]; tagline: strin
           // Safari doesn't focus buttons on click, so the dialog can't restore focus by itself.
           toggleRef.current?.focus();
         }}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-navy p-0 text-cream backdrop:bg-navy/60 open:animate-[fade_0.25s_ease-out_both]"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-navy-soft p-0 text-cream backdrop:bg-navy/60 open:animate-[fade_0.25s_ease-out_both]"
       >
         <div className="flex min-h-full flex-col px-6 pt-5 pb-10 sm:px-8">
           <div className="flex items-center justify-between">

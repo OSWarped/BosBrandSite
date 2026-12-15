@@ -85,10 +85,12 @@ These come from the brand brief and are enforced by code and tests:
 
 | Name | Hex | Used for |
 | --- | --- | --- |
-| Navy | `#071628` | Text, dark sections |
-| Cream | `#FFF0CC` | Backgrounds |
-| Red | `#D81019` | Calls to action |
-| Gold | `#C99A48` | Accents and rules |
+| Navy | `#071628` | Page background (the whole site is dark) |
+| Cream | `#FFF0CC` | Text |
+| Red | `#D81019` | Calls to action (buttons); never text, which is too dark to read on navy |
+| Gold | `#C99A48` | Accents, small labels, hover states and rules |
 | Almond | `#BD8654` | Secondary accents |
+
+Supporting tints: navy-soft `#13253B` for bands and panels, navy-raised `#1C3049` for hover and selected states, and red-soft `#F28B82` for error messages only. Printing switches to black on white.
 
 Type: Libre Caslon Display and Libre Caslon Text for headings, Source Sans 3 for body text. Tokens are defined in `src/app/globals.css`.

@@ -38,10 +38,10 @@ export function ContactForm({ connected }: { connected: boolean }) {
 
   if (state.status === "success") {
     return (
-      <div ref={successRef} tabIndex={-1} role="status" className="border border-gold/60 bg-paper p-10 focus:outline-none">
-        <p className="label-caps text-red">Message sent</p>
+      <div ref={successRef} tabIndex={-1} role="status" className="border border-gold/60 bg-navy-soft p-10 focus:outline-none">
+        <p className="label-caps text-gold">Message sent</p>
         <h2 className="mt-4 font-serif text-headline">Thank you!</h2>
-        <p className="mt-4 text-lede text-ink-muted">We’ve received your message and will get back to you soon.</p>
+        <p className="mt-4 text-lede text-cream/75">We’ve received your message and will get back to you soon.</p>
       </div>
     );
   }
@@ -61,7 +61,7 @@ export function ContactForm({ connected }: { connected: boolean }) {
       aria-describedby={connected ? undefined : "contact-not-connected"}
     >
       {state.status === "error" && state.message && (
-        <p data-form-error tabIndex={-1} role="alert" className="border-l-2 border-red bg-paper px-5 py-4 font-semibold text-red focus:outline-none">
+        <p data-form-error tabIndex={-1} role="alert" className="border-l-2 border-red bg-navy-soft px-5 py-4 font-semibold text-red-soft focus:outline-none">
           {state.message}
         </p>
       )}
@@ -94,16 +94,16 @@ export function ContactForm({ connected }: { connected: boolean }) {
 
       <SpamFields />
 
-      <p className="text-sm text-ink-muted">
+      <p className="text-sm text-cream/75">
         We’ll only use your details to reply to your message. See our{" "}
-        <Link href="/privacy" className="underline underline-offset-4 hover:text-red">
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-gold">
           Privacy Policy
         </Link>
         .
       </p>
 
       {!connected && (
-        <p id="contact-not-connected" role="note" className="border-l-2 border-red bg-paper px-5 py-4 text-ink-muted">
+        <p id="contact-not-connected" role="note" className="border-l-2 border-red bg-navy-soft px-5 py-4 text-cream/75">
           Our contact form isn’t accepting messages yet. Please check back soon.
         </p>
       )}

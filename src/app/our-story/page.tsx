@@ -52,7 +52,7 @@ export default function OurStoryPage() {
                   <h2 id={`story-${section.id}`} className="text-headline">
                     {section.heading}
                   </h2>
-                  <div className="mt-8 space-y-5 text-lede text-ink-muted">
+                  <div className="mt-8 space-y-5 text-lede text-cream/75">
                     {(paragraphs ?? ["(Not yet written.)"]).map((p) => (
                       <p key={p}>{p}</p>
                     ))}

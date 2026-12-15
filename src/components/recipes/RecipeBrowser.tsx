@@ -37,12 +37,12 @@ export function RecipeBrowser({ recipes, categories }: { recipes: SearchableReci
   const chip = (active: boolean) =>
     cx(
       "rounded-xs border px-4 py-2 text-sm transition-colors",
-      active ? "border-navy bg-navy text-cream" : "border-navy/30 text-navy hover:border-navy",
+      active ? "border-cream bg-navy-soft text-cream" : "border-cream/30 text-cream hover:border-cream",
     );
 
   return (
     <div>
-      <div role="search" className="flex flex-col gap-6 border-b border-navy/15 pb-10 lg:flex-row lg:items-end lg:justify-between">
+      <div role="search" className="flex flex-col gap-6 border-b border-cream/15 pb-10 lg:flex-row lg:items-end lg:justify-between">
         <div className="w-full max-w-md">
           <label htmlFor={searchId} className="label-caps text-[0.75rem]">
             Search recipes
@@ -54,7 +54,7 @@ export function RecipeBrowser({ recipes, categories }: { recipes: SearchableReci
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Try “smoothie” or “blueberries”"
-            className="mt-3 block w-full rounded-xs border border-navy/40 bg-paper px-4 py-3 text-navy placeholder:text-ink-muted/80 focus:border-navy"
+            className="mt-3 block w-full rounded-xs border border-cream/40 bg-navy-soft px-4 py-3 text-cream placeholder:text-cream/50 focus:border-cream"
           />
         </div>
         <fieldset>
@@ -78,7 +78,7 @@ export function RecipeBrowser({ recipes, categories }: { recipes: SearchableReci
         </fieldset>
       </div>
 
-      <p aria-live="polite" className="mt-8 text-sm text-ink-muted">
+      <p aria-live="polite" className="mt-8 text-sm text-cream/75">
         {results.length === recipes.length
           ? `${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}`
           : `${results.length} of ${recipes.length} recipes`}
@@ -93,7 +93,7 @@ export function RecipeBrowser({ recipes, categories }: { recipes: SearchableReci
               setQuery("");
               setCategory(null);
             }}
-            className="mt-4 underline underline-offset-4 hover:text-red"
+            className="mt-4 underline underline-offset-4 hover:text-gold"
           >
             Clear search
           </button>

@@ -27,19 +27,19 @@ export function AddToBag({ item }: { item: CatalogItem }) {
     <div className="flex flex-col gap-3">
       <p className="font-serif text-2xl">
         {formatCents(item.unitAmountCents)}
-        <span className="ml-3 text-base text-ink-muted">{item.sizeLabel}</span>
+        <span className="ml-3 text-base text-cream/75">{item.sizeLabel}</span>
       </p>
       <div className="flex flex-wrap items-center gap-4">
         <button type="button" onClick={add} disabled={atLimit} className={buttonClass("primary")}>
           Add to bag
         </button>
         {inBag > 0 && (
-          <Link href="/cart" className="underline decoration-red/50 underline-offset-4 hover:text-red">
+          <Link href="/cart" className="underline decoration-gold/60 underline-offset-4 hover:text-gold">
             View bag ({inBag})
           </Link>
         )}
       </div>
-      <p role="status" className="min-h-6 text-sm text-ink-muted">
+      <p role="status" className="min-h-6 text-sm text-cream/75">
         {atLimit && !message ? `You have the maximum of ${MAX_QUANTITY} in your bag.` : message}
       </p>
     </div>

@@ -32,19 +32,19 @@ export function PlaceholderMedia({
       aria-label={`Placeholder image: ${label}. Photography coming soon.`}
       className={cx(
         ASPECT[aspect],
-        "relative flex flex-col items-center justify-center gap-2 overflow-hidden border border-dashed border-almond/70 bg-cream-deep p-6 text-center text-navy",
+        "relative flex flex-col items-center justify-center gap-2 overflow-hidden border border-dashed border-almond/70 bg-navy-soft p-6 text-center text-cream",
         "bg-[repeating-linear-gradient(135deg,transparent_0_14px,rgb(201_154_72/0.12)_14px_15px)]",
         className,
       )}
     >
-      <span aria-hidden="true" className="label-caps text-[0.6875rem] text-navy/70">
+      <span aria-hidden="true" className="label-caps text-[0.6875rem] text-cream/70">
         Placeholder · Photography coming soon
       </span>
       <span aria-hidden="true" className="font-serif text-lg">
         {label}
       </span>
       {isDev && needed && (
-        <span aria-hidden="true" className="mt-2 max-w-xs text-xs text-navy/70">
+        <span aria-hidden="true" className="mt-2 max-w-xs text-xs text-cream/70">
           Needed: {needed}
         </span>
       )}

@@ -30,7 +30,7 @@ export function PublishPanel({
   const message = show && (
     <div
       role={state.status === "error" ? "alert" : "status"}
-      className={`border-l-2 bg-paper px-5 py-4 ${state.status === "error" ? "border-red text-red" : "border-gold text-navy"}`}
+      className={`border-l-2 bg-navy-soft px-5 py-4 ${state.status === "error" ? "border-red text-red-soft" : "border-gold text-cream"}`}
     >
       <p className="font-semibold">{state.message}</p>
       {state.problems && (

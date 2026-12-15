@@ -47,13 +47,13 @@ function SignOff({ slug, kind, approved, blockers }: { slug: string; kind: Kind;
   const [state, action, pending] = useActionState(setProductSignOff.bind(null, slug, kind, !approved), initialState);
   const copy = COPY[kind];
   return (
-    <form action={action} className="space-y-3 border-t border-navy/10 pt-4">
+    <form action={action} className="space-y-3 border-t border-cream/10 pt-4">
       <p className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-semibold text-navy">{copy.title}</span>
-        <span className={approved ? "font-semibold text-navy" : "text-ink-muted"}>{approved ? "Given" : "Not given"}</span>
+        <span className="font-semibold text-cream">{copy.title}</span>
+        <span className={approved ? "font-semibold text-cream" : "text-cream/75"}>{approved ? "Given" : "Not given"}</span>
       </p>
       {state.status !== "idle" && (
-        <div role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-sm text-red" : "text-sm text-navy"}>
+        <div role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-sm text-red-soft" : "text-sm text-cream"}>
           <p className="font-semibold">{state.message}</p>
           {state.problems && (
             <ul className="mt-1 list-disc pl-5">
@@ -69,7 +69,7 @@ function SignOff({ slug, kind, approved, blockers }: { slug: string; kind: Kind;
           Withdraw {copy.title.toLowerCase()}
         </button>
       ) : blockers.length > 0 ? (
-        <p className="text-sm text-ink-muted">{blockers.join(" ")}</p>
+        <p className="text-sm text-cream/75">{blockers.join(" ")}</p>
       ) : (
         <>
           <label className="flex items-start gap-2 text-sm">

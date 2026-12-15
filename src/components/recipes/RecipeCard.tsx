@@ -21,7 +21,7 @@ export function RecipeCard({ recipe, headingLevel: H = "h3" }: { recipe: RecipeS
         sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
         className="overflow-hidden transition-transform duration-500 group-hover:-translate-y-1"
       />
-      <p className="label-caps mt-6 text-[0.75rem] text-red">{recipe.categories.join(" · ")}</p>
+      <p className="label-caps mt-6 text-[0.75rem] text-gold">{recipe.categories.join(" · ")}</p>
       <H className="mt-2 font-serif text-title">
         <Link
           href={`/recipes/${recipe.slug}`}
@@ -30,8 +30,8 @@ export function RecipeCard({ recipe, headingLevel: H = "h3" }: { recipe: RecipeS
           {recipe.title}
         </Link>
       </H>
-      <p className="mt-3 text-ink-muted">{recipe.description}</p>
-      {!recipe.complete && <p className="mt-3 text-sm text-ink-muted italic">Full recipe coming soon</p>}
+      <p className="mt-3 text-cream/75">{recipe.description}</p>
+      {!recipe.complete && <p className="mt-3 text-sm text-cream/75 italic">Full recipe coming soon</p>}
     </article>
   );
 }

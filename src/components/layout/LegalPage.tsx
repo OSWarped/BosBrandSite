@@ -20,9 +20,9 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
       />
       <Container className="max-w-3xl py-16 lg:py-24">
         {!doc.approved && (
-          <div role="note" className="mb-14 border-2 border-red bg-paper px-6 py-5">
-            <p className="label-caps text-red">Draft: pending legal review</p>
-            <p className="mt-2 text-ink-muted">
+          <div role="note" className="mb-14 border-2 border-red bg-navy-soft px-6 py-5">
+            <p className="label-caps text-gold">Draft: pending legal review</p>
+            <p className="mt-2 text-cream/75">
               This page is a placeholder template and has not yet been reviewed or approved. It will be updated before
               launch.
             </p>
@@ -32,7 +32,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           {doc.sections.map((section) => (
             <section key={section.heading}>
               <h2 className="font-serif text-title">{section.heading}</h2>
-              <div className="mt-4 space-y-4 text-lg text-ink-muted">
+              <div className="mt-4 space-y-4 text-lg text-cream/75">
                 {section.body.map((p) => (
                   <p key={p}>{p}</p>
                 ))}

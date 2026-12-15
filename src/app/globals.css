@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 /*
- * Bo's design tokens.
+ * Bo's design tokens. The site is navy with cream text throughout.
  *
- * Contrast notes (WCAG 2.2 AA):
- * - Navy on cream / cream on navy: ~16:1 — primary text pairing.
- * - Red on cream: ~4.6:1 — OK for text and CTAs; avoid red body copy at small sizes.
- * - Gold on navy: ~7:1 — OK for text on navy sections.
- * - Gold or almond on cream: ~2.3:1 — decorative only (rules, ornaments), never text.
+ * Contrast notes (WCAG 2.2 AA), on navy / navy-soft:
+ * - Cream: 16.1 / 13.7. Cream at 75% (muted text): 9.4 / 8.0.
+ * - Gold: 7.1 / 6.1. Use for accents, eyebrows and hover states.
+ * - Red: 3.5 / 3.0. Never text; red is for buttons (cream on red is 4.6)
+ *   and rules. Error messages use red-soft (7.6 / 6.5).
  */
 @theme {
   /* Official palette */
@@ -19,6 +19,8 @@
 
   /* Supporting tints derived from the palette */
   --color-navy-soft: #13253b;
+  --color-navy-raised: #1c3049;
+  --color-red-soft: #f28b82;
   --color-paper: #fff8e7;
   --color-cream-deep: #f6e3b4;
   --color-red-deep: #b00d14;
@@ -71,8 +73,9 @@
 
 @layer base {
   html {
-    color: var(--color-navy);
-    background-color: var(--color-cream);
+    color: var(--color-cream);
+    background-color: var(--color-navy);
+    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -98,18 +101,33 @@
   }
 
   ::selection {
-    background-color: var(--color-navy);
-    color: var(--color-cream);
+    background-color: var(--color-gold);
+    color: var(--color-navy);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-red);
+    outline: 3px solid var(--color-gold);
     outline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
+    }
+  }
+
+  /* Printers skip backgrounds, which would leave cream text on white paper. */
+  @media print {
+    html {
+      color-scheme: light;
+    }
+    *,
+    *::before,
+    *::after {
+      color: #000 !important;
+      background: transparent !important;
+      border-color: #999 !important;
+      box-shadow: none !important;
     }
   }
 

@@ -8,7 +8,7 @@ test.describe("site shell", () => {
       "Made in Texas. Find us at local farmers markets.",
     );
     await expect(page.getByRole("link", { name: "Bo’s home" }).first()).toBeVisible();
-    await expect(page.locator('header img[src="/branding/02_Primary_Wordmark.svg"]')).toBeVisible();
+    await expect(page.locator('header img[src="/branding/08_Master_Wordmark_Cream.svg"]').first()).toBeVisible();
     await expect(page.getByRole("contentinfo")).toContainText("Short on Ingredients. Long on Flavor.");
   });
 

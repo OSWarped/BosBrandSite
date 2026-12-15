@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { cx } from "@/components/ui/primitives";
 
 const control =
-  "mt-2 block w-full rounded-xs border border-navy/40 bg-paper px-4 py-3 text-navy placeholder:text-ink-muted/80 focus:border-navy disabled:opacity-60 aria-[invalid=true]:border-red";
+  "mt-2 block w-full rounded-xs border border-cream/40 bg-navy-soft px-4 py-3 text-cream placeholder:text-cream/50 focus:border-cream disabled:opacity-60 aria-[invalid=true]:border-red-soft";
 
 type FieldProps = { id: string; label: string; error?: string; hint?: ReactNode; required?: boolean };
 
@@ -11,16 +11,16 @@ function Field({ id, label, error, hint, required, children }: FieldProps & { ch
     <div>
       <label htmlFor={id} className="label-caps text-[0.75rem]">
         {label}
-        {!required && <span className="ml-2 font-normal tracking-normal normal-case text-ink-muted">(optional)</span>}
+        {!required && <span className="ml-2 font-normal tracking-normal normal-case text-cream/75">(optional)</span>}
       </label>
       {children}
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-2 text-sm text-ink-muted">
+        <p id={`${id}-hint`} className="mt-2 text-sm text-cream/75">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-2 text-sm font-semibold text-red">
+        <p id={`${id}-error`} className="mt-2 text-sm font-semibold text-red-soft">
           {error}
         </p>
       )}

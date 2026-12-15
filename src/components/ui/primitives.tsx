@@ -15,8 +15,8 @@ export function Container({ className, children }: { className?: string; childre
 const buttonStyles = {
   /** Red — reserved for primary calls to action. */
   primary: "bg-red text-cream hover:bg-red-deep border-red hover:border-red-deep",
-  secondary: "border-navy text-navy hover:bg-navy hover:text-cream",
-  /** For navy backgrounds. */
+  /** Outlined. The site is navy throughout, so secondary and inverse now look the same. */
+  secondary: "border-cream/70 text-cream hover:bg-cream hover:text-navy hover:border-cream",
   inverse: "border-cream/70 text-cream hover:bg-cream hover:text-navy hover:border-cream",
 } as const;
 
@@ -52,7 +52,7 @@ export function TextLink({ className, children, ...props }: ComponentProps<typeo
     <Link
       {...props}
       className={cx(
-        "underline decoration-current/30 decoration-1 underline-offset-[6px] transition-colors hover:decoration-red",
+        "underline decoration-current/30 decoration-1 underline-offset-[6px] transition-colors hover:decoration-gold",
         className,
       )}
     >
@@ -63,9 +63,10 @@ export function TextLink({ className, children, ...props }: ComponentProps<typeo
 
 // ---------------------------------------------------------------------------
 
-export function Eyebrow({ children, className, tone = "red" }: { children: ReactNode; className?: string; tone?: "red" | "gold" }) {
+/** Small caps label above a heading. Always gold: red text is too dark to read on navy. `tone` is kept for callers. */
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string; tone?: "red" | "gold" }) {
   return (
-    <p className={cx("label-caps flex items-center gap-3", tone === "red" ? "text-red" : "text-gold", className)}>
+    <p className={cx("label-caps flex items-center gap-3", "text-gold", className)}>
       <span aria-hidden="true" className="h-px w-8 bg-current" />
       {children}
     </p>
@@ -101,10 +102,10 @@ export function SectionHeading({
           {eyebrow}
         </Eyebrow>
       )}
-      <Heading id={id} className={cx("text-headline", dark ? "text-cream" : "text-navy")}>
+      <Heading id={id} className={cx("text-headline", dark ? "text-cream" : "text-cream")}>
         {title}
       </Heading>
-      {lede && <p className={cx("mt-6 text-lede", dark ? "text-cream/80" : "text-ink-muted")}>{lede}</p>}
+      {lede && <p className={cx("mt-6 text-lede", dark ? "text-cream/80" : "text-cream/75")}>{lede}</p>}
     </div>
   );
 }

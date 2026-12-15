@@ -24,7 +24,7 @@ export default function OrderConfirmedPage({ searchParams }: PageProps<"/order/c
     <>
       <PageHeader eyebrow="Thank you" title="Your order" />
       <Container className="py-16 lg:py-20">
-        <Suspense fallback={<p className="text-ink-muted">Checking your order…</p>}>
+        <Suspense fallback={<p className="text-cream/75">Checking your order…</p>}>
           <OrderDetails searchParams={searchParams} />
         </Suspense>
       </Container>
@@ -42,7 +42,7 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
     return (
       <div className="max-w-prose">
         <h2 className="font-serif text-title">We couldn’t find that order</h2>
-        <p className="mt-3 text-ink-muted">
+        <p className="mt-3 text-cream/75">
           If you completed a payment, Stripe will email your receipt. Your bag hasn’t been changed.
         </p>
         <ButtonLink href="/cart" variant="secondary" className="mt-8">
@@ -61,22 +61,22 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
       <h2 className="font-serif text-title">
         {order.payment === "paid" ? "Thank you, your order is placed" : "Thank you, your payment is processing"}
       </h2>
-      <p className="mt-3 text-ink-muted">
-        Order reference <strong className="text-navy">{order.reference}</strong>. A confirmation email is on its way to
+      <p className="mt-3 text-cream/75">
+        Order reference <strong className="text-cream">{order.reference}</strong>. A confirmation email is on its way to
         the address you gave at checkout.
       </p>
       {order.fulfillment?.method === "delivery" && (
-        <p className="mt-3 text-ink-muted">
+        <p className="mt-3 text-cream/75">
           We’ll deliver your order ourselves on {order.fulfillment.day}, and contact you if anything changes.
         </p>
       )}
       {order.fulfillment?.method === "pickup" && (
-        <p className="mt-3 text-ink-muted">
+        <p className="mt-3 text-cream/75">
           Pickup: {order.fulfillment.location}, {order.fulfillment.window}. We’ll contact you if anything changes.
         </p>
       )}
 
-      <section aria-labelledby="order-items" className="mt-10 border-y border-navy/15 py-6">
+      <section aria-labelledby="order-items" className="mt-10 border-y border-cream/15 py-6">
         <h3 id="order-items" className="sr-only">
           Items ordered
         </h3>
@@ -84,13 +84,13 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
           {order.lines.map((line, i) => (
             <li key={i} className="flex justify-between gap-6">
               <span>
-                {line.description} <span className="text-ink-muted">× {line.quantity}</span>
+                {line.description} <span className="text-cream/75">× {line.quantity}</span>
               </span>
               <span>{formatCents(line.totalCents)}</span>
             </li>
           ))}
         </ul>
-        <dl className="mt-6 space-y-2 border-t border-navy/15 pt-6 text-sm">
+        <dl className="mt-6 space-y-2 border-t border-cream/15 pt-6 text-sm">
           <Row label="Subtotal" cents={order.subtotalCents} />
           {order.discountCents > 0 && <Row label="Discount" cents={-order.discountCents} />}
           {order.shippingCents > 0 && <Row label="Shipping" cents={order.shippingCents} />}
@@ -103,8 +103,8 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
       </section>
 
       {producer && (
-        <p className="mt-8 text-sm text-ink-muted">
-          <span className="font-semibold text-navy">Producer:</span> {producer}
+        <p className="mt-8 text-sm text-cream/75">
+          <span className="font-semibold text-cream">Producer:</span> {producer}
         </p>
       )}
 

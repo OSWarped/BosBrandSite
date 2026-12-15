@@ -12,7 +12,7 @@ export function SignInForm() {
   return (
     <form action={action} className="space-y-6">
       {state.status === "error" && (
-        <p role="alert" className="border-l-2 border-red bg-paper px-5 py-4 font-semibold text-red">
+        <p role="alert" className="border-l-2 border-red bg-navy-soft px-5 py-4 font-semibold text-red-soft">
           {state.message}
         </p>
       )}

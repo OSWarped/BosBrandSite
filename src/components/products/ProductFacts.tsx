@@ -5,9 +5,9 @@ import { availabilityLabel, formatMoney, listToSentence } from "@/lib/format";
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1 border-t border-navy/15 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
-      <dt className="label-caps pt-0.5 text-[0.75rem] text-navy">{term}</dt>
-      <dd className="text-ink-muted">{children}</dd>
+    <div className="grid gap-1 border-t border-cream/15 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+      <dt className="label-caps pt-0.5 text-[0.75rem] text-cream">{term}</dt>
+      <dd className="text-cream/75">{children}</dd>
     </div>
   );
 }
@@ -22,7 +22,7 @@ export function ProductFacts({ product, ingredients }: { product: Product; ingre
   const featuredNames = ingredients.map((i) => i.name.toLowerCase());
 
   return (
-    <dl className="border-b border-navy/15">
+    <dl className="border-b border-cream/15">
       {ingredients.length > 0 && <Row term="Featured">{listToSentence(ingredients.map((i) => i.name))}</Row>}
       <Row term="Allergens">
         <Pending
@@ -34,7 +34,7 @@ export function ProductFacts({ product, ingredients }: { product: Product; ingre
           }
         >
           {(a) => (
-            <span className="font-semibold text-navy">{a.statement ?? `Contains ${listToSentence(a.contains)}.`}</span>
+            <span className="font-semibold text-cream">{a.statement ?? `Contains ${listToSentence(a.contains)}.`}</span>
           )}
         </Pending>
       </Row>
