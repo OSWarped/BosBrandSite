@@ -152,6 +152,19 @@
 }
 
 /*
+ * Dropdown arrow (cream chevron) for selects with `appearance-none`. Kept here
+ * because an arbitrary bg-[url(...)] class can't contain the SVG's spaces.
+ */
+@utility select-arrow {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff0cc' stroke-width='1.6'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+  padding-right: 3rem;
+}
+
+/*
  * Scroll reveal — pure CSS (scroll-driven animations). No JavaScript, never
  * hides content where unsupported, and disabled for reduced-motion users.
  * Usage: <div data-reveal>…</div>
