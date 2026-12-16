@@ -31,7 +31,7 @@ Only switch a fact to `verified` once it's true. This applies especially to:
 
 ## Common tasks
 
-> **Products are edited in the admin area now**, label and safety information included. Once a product has been published from `/admin`, the database is its master copy and changes to `products.ts` no longer reach the live site. See [Admin area](admin.md#editing-products). The steps below still explain what each field means; `products.ts` is now only used for adding a new product.
+> **Products are edited in the admin area now**, label and safety information included. Once a product has been published from `/admin`, the database is its master copy and changes to `products.ts` no longer reach the live site. See [Admin area](admin.md#editing-products). The steps below still explain what each field means. New products are created in the admin area too ([Creating products](admin.md#creating-products)); `products.ts` only seeds a fresh database.
 
 ### Set or change a price
 In [`products.ts`](../src/content/products.ts), under the product's `variants`, set the price in **cents**:
@@ -159,7 +159,7 @@ The Privacy Policy, Terms and Refund Policy in [`legal.ts`](../src/content/legal
 3. Set `approved: true`.
 
 ### Add a product
-Copy a product in `products.ts` and give it a new `slug`. **Keep `status: "draft"`** until it's for sale: drafts never appear on the live site, in the sitemap or in search. Chocolate and cinnamon are set up this way now.
+On the live site, use **New product** in the admin area ([Creating products](admin.md#creating-products)). For a fresh database or local development without one, copy a product in `products.ts` and give it a new `slug`. **Keep `status: "draft"`** until it's for sale: drafts never appear on the live site, in the sitemap or in search. Chocolate and cinnamon are set up this way now.
 
 ## Previewing drafts
 - **Locally:** `npm run dev` shows pending draft values with a red badge. Draft products and recipes are hidden by default.

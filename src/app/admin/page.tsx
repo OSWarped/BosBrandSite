@@ -12,21 +12,22 @@ import { readProducts } from "@/lib/db/product-store";
 
 export const metadata: Metadata = { title: "Products" };
 
-export default function AdminHomePage() {
+export default function AdminHomePage({ searchParams }: PageProps<"/admin">) {
   return (
     <>
       <PageHeader eyebrow="Admin" title="Products" />
       <Container className="py-12">
         <Suspense fallback={<p className="text-cream/75">Loading…</p>}>
-          <ProductList />
+          <ProductList searchParams={searchParams} />
         </Suspense>
       </Container>
     </>
   );
 }
 
-async function ProductList() {
+async function ProductList({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const admin = await requireAdmin();
+  const { deleted } = await searchParams;
   const db = getAdminDatabase();
   const products = readProducts(db);
   const drafts = draftSlugs(db);
@@ -44,6 +45,18 @@ async function ProductList() {
           </button>
         </form>
       </div>
+
+      {typeof deleted === "string" && (
+        <p role="status" className="border-l-2 border-gold bg-navy-soft px-5 py-4">
+          Deleted {deleted.slice(0, 80)}. Its history is kept.
+        </p>
+      )}
+
+      <p>
+        <Link href="/admin/products/new" className={buttonClass("primary")}>
+          New product
+        </Link>
+      </p>
 
       {fromFiles && (
         <p role="note" className="border-l-2 border-gold bg-navy-soft px-5 py-4 text-sm text-cream/75">

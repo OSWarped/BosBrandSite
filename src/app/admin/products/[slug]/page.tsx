@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { discardProductDraft } from "@/app/admin/products/actions";
+import { DeleteProductPanel } from "@/components/admin/DeleteProductPanel";
 import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductEditForm } from "@/components/admin/ProductEditForm";
 import { PublishPanel } from "@/components/admin/PublishPanel";
@@ -13,6 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Container, buttonClass } from "@/components/ui/primitives";
 import { getEnv } from "@/config/env";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
+import { everPublished } from "@/lib/admin/product-create";
 import { allergenReminders, getDraft, publishProblems, signOffProblems } from "@/lib/admin/product-editor";
 import { productToForm } from "@/lib/admin/product-form";
 import { content } from "@/lib/content";
@@ -23,22 +25,29 @@ export const metadata: Metadata = { title: "Edit product" };
 const when = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Chicago" }).format(new Date(iso));
 
-export default function EditProductPage({ params }: PageProps<"/admin/products/[slug]">) {
+export default function EditProductPage({ params, searchParams }: PageProps<"/admin/products/[slug]">) {
   return (
     <>
       <PageHeader eyebrow="Admin" title="Edit product" />
       <Container className="py-12">
         <Suspense fallback={<p className="text-cream/75">Loading…</p>}>
-          <Editor params={params} />
+          <Editor params={params} searchParams={searchParams} />
         </Suspense>
       </Container>
     </>
   );
 }
 
-async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">["params"] }) {
+async function Editor({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/admin/products/[slug]">["params"];
+  searchParams: PageProps<"/admin/products/[slug]">["searchParams"];
+}) {
   await requireAdmin();
   const { slug } = await params;
+  const { created } = await searchParams;
   const db = getAdminDatabase();
   const live = readProduct(db, slug);
   if (!live) notFound();
@@ -52,6 +61,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
   // Remount the form only when its own values change (not, say, when a photo is added), so unsaved typing survives.
   const formKey = createHash("sha256").update(JSON.stringify(formValues)).digest("hex").slice(0, 16);
   const fromFiles = getEnv().PRODUCT_SOURCE !== "database";
+  const deletable = !everPublished(db, slug);
 
   return (
     <div className="grid gap-14 lg:grid-cols-12">
@@ -62,6 +72,11 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
           </Link>
         </p>
         <h2 className="font-display text-display">{current.name}</h2>
+        {created === "1" && revisions.length === 1 && (
+          <p role="status" className="border-l-2 border-gold bg-navy-soft px-5 py-4">
+            Created. It’s hidden and “coming soon” until you fill it in, save and publish. Its web address is /products/{slug}.
+          </p>
+        )}
         {fromFiles && (
           <p role="note" className="border-l-2 border-red bg-navy-soft px-5 py-4 text-sm">
             The public site reads products from the files (PRODUCT_SOURCE=files), so publishing here won’t change it.
@@ -155,6 +170,16 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[slug]">[
           </h2>
           <RevisionHistory slug={slug} revisions={revisions} />
         </section>
+
+        {deletable && (
+          <section aria-labelledby="delete-title" className="space-y-4 border border-cream/30 p-6">
+            <h2 id="delete-title" className="font-serif text-title">
+              Delete
+            </h2>
+            <p className="text-sm text-cream/75">This product has never been on the site, so it can be deleted.</p>
+            <DeleteProductPanel slug={slug} name={live.name} />
+          </section>
+        )}
       </aside>
     </div>
   );

@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. Photos and creating new products come later (see [Implementation roadmap](implementation-roadmap.md)).
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products and manages photos.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -115,6 +115,18 @@ Confirming or un-confirming one of those facts counts as a change. Changing a fa
 
 **The database is now the master copy** of any product you publish: see [Database](database.md). Back up after important edits until the external backup drive is attached.
 
+## Creating products
+
+**New product** on `/admin` opens a short form: name, web address, category, SKU, size and net weight. Leave the web address blank to make it from the name (*Honey Cinnamon* becomes `/products/honey-cinnamon`), and the SKU blank to make one from that (`BOS-HONEY-CINNAMON-4OZ`). Both are fixed once the product exists, so check them first. The address `new` is reserved, and an address that any product has ever used can't be used again.
+
+**Start from** a blank product, or a copy of an existing one. A copy brings over the descriptions, suggested uses, ingredients, allergens, nutrition, storage, the TCS answer and the price, but every label and safety fact and the price arrive *not confirmed yet*, noting where they came from. Sign-offs, photos (it gets the placeholder image), featured ingredients, related recipes, search wording and the QR code aren’t copied.
+
+A new product starts **hidden** and **coming soon**, so nothing changes on the public site. It then opens on the edit page: fill it in, save a draft, set it to *Shown* with an availability other than *coming soon*, and publish. Our Products, the sitemap and the homepage pick it up within a few seconds. (With two or more products available, the homepage shows them side by side under "Find Your Favorite.")
+
+**Deleting.** A product that has never been on the site has a **Delete** box at the bottom of its edit page (tick to confirm). Its history is kept and its web address stays taken. Once a product has been published, even if it's hidden again, it can't be deleted: links, orders and the history refer to it. Hide it or mark it *discontinued* instead.
+
+QR codes for new products aren't set up here yet.
+
 ## Photos
 
 The **Photos** section of a product's edit page adds, describes, reorders, replaces and removes its photos. Like every other edit, photo changes go into the draft. Nothing changes on the public page until you publish.
@@ -159,5 +171,6 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Passwords, sessions, throttling | `src/lib/admin/password.ts`, `src/lib/admin/store.ts`, `src/lib/admin/auth.ts` |
 | Pages, sign-in and editing actions | `src/app/admin/` |
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
+| Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |

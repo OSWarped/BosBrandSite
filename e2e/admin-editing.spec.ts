@@ -12,6 +12,8 @@ const password = process.env.E2E_ADMIN_PASSWORD!;
 
 test.skip(process.env.E2E_ADMIN_EDITING !== "1", "run with npm run test:e2e:database");
 test.describe.configure({ mode: "serial" });
+// No fade-ins, so the accessibility checks see the finished page.
+test.use({ reducedMotion: "reduce" });
 
 async function signIn(page: Page) {
   await page.goto("/admin/login");
@@ -208,4 +210,91 @@ test("upload, describe, reorder, publish and remove photos", async ({ page, requ
   await expect
     .poll(async () => (await (await request.get("/products/the-original")).text()).includes("Browser test photo"), { timeout: 10_000 })
     .toBe(false);
+});
+
+test("create, publish, hide and delete products", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const stamp = Date.now();
+  const name = `Test Butter ${stamp}`;
+  const slug = `test-butter-${stamp}`;
+  await signIn(page);
+  await page.getByRole("link", { name: "New product" }).click();
+  await expect(page).toHaveURL(/\/admin\/products\/new$/);
+  expect(await wcag(page)).toEqual([]);
+
+  // Mistakes are explained and nothing is created.
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+  await page.getByLabel("Web address").fill("the-original");
+  await page.getByLabel("Net weight in grams").fill("0");
+  await page.getByRole("button", { name: "Create product" }).click();
+  await expect(alert(page, "Some fields need attention.")).toBeVisible();
+  await expect(page.getByText("Another product already uses this web address.")).toBeVisible();
+  await expect(page.getByText("Enter the net weight in grams, e.g. 113.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(name);
+  expect(await wcag(page)).toEqual([]);
+
+  // Created from a copy: hidden, coming soon, at a fixed address.
+  await page.getByLabel("Web address").fill("");
+  await page.getByLabel("Net weight in grams").fill("113");
+  await page.getByLabel("Start from").selectOption({ label: "A copy of The Original" });
+  await page.getByRole("button", { name: "Create product" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/products/${slug}\\?created=1$`));
+  await expect(status(page, "Created.")).toBeVisible();
+  await expect(page.getByLabel("Availability")).toHaveValue("coming-soon");
+  await expect(page.getByRole("heading", { name: "Delete" })).toBeVisible();
+  expect(await wcag(page)).toEqual([]);
+  expect((await request.get(`/products/${slug}`)).status()).toBe(404);
+
+  // Filled in, shown and published: it appears on the site.
+  await page.getByLabel("Short description", { exact: true }).fill("A product made by the browser test.");
+  await page.getByLabel("Description", { exact: true }).fill(`Made by the browser test ${stamp}.`);
+  await page.getByLabel("Shown", { exact: true }).check();
+  await page.getByLabel("Availability").selectOption("farmers-markets");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(status(page, "Draft saved.")).toBeVisible();
+  await page.getByLabel("Note for the history").fill("Browser test: new product");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(status(page, "Published.")).toBeVisible();
+  // Once on the site, it can only be hidden or discontinued.
+  await expect(page.getByRole("heading", { name: "Delete" })).toHaveCount(0);
+
+  const has = async (path: string, text: string) => (await (await request.get(path)).text()).includes(text);
+  await expect.poll(() => has("/products", name), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => has("/sitemap.xml", `/products/${slug}`), { timeout: 10_000 }).toBe(true);
+  // Two products on sale: the homepage shows them side by side.
+  await expect.poll(() => has("/", "Find Your Favorite."), { timeout: 10_000 }).toBe(true);
+  await page.goto(`/products/${slug}`);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  expect(await wcag(page)).toEqual([]);
+
+  // Hidden again, so the rest of the site is as it was.
+  await page.goto(`/admin/products/${slug}`);
+  await page.getByLabel("Hidden", { exact: true }).check();
+  await page.getByLabel("Availability").selectOption("discontinued");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(status(page, "Draft saved.")).toBeVisible();
+  await page.getByLabel("Note for the history").fill("Browser test: hidden again");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(status(page, "Published.")).toBeVisible();
+  await expect.poll(() => has("/products", name), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => has("/", "Find Your Favorite."), { timeout: 10_000 }).toBe(false);
+  expect((await request.get(`/products/${slug}`)).status()).toBe(404);
+
+  // A product that was never published can be deleted; its address stays taken.
+  const second = `Throwaway ${stamp}`;
+  await page.goto("/admin/products/new");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(second);
+  await page.getByRole("button", { name: "Create product" }).click();
+  await expect(status(page, "Created.")).toBeVisible();
+  await page.getByRole("button", { name: "Delete product" }).click();
+  await expect(alert(page, "Tick the box to confirm.")).toBeVisible();
+  await page.getByLabel(/^Delete Throwaway/).check();
+  await page.getByRole("button", { name: "Delete product" }).click();
+  await expect(page).toHaveURL(/\/admin\?deleted=/);
+  await expect(status(page, `Deleted ${second}.`)).toBeVisible();
+  await expect(page.getByRole("link", { name: second })).toHaveCount(0);
+  await page.getByRole("link", { name: "New product" }).click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(second);
+  await page.getByRole("button", { name: "Create product" }).click();
+  await expect(page.getByText("This web address was used by a product that was deleted. Choose another.")).toBeVisible();
 });
