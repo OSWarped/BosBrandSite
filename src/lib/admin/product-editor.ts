@@ -339,7 +339,12 @@ export function publishProblems(draft: Product, live: Product, others: Product[]
 
   // Printed on jars and linked from QR codes: never changed here.
   if (draft.slug !== live.slug) problems.push("The product’s web address (slug) can’t be changed.");
-  if (draft.qrCode !== live.qrCode) problems.push("The QR code can’t be changed: jars in circulation point to it.");
+  // A first QR code can be added (see src/lib/admin/qr.ts); after that it never changes.
+  if (live.qrCode && draft.qrCode !== live.qrCode) problems.push("The QR code can’t be changed: jars in circulation point to it.");
+  if (draft.qrCode && draft.qrCode !== live.qrCode) {
+    const owner = others.find((o) => o.slug !== draft.slug && o.qrCode === draft.qrCode);
+    if (owner) problems.push(`The QR code ${draft.qrCode} already belongs to ${owner.name}.`);
+  }
 
   // Sizes can be added, not removed: past orders refer to their SKUs.
   const skus = draft.variants.map((v) => v.sku);
@@ -408,6 +413,14 @@ export function publishDraft(
     }
     if (sameProduct(draft.product, live)) return { ok: false, problems: ["Nothing to publish: the draft matches the live product."] };
     const problems = publishProblems(draft.product, live, readProducts(db), options.context);
+    // Codes used by any product before, deleted ones included, are never given out again.
+    const code = draft.product.qrCode;
+    if (code && code !== live.qrCode) {
+      const past = db
+        .prepare("SELECT 1 FROM product_revisions WHERE json_extract(document, '$.qrCode') = ? AND slug <> ? LIMIT 1")
+        .get(code, slug);
+      if (past) problems.push(`The QR code ${code} was used by another product before. Choose another.`);
+    }
     if (problems.length > 0) return { ok: false, problems };
 
     replaceProduct(db, draft.product, {

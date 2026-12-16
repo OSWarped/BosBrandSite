@@ -64,7 +64,7 @@ In [`fulfillment.ts`](../src/content/fulfillment.ts). Orders are only ever deliv
 The flags `FEATURE_LOCAL_DELIVERY` and `FEATURE_LOCAL_PICKUP` must also be on. Everything shows on the [Delivery & Pickup page](../src/app/delivery/page.tsx) and at checkout.
 
 ### Jar QR codes
-Each product's `qrCode` (e.g. `original`) makes a permanent short link, `yourdomain.com/p/original`, that opens the product page. Print that link in the QR code, and never change or reuse a code while jars carrying it are still around.
+Each product's `qrCode` (e.g. `original`) makes a permanent short link, `yourdomain.com/p/original`, that opens the product page. Set codes and download print-ready QR images in the admin area ([QR codes](admin.md#qr-codes)); it refuses changing or reusing a code once published.
 
 ### Publish ingredients, allergens or nutrition
 Also in `products.ts`, copied exactly from the final label:

@@ -7,6 +7,7 @@ import { discardProductDraft } from "@/app/admin/products/actions";
 import { DeleteProductPanel } from "@/components/admin/DeleteProductPanel";
 import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductEditForm } from "@/components/admin/ProductEditForm";
+import { QrCodeForm } from "@/components/admin/QrCodePanel";
 import { PublishPanel } from "@/components/admin/PublishPanel";
 import { RevisionHistory } from "@/components/admin/RevisionHistory";
 import { SignOffPanel } from "@/components/admin/SignOffPanel";
@@ -17,6 +18,7 @@ import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import { everPublished } from "@/lib/admin/product-create";
 import { allergenReminders, getDraft, publishProblems, signOffProblems } from "@/lib/admin/product-editor";
 import { productToForm } from "@/lib/admin/product-form";
+import { notPrintableReason, qrLink, qrSvg } from "@/lib/admin/qr";
 import { content } from "@/lib/content";
 import { listRevisions, readProduct, readProducts } from "@/lib/db/product-store";
 
@@ -62,6 +64,14 @@ async function Editor({
   const formKey = createHash("sha256").update(JSON.stringify(formValues)).digest("hex").slice(0, 16);
   const fromFiles = getEnv().PRODUCT_SOURCE !== "database";
   const deletable = !everPublished(db, slug);
+  const { siteUrl } = getEnv();
+  const qr = {
+    live: live.qrCode,
+    draft: draft?.product.qrCode !== live.qrCode ? draft?.product.qrCode : undefined,
+    notPrintable: notPrintableReason(siteUrl),
+  };
+  const shownCode = qr.live ?? qr.draft;
+  const qrPreview = shownCode ? `data:image/svg+xml;base64,${Buffer.from(await qrSvg(qrLink(siteUrl, shownCode))).toString("base64")}` : null;
 
   return (
     <div className="grid gap-14 lg:grid-cols-12">
@@ -98,7 +108,7 @@ async function Editor({
           </p>
           <PhotoManager slug={slug} images={current.images} uploadsEnabled={Boolean(getEnv().UPLOADS_PATH)} />
         </section>
-        <p className="text-sm text-cream/75">The web address and the QR code aren’t editable here.</p>
+        <p className="text-sm text-cream/75">The web address isn’t editable here.</p>
       </div>
 
       <aside className="space-y-10 lg:col-span-4">
@@ -162,6 +172,54 @@ async function Editor({
             review={current.review}
             blockers={{ label: signOffProblems(current, "label"), safety: signOffProblems(current, "safety") }}
           />
+        </section>
+
+        <section aria-labelledby="qr-title" className="space-y-4 border border-gold/50 bg-navy-soft p-6">
+          <h2 id="qr-title" className="font-serif text-title">
+            QR code
+          </h2>
+          {qr.live ? (
+            <p className="text-sm">
+              <strong className="font-mono">{qr.live}</strong>: the link <span className="font-mono">/p/{qr.live}</span> opens this
+              product’s page. It’s permanent and can’t be changed.
+            </p>
+          ) : qr.draft ? (
+            <p className="text-sm">
+              <strong className="font-mono">{qr.draft}</strong> is in the draft. It goes live when you publish, and can’t be changed
+              after that.
+            </p>
+          ) : (
+            <p className="text-sm text-cream/75">
+              No QR code yet. Choose a short code: once published it’s permanent, because printed jars will point to it.
+            </p>
+          )}
+          {!qr.live && <QrCodeForm slug={slug} suggested={qr.draft ?? (slug.length <= 40 ? slug : "")} />}
+          {qrPreview && shownCode && (
+            <figure className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a generated data: URL */}
+              <img src={qrPreview} alt={`QR code for ${qrLink(siteUrl, shownCode)}`} width={160} height={160} className="bg-white" />
+              <figcaption className="break-all text-sm text-cream/75">Holds {qrLink(siteUrl, shownCode)}</figcaption>
+            </figure>
+          )}
+          {qr.live && live.status !== "published" && (
+            <p className="text-sm text-cream/75">While the product is hidden, the link shows “page not found”.</p>
+          )}
+          {qr.live &&
+            (qr.notPrintable ? (
+              <p role="note" className="border-l-2 border-red bg-navy px-4 py-3 text-sm">
+                Not ready to print. {qr.notPrintable} Downloads open once the site has its public https:// address; the code
+                stays the same.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                <a href={`/admin/products/${slug}/qr?format=svg`} download className={buttonClass("secondary")}>
+                  Download SVG
+                </a>
+                <a href={`/admin/products/${slug}/qr?format=png`} download className={buttonClass("secondary")}>
+                  Download PNG
+                </a>
+              </div>
+            ))}
         </section>
 
         <section aria-labelledby="history-title" className="space-y-4">

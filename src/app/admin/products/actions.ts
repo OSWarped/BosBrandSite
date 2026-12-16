@@ -19,6 +19,7 @@ import {
   setSignOff,
 } from "@/lib/admin/product-editor";
 import { type FieldErrors, type FormValues, formValues, productFromForm } from "@/lib/admin/product-form";
+import { setQrCode } from "@/lib/admin/qr";
 import { content } from "@/lib/content";
 import { readProduct } from "@/lib/db/product-store";
 import { PRODUCTS_CACHE_TAG } from "@/lib/products";
@@ -194,4 +195,17 @@ export async function restoreProductVersion(slug: string, revisionId: number): P
   }
   refresh();
   return {};
+}
+
+export type QrState = { status: "idle" | "done" | "error"; message?: string };
+
+/** Puts a QR code in the draft. It goes live, permanently, with the next publish. */
+export async function setProductQrCode(slug: string, _previous: QrState, data: FormData): Promise<QrState> {
+  const admin = await requireAdmin();
+  liveProduct(slug);
+  const code = String(data.get("qrCode") ?? "").slice(0, 100);
+  const result = setQrCode(getAdminDatabase(), slug, code, { username: admin.username });
+  if (!result.ok) return { status: "error", message: result.error };
+  refresh();
+  return { status: "done", message: "QR code saved in the draft. Publish to make it live." };
 }

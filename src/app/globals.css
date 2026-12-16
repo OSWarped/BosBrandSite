@@ -153,7 +153,7 @@
 
 /*
  * Dropdown arrow (cream chevron) for selects with `appearance-none`. Kept here
- * because an arbitrary bg-[url(...)] class can't contain the SVG's spaces.
+ * because an arbitrary background-image class can't contain the SVG's spaces.
  */
 @utility select-arrow {
   appearance: none;

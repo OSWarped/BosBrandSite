@@ -68,7 +68,7 @@ Choose a product from the list at `/admin`.
 2. **Preview.** Shows the product page exactly as visitors would see it with the draft published.
 3. **Publish**, with an optional note for the history. The public pages update within a few seconds. **Discard draft** throws the draft away instead.
 
-What you can edit: name, category, short description, description (blank line between paragraphs), suggested uses, whether it's shown on the site, availability, featured ingredients, related recipes, search title and description, for each size its label, net weight and price, and the label and safety information below. You can add a size but not remove one (past orders refer to it). The web address (slug) and QR code never change here: printed jars point to them.
+What you can edit: name, category, short description, description (blank line between paragraphs), suggested uses, whether it's shown on the site, availability, featured ingredients, related recipes, search title and description, for each size its label, net weight and price, and the label and safety information below. You can add a size but not remove one (past orders refer to it). The web address (slug) never changes, and a QR code never changes once published ([QR codes](#qr-codes)): printed jars point to them.
 
 **Prices:** a price is either *confirmed* (shown on the site) or *not confirmed yet*, with a note saying what's needed. While not confirmed, any amount you enter is kept as a working figure and never shown.
 
@@ -125,7 +125,17 @@ A new product starts **hidden** and **coming soon**, so nothing changes on the p
 
 **Deleting.** A product that has never been on the site has a **Delete** box at the bottom of its edit page (tick to confirm). Its history is kept and its web address stays taken. Once a product has been published, even if it's hidden again, it can't be deleted: links, orders and the history refer to it. Hide it or mark it *discontinued* instead.
 
-QR codes for new products aren't set up here yet.
+## QR codes
+
+Each product can have one QR code: a short code such as `original`, making the permanent link `/p/original` that opens the product's page. The **QR code** box on the edit page:
+
+- **Setting one.** A product without a code gets a field, suggesting its web address. **Save QR code** puts it in the draft, and it goes live when you publish. Until then you can change it.
+- **Permanent once published.** After that the box only shows the code: it can't be changed or removed (restoring an older version without it is refused too). No other product can ever use it, including a code that belonged to a deleted product.
+- **Preview.** The box shows the code and the full link it holds.
+- **Hidden products:** the code stays, but the link shows "page not found" until the product is shown again.
+- **Printing.** **Download SVG** (for the label printer; sharp at any size) and **Download PNG** (2400 px). Both are black on white with the standard blank border and enough error correction to survive a smudge. Downloads only appear once `SITE_URL` is the site's public `https://` address: while it's a home-network address, a printed code would only work at home. When the domain is set, the same codes download pointing at it; nothing needs redoing.
+
+Print a test label and scan it with a phone before printing a batch. QR codes add to the printed label; they never replace anything the label must show.
 
 ## Photos
 
@@ -172,5 +182,6 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Pages, sign-in and editing actions | `src/app/admin/` |
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
 | Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
+| QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |

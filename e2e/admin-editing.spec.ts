@@ -298,3 +298,69 @@ test("create, publish, hide and delete products", async ({ page, request }) => {
   await page.getByRole("button", { name: "Create product" }).click();
   await expect(page.getByText("This web address was used by a product that was deleted. Choose another.")).toBeVisible();
 });
+
+test("give a product a QR code, publish it, and keep it permanent", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const stamp = Date.now();
+  const name = `QR Butter ${stamp}`;
+  const code = `qr-${stamp}`;
+  const has = async (path: string, text: string) => (await (await request.get(path)).text()).includes(text);
+  await signIn(page);
+  await page.getByRole("link", { name: "New product" }).click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+  await page.getByRole("button", { name: "Create product" }).click();
+  await expect(status(page, "Created.")).toBeVisible();
+  const slug = new URL(page.url()).pathname.split("/").pop()!;
+  await expect(page.getByText("No QR code yet.")).toBeVisible();
+  const field = page.getByRole("textbox", { name: "QR code" });
+  await expect(field).toHaveValue(slug);
+
+  // A code another product has is refused.
+  await field.fill("original");
+  await page.getByRole("button", { name: "Save QR code" }).click();
+  await expect(alert(page, "Another product already has this QR code.")).toBeVisible();
+
+  // Saved in the draft, with a preview; not live yet.
+  await field.fill(code);
+  await page.getByRole("button", { name: "Save QR code" }).click();
+  await expect(status(page, "QR code saved in the draft.")).toBeVisible();
+  await expect(page.getByText(`${code} is in the draft.`)).toBeVisible();
+  await expect(page.getByRole("img", { name: new RegExp(`QR code for .*/p/${code}$`) })).toBeVisible();
+  expect((await request.get(`/p/${code}`, { maxRedirects: 0 })).status()).toBe(404);
+  expect(await wcag(page)).toEqual([]);
+
+  // Filled in, shown and published: the short link opens the product page.
+  await page.getByLabel("Short description", { exact: true }).fill("A product made by the browser test.");
+  await page.getByLabel("Description", { exact: true }).fill(`Made by the browser test ${stamp}.`);
+  await page.getByRole("radio", { name: "Shown", exact: true }).check();
+  await page.getByLabel("Availability").selectOption("farmers-markets");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(status(page, "Draft saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(status(page, "Published.")).toBeVisible();
+  await expect(page.getByText("It’s permanent and can’t be changed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save QR code" })).toHaveCount(0);
+  const redirect = await request.get(`/p/${code}`, { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+  expect(redirect.headers().location).toMatch(new RegExp(`/products/${slug}$`));
+  expect(await wcag(page)).toEqual([]);
+
+  // The test site's address is localhost, so printing is refused, on the page and at the download link.
+  await expect(page.getByRole("note").filter({ hasText: "Not ready to print." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download SVG" })).toHaveCount(0);
+  const download = await page.request.get(`/admin/products/${slug}/qr?format=svg`);
+  expect(download.status()).toBe(409);
+  expect(await download.text()).toContain("Set the public https:// address before printing QR codes.");
+  expect((await request.get(`/admin/products/${slug}/qr?format=svg`)).status()).toBe(401);
+
+  // Hidden again: the code stays, the link shows "not found".
+  await page.getByRole("radio", { name: "Hidden", exact: true }).check();
+  await page.getByLabel("Availability").selectOption("discontinued");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(status(page, "Draft saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(status(page, "Published.")).toBeVisible();
+  await expect(page.getByText("While the product is hidden, the link shows “page not found”.")).toBeVisible();
+  await expect.poll(async () => (await request.get(`/p/${code}`, { maxRedirects: 0 })).status(), { timeout: 10_000 }).toBe(404);
+  await expect.poll(() => has("/products", name), { timeout: 10_000 }).toBe(false);
+});

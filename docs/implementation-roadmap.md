@@ -38,7 +38,7 @@ Acceptance: public output and commerce safeguards are unchanged when the importe
 
 - [x] Add authenticated `/admin` routes with secure session cookies, login throttling and CSRF protection. (Stage 1: sign-in, accounts from the command line, read-only product list; see [Admin area](admin.md).)
 - [ ] Restrict admin access at the reverse proxy or VPN when private-only access is selected. (Today: LAN-only port plus an app-level network check; nginx rules are listed in [Admin area](admin.md#before-the-site-is-public).)
-- [x] Build product list, create, edit, archive, preview and publish workflows. (Stage 2a: list, edit, draft, preview, publish, restore. Stage 2c: create, from blank or a copy, and delete if never published. Hiding or *discontinued* covers archiving. QR codes for new products are still to come.)
+- [x] Build product list, create, edit, archive, preview and publish workflows. (Stage 2a: list, edit, draft, preview, publish, restore. Stage 2c: create, from blank or a copy, and delete if never published. Hiding or *discontinued* covers archiving. Stage 2d: QR codes, set once and permanent, with print downloads once the public domain is set.)
 - [x] Support variants, prices, availability, descriptions, ingredients, allergens, storage, recipe versions and review sign-offs. (Stages 2a and 2b.)
 - [x] Preserve explicit `pending` and `verified` states; editing a safety-critical value must clear the relevant approval when appropriate. (Stage 2b; see [Sign-offs](admin.md#sign-offs).)
 - [x] Record who changed what and when in an append-only revision history.
