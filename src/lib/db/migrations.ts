@@ -154,6 +154,38 @@ export const migrations: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'market_revisions is append-only'); END;
     `,
   },
+  {
+    version: 6,
+    name: "recipes",
+    sql: `
+      -- Recipes, edited in /admin. Each document is a recipe exactly as
+      -- src/content/schema.ts describes it (pending and verified values
+      -- included), validated on every read. Saves go live directly.
+      CREATE TABLE recipes (
+        slug TEXT PRIMARY KEY,
+        status TEXT NOT NULL CHECK (status IN ('published', 'draft')),
+        sort_order INTEGER NOT NULL,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        updated_at TEXT NOT NULL
+      ) STRICT;
+
+      -- Append-only history of every recipe change. document is null when
+      -- the recipe was deleted.
+      CREATE TABLE recipe_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug TEXT NOT NULL,
+        document TEXT CHECK (document IS NULL OR json_valid(document)),
+        changed_at TEXT NOT NULL,
+        changed_by TEXT NOT NULL,
+        reason TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX recipe_revisions_by_slug ON recipe_revisions (slug, id);
+      CREATE TRIGGER recipe_revisions_no_update BEFORE UPDATE ON recipe_revisions
+      BEGIN SELECT RAISE(ABORT, 'recipe_revisions is append-only'); END;
+      CREATE TRIGGER recipe_revisions_no_delete BEFORE DELETE ON recipe_revisions
+      BEGIN SELECT RAISE(ABORT, 'recipe_revisions is append-only'); END;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

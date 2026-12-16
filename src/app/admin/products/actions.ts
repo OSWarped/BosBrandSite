@@ -23,6 +23,7 @@ import { rebuildPages } from "@/lib/admin/rebuild-pages";
 import { content } from "@/lib/content";
 import { readProduct } from "@/lib/db/product-store";
 import { PRODUCTS_CACHE_TAG } from "@/lib/products";
+import { readAllRecipes } from "@/lib/recipes";
 
 /**
  * Product editing actions. Each one checks the session itself (an action can
@@ -44,7 +45,7 @@ export type PublishState = { status: "idle" | "published" | "error"; message?: s
 
 const contentContext = (): ContentContext => ({
   ingredientIds: content.ingredients.map((i) => i.id),
-  recipeSlugs: content.recipes.map((r) => r.slug),
+  recipeSlugs: readAllRecipes().map((r) => r.slug),
 });
 
 function liveProduct(slug: string) {

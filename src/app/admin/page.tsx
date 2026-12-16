@@ -59,6 +59,9 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin">
         <Link href="/admin/markets" className={buttonClass("secondary")}>
           Markets and dates
         </Link>
+        <Link href="/admin/recipes" className={buttonClass("secondary")}>
+          Recipes
+        </Link>
       </p>
 
       {fromFiles && (

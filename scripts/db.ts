@@ -2,10 +2,12 @@
  * Database command-line tool. Uses DATABASE_PATH (or --database <path>).
  *
  *   npm run db:migrate                     create the file if needed and apply pending migrations
- *   npm run db:status                      schema version, product and market counts
+ *                                          (applying migration 6 also copies src/content/recipes.ts in)
+ *   npm run db:status                      schema version, product, market and recipe counts
  *   npm run db:import-products [-- --replace [--force]]
  *                                          copy src/content/products.ts into the database, and
- *                                          src/content/markets.ts too if the database has no markets yet
+ *                                          src/content/markets.ts and recipes.ts too, each only while
+ *                                          the database has none
  *   npm run db:export-products [-- --out products.json]
  *                                          write the database's products as JSON (stdout by default)
  *
@@ -28,8 +30,10 @@ import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
 import { marketEvents, markets } from "../src/content/markets";
 import { products } from "../src/content/products";
+import { recipes } from "../src/content/recipes";
 import { openDatabase, migrate, schemaVersion, assertMigrated } from "../src/lib/db/database";
 import { importMarkets } from "../src/lib/db/market-store";
+import { importRecipes } from "../src/lib/db/recipe-store";
 import { LATEST_SCHEMA_VERSION } from "../src/lib/db/migrations";
 import { importProducts, readProducts } from "../src/lib/db/product-store";
 import { passwordProblem } from "../src/lib/admin/password";
@@ -118,6 +122,16 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
         ? `Applied ${applied.map((m) => `${m.version} (${m.name})`).join(", ")}. Schema is at version ${schemaVersion(db)}.`
         : `Already up to date at version ${schemaVersion(db)}.`,
     );
+    // Migration 6 moves recipes into the database: copy the current ones in as
+    // it's applied, so a site already reading the database keeps its recipes.
+    if (applied.some((m) => m.version === 6)) {
+      const result = importRecipes(db, recipes, {
+        changedBy: `cli:${userInfo().username}`,
+        reason: "Imported from src/content/recipes.ts (migration 6)",
+        at: new Date().toISOString(),
+      });
+      if (result.imported) console.log(`Copied ${result.recipes} recipe(s) from src/content/recipes.ts into the database.`);
+    }
   } else if (command === "status") {
     const version = schemaVersion(db);
     console.log(`Schema version ${version} (this code expects ${LATEST_SCHEMA_VERSION}).`);
@@ -129,6 +143,10 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
       const markets = db.prepare("SELECT COUNT(*) FROM markets").pluck().get() as number;
       const dates = db.prepare("SELECT COUNT(*) FROM market_events").pluck().get() as number;
       console.log(`${markets} market${markets === 1 ? "" : "s"}, ${dates} market date${dates === 1 ? "" : "s"}.`);
+    }
+    if (version >= 6) {
+      const recipes = db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
+      console.log(`${recipes} recipe${recipes === 1 ? "" : "s"}.`);
     }
   } else if (command === "import-products") {
     assertMigrated(db);
@@ -154,6 +172,17 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
       marketResult.imported
         ? `Markets: imported ${marketResult.markets} market(s) and ${marketResult.events} date(s).`
         : "Markets: the database already has markets, so src/content/markets.ts was not imported.",
+    );
+    // Recipes too: copied once, then edited in /admin/recipes.
+    const recipeResult = importRecipes(db, recipes, {
+      changedBy: `cli:${userInfo().username}`,
+      reason: "Imported from src/content/recipes.ts",
+      at: new Date().toISOString(),
+    });
+    console.log(
+      recipeResult.imported
+        ? `Recipes: imported ${recipeResult.recipes} recipe(s).`
+        : "Recipes: the database already has recipes, so src/content/recipes.ts was not imported.",
     );
   } else if (command === "admin") {
     assertMigrated(db);

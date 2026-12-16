@@ -5,6 +5,7 @@ import { features } from "@/config/features";
 import { buildCatalog } from "@/lib/commerce/catalog";
 import { loadMarkets } from "@/lib/markets";
 import { loadProducts } from "@/lib/products";
+import { loadRecipes } from "@/lib/recipes";
 import { faqs as rawFaqs } from "@/content/faq";
 import { e2eFulfillment, e2eProduct } from "@/content/fixtures/e2e";
 import { fulfillment as rawFulfillment } from "@/content/fulfillment";
@@ -24,9 +25,9 @@ import { story as rawStory } from "@/content/story";
  *
  * Products are the exception: they can come from the database
  * (PRODUCT_SOURCE), so their getters are async and read through
- * src/lib/products.ts. Markets and market dates follow the same source
- * (src/lib/markets.ts). `content.products` and `content.markets` are always
- * the validated file copies.
+ * src/lib/products.ts. Markets, market dates and recipes follow the same
+ * source (src/lib/markets.ts, src/lib/recipes.ts). `content.products`,
+ * `content.markets` and `content.recipes` are always the validated file copies.
  */
 // Automated commerce tests only (CONTENT_FIXTURES=e2e is refused on deployments).
 const fixtures = getEnv().CONTENT_FIXTURES === "e2e";
@@ -91,14 +92,18 @@ export const getFulfillmentSettings = () => content.fulfillment;
 
 // --- Recipes ---------------------------------------------------------------
 
-export const getRecipes = () => visible(content.recipes);
+export const getRecipes = async () => visible(await loadRecipes());
 
-export const getRecipe = (slug: string) => getRecipes().find((r) => r.slug === slug);
+export const getRecipe = async (slug: string) => (await getRecipes()).find((r) => r.slug === slug);
 
-export const getRecipeCategories = () => [...new Set(getRecipes().flatMap((r) => r.categories))].sort();
+export const getRecipeCategories = async () => [...new Set((await getRecipes()).flatMap((r) => r.categories))].sort();
 
-export const getRecipesForProduct = (product: schema.Product) =>
-  product.relatedRecipes.map((slug) => getRecipe(slug)).filter((r): r is schema.Recipe => Boolean(r));
+export async function getRecipesForProduct(product: schema.Product) {
+  const recipes = await getRecipes();
+  return product.relatedRecipes
+    .map((slug) => recipes.find((r) => r.slug === slug))
+    .filter((r): r is schema.Recipe => Boolean(r));
+}
 
 /** A recipe is complete once ingredients (with quantities), steps, time and servings are verified. */
 export function isRecipeComplete(recipe: schema.Recipe) {

@@ -74,8 +74,8 @@ describe("content integrity rules", () => {
     expect(published(original.variants[0].price)).toBeUndefined();
   });
 
-  it("does not present unapproved recipes as complete", () => {
-    for (const r of getRecipes()) expect(isRecipeComplete(r)).toBe(false);
+  it("does not present unapproved recipes as complete", async () => {
+    for (const r of await getRecipes()) expect(isRecipeComplete(r)).toBe(false);
   });
 
   it("does not invent contact details, social handles or market dates", () => {

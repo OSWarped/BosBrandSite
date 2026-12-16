@@ -108,7 +108,11 @@ export async function unusedMedia(db: DB, uploadsPath: string): Promise<string[]
     return [];
   }
   const documents = db
-    .prepare("SELECT document FROM products UNION ALL SELECT document FROM product_drafts UNION ALL SELECT document FROM product_revisions")
+    .prepare(
+      `SELECT document FROM products UNION ALL SELECT document FROM product_drafts UNION ALL SELECT document FROM product_revisions
+       UNION ALL SELECT document FROM recipes UNION ALL SELECT document FROM recipe_revisions WHERE document IS NOT NULL
+       UNION ALL SELECT document FROM markets UNION ALL SELECT document FROM market_revisions WHERE document IS NOT NULL`,
+    )
     .pluck()
     .all() as string[];
   const used = new Set<string>();

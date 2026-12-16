@@ -29,9 +29,9 @@ All of these must match the **printed jar label** exactly.
 | 🟡 | **Storage guidance** and **shelf life** | The storage FAQ (food-safety information, never guessed) |
 | 🟡 | **Oil separation**: does it separate, and should it be stirred? | That FAQ |
 
-## 3. Recipes: [`recipes.ts`](../src/content/recipes.ts)
+## 3. Recipes: entered in the admin area
 
-A recipe shows “Full recipe coming soon” until **all** of its details below are approved.
+A recipe shows “Full recipe coming soon” until **all** of its details below are approved. Enter them yourself under **Recipes** in the admin area ([Recipes](admin.md#recipes)); its list shows what each recipe still needs.
 
 | | Recipe | Still needed |
 | --- | --- | --- |

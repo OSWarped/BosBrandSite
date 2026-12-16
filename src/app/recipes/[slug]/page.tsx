@@ -10,12 +10,12 @@ import { getProducts, getRecipe, getRecipes, isRecipeComplete } from "@/lib/cont
 import { pageMetadata, seoContext } from "@/lib/seo";
 import { breadcrumbLd, recipeLd } from "@/lib/structured-data";
 
-export function generateStaticParams() {
-  return getRecipes().map((r) => ({ slug: r.slug }));
+export async function generateStaticParams() {
+  return (await getRecipes()).map((r) => ({ slug: r.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[slug]">): Promise<Metadata> {
-  const recipe = getRecipe((await params).slug);
+  const recipe = await getRecipe((await params).slug);
   if (!recipe) return {};
   return pageMetadata({
     title: recipe.title,
@@ -42,7 +42,7 @@ function Meta({ label, children }: { label: string; children: React.ReactNode })
 }
 
 export default async function RecipePage({ params }: PageProps<"/recipes/[slug]">) {
-  const recipe = getRecipe((await params).slug);
+  const recipe = await getRecipe((await params).slug);
   if (!recipe) notFound();
 
   const complete = isRecipeComplete(recipe);

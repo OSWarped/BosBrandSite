@@ -12,8 +12,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/recipes",
 });
 
-export default function RecipesPage() {
-  const recipes = getRecipes().map(toRecipeSummary);
+export default async function RecipesPage() {
+  const recipes = (await getRecipes()).map(toRecipeSummary);
 
   return (
     <>
@@ -26,7 +26,7 @@ export default function RecipesPage() {
         {recipes.length === 0 ? (
           <EmptyState title="Recipes coming soon">We’re testing recipes in our kitchen now.</EmptyState>
         ) : (
-          <RecipeBrowser recipes={recipes} categories={getRecipeCategories()} />
+          <RecipeBrowser recipes={recipes} categories={await getRecipeCategories()} />
         )}
       </Container>
     </>

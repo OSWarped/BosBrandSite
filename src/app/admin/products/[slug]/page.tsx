@@ -21,6 +21,7 @@ import { productToForm } from "@/lib/admin/product-form";
 import { notPrintableReason, qrLink, qrSvg } from "@/lib/admin/qr";
 import { content } from "@/lib/content";
 import { listRevisions, readProduct, readProducts } from "@/lib/db/product-store";
+import { readAllRecipes } from "@/lib/recipes";
 
 export const metadata: Metadata = { title: "Edit product" };
 
@@ -55,7 +56,8 @@ async function Editor({
   if (!live) notFound();
   const draft = getDraft(db, slug);
   const current = draft?.product ?? live;
-  const context = { ingredientIds: content.ingredients.map((i) => i.id), recipeSlugs: content.recipes.map((r) => r.slug) };
+  const recipes = readAllRecipes();
+  const context = { ingredientIds: content.ingredients.map((i) => i.id), recipeSlugs: recipes.map((r) => r.slug) };
   const problems = draft ? publishProblems(draft.product, live, readProducts(db), context) : [];
   const revisions = listRevisions(db, slug).reverse();
   const reminders = allergenReminders(current);
@@ -97,7 +99,7 @@ async function Editor({
           dataKey={formKey}
           initial={formValues}
           ingredients={content.ingredients.map((i) => ({ value: i.id, label: i.name }))}
-          recipes={content.recipes.map((r) => ({ value: r.slug, label: r.status === "draft" ? `${r.title} (hidden)` : r.title }))}
+          recipes={recipes.map((r) => ({ value: r.slug, label: r.status === "draft" ? `${r.title} (hidden)` : r.title }))}
         />
         <section aria-labelledby="photos-title" className="space-y-4">
           <h2 id="photos-title" className="font-serif text-title">

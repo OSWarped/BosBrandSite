@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, and keeps the farmers markets and market dates on Find Us up to date.
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, , keeps the farmers markets and market dates on Find Us up to date, and edits recipes.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -150,6 +150,20 @@ Print a test label and scan it with a phone before printing a batch. QR codes ad
 
 Find Us shows "Market dates coming soon" whenever there are no upcoming dates at shown markets. Markets follow `PRODUCT_SOURCE`: with `files`, Find Us reads `src/content/markets.ts` and the admin list only shows the database.
 
+## Recipes
+
+**Recipes** on `/admin` lists every recipe, whether it's shown, and what it still needs to be complete. Like markets, there are no drafts: **every save goes straight to the site** (the recipe page, the recipes list, product pages that link to it and the sitemap update within a few seconds).
+
+- **Edit a recipe:** title, description, categories (separated by commas), ingredients, steps (one per line), prep time in minutes, servings, the products it's made with, and whether it's shown.
+- **Ingredients:** one row each, with its quantity and, if it's a Bo’s product, a link to it. **Add an ingredient**, **Move up**, **Move down** and **Remove** change the list; the order on the site is the order here.
+- **Blank means "not confirmed yet".** A quantity, the steps, the prep time or the servings you fill in are treated as confirmed. Anything left blank stays not confirmed: the recipe page says the full recipe is coming soon, and search engines get no recipe details. Fill a field in only once the recipe has been tested. When everything is filled in, the box on the right says **Complete**, the "coming soon" note goes, and Google can show it as a recipe (its recipe cards also need a photo).
+- **Photo:** one main photo with a description (alt text), uploaded and checked like product photos. It goes live at once. **Remove photo** puts the labelled placeholder back.
+- **New recipe:** title, web address (made from the title if left blank; fixed once created), a category and a description. It starts **hidden** with nothing confirmed. Fill it in, then set it to Shown. To show it on a product's page, tick it under *Related recipes* on the product's edit page and publish.
+- **Hiding and deleting:** set a recipe to Hidden to take it off the site. One that has never been shown, and that no product links to, can be deleted from the bottom of its page; its history is kept and its web address stays taken.
+- **History:** every change is recorded with who made it and when.
+
+Recipes follow `PRODUCT_SOURCE`: with `files`, the site reads `src/content/recipes.ts` and this list only shows the database. Migration 6 copied the recipes from that file into the database, which is their master copy from then on.
+
 ## Photos
 
 The **Photos** section of a product's edit page adds, describes, reorders, replaces and removes its photos. Like every other edit, photo changes go into the draft. Nothing changes on the public page until you publish.
@@ -195,7 +209,8 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Pages, sign-in and editing actions | `src/app/admin/` |
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
 | Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
+| Recipes | `src/lib/admin/recipe-editor.ts`, `src/lib/db/recipe-store.ts`, `src/lib/recipes.ts`, `src/app/admin/recipes/` |
 | Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts` and `e2e/admin-markets.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts` and `e2e/admin-recipes.spec.ts` run with the admin area on during `npm run test:e2e:database` |

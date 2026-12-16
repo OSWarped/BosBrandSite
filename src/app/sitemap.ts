@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     { url: url("/our-story"), priority: 0.7 },
     { url: url("/recipes"), priority: 0.7 },
-    ...getRecipes().map((r) => ({
+    ...(await getRecipes()).map((r) => ({
       url: url(`/recipes/${r.slug}`),
       priority: 0.6,
       ...(r.featuredImage.kind === "image" && { images: [url(r.featuredImage.src)] }),

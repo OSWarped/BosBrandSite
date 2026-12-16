@@ -101,6 +101,8 @@ The file has a commented example of each.
 - `status: "tentative"` is shown but not announced to search engines.
 
 ### Update a recipe
+On the live site, edit recipes in the admin area ([Recipes](admin.md#recipes)): the database is their master copy. `recipes.ts` only seeds a fresh database and is used for local development without one. The rules below are the same either way.
+
 In [`recipes.ts`](../src/content/recipes.ts):
 - Each ingredient line has a `name` and a `quantity`.
 - A recipe shows “Full recipe coming soon” until **every** quantity, the instructions, the prep time and the servings are `verified`. Then it shows as a complete recipe and becomes eligible for Google's recipe cards (which also need a real photo).

@@ -16,9 +16,9 @@ import { COTTAGE_FOOD_NOTICE } from "@/lib/regulatory";
  * The body of a product page. Shared by the public page and the admin
  * preview, so a preview shows exactly what visitors will see.
  */
-export function ProductDetail({ product, forSale, cottage }: { product: Product; forSale?: CatalogItem; cottage: boolean }) {
+export async function ProductDetail({ product, forSale, cottage }: { product: Product; forSale?: CatalogItem; cottage: boolean }) {
   const ingredients = getFeaturedIngredients(product);
-  const recipes = getRecipesForProduct(product).map(toRecipeSummary);
+  const recipes = (await getRecipesForProduct(product)).map(toRecipeSummary);
   return (
     <>
       <section className="bg-navy">

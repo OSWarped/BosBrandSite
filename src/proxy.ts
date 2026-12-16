@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { clientAddress, isAllowed, parseNetworks } from "@/lib/admin/network";
-import { getRecipes } from "@/lib/content";
 import { readAllProducts } from "@/lib/products";
+import { readAllRecipes } from "@/lib/recipes";
 
 /**
  * Returns a true HTTP 404 for unknown product and recipe slugs.
@@ -11,8 +11,8 @@ import { readAllProducts } from "@/lib/products";
  * With Cache Components, a page's own notFound() runs after the static shell
  * has started streaming, so the status would stay 200 (with noindex). Checking
  * here, before rendering begins, gives crawlers and analytics a real 404.
- * Kept fast: recipes are in memory, and products are read from their source
- * (the files, or the database) on each request, so a database change applies
+ * Kept fast: products and recipes are read from their source (the files, in
+ * memory, or the database) on each request, so a database change applies
  * here at once.
  *
  * Also handles the permanent QR-code links printed on jars: /p/<qrCode>
@@ -22,8 +22,6 @@ import { readAllProducts } from "@/lib/products";
  * And hides /admin (a plain 404) unless the admin area is switched on and the
  * visitor is on an allowed network (ADMIN_ALLOWED_NETWORKS). See docs/admin.md.
  */
-const recipes = new Set(getRecipes().map((r) => r.slug));
-
 /** Products visitors may see (drafts only with PREVIEW_DRAFTS). */
 let adminNetworks: ReturnType<typeof parseNetworks> | undefined;
 function adminReachable(request: NextRequest): boolean {
@@ -34,6 +32,7 @@ function adminReachable(request: NextRequest): boolean {
 }
 
 const visibleProducts = () => readAllProducts().filter((p) => features.previewDrafts || p.status === "published");
+const visibleRecipe = (slug: string) => readAllRecipes().some((r) => r.slug === slug && (features.previewDrafts || r.status === "published"));
 
 export function proxy(request: NextRequest) {
   const [, section, slug] = request.nextUrl.pathname.split("/");
@@ -52,7 +51,7 @@ export function proxy(request: NextRequest) {
     section === "products"
       ? (s: string) => visibleProducts().some((p) => p.slug === s)
       : section === "recipes"
-        ? (s: string) => recipes.has(s)
+        ? visibleRecipe
         : null;
   if (known && slug && !known(slug)) {
     return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });

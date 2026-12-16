@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pending, verified } from "@/content/helpers";
 import type { Market, MarketEvent, Product, Recipe } from "@/content/schema";
-import { getProduct, getRecipes, getSite } from "@/lib/content";
+import { content, getProduct, getSite } from "@/lib/content";
 import {
   breadcrumbLd,
   marketEventLd,
@@ -85,12 +85,12 @@ describe("productLd", () => {
 
 describe("recipeLd", () => {
   it("emits nothing for recipes that are not fully approved", () => {
-    for (const recipe of getRecipes()) expect(recipeLd(recipe, ctx)).toBeNull();
+    for (const recipe of content.recipes) expect(recipeLd(recipe, ctx)).toBeNull();
   });
 
   it("emits nothing if any quantity is still pending", () => {
     const recipe: Recipe = {
-      ...getRecipes()[0],
+      ...content.recipes[0],
       ingredients: verified([
         { name: "banana", quantity: verified("1") },
         { name: "milk", quantity: pending("untested") },
@@ -104,7 +104,7 @@ describe("recipeLd", () => {
 
   it("describes a complete recipe", () => {
     const recipe: Recipe = {
-      ...getRecipes()[0],
+      ...content.recipes[0],
       ingredients: verified([
         { name: "frozen banana", quantity: verified("1") },
         { name: "The Original", quantity: verified("2 tbsp"), productSlug: "the-original" },

@@ -2,12 +2,19 @@ import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { currentAdmin, getAdminDatabase } from "@/lib/admin/auth";
 import { altProblem, editPhotos } from "@/lib/admin/product-editor";
+import { revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { setRecipePhoto } from "@/lib/admin/recipe-editor";
+import { rebuildPages } from "@/lib/admin/rebuild-pages";
 import { readProduct } from "@/lib/db/product-store";
+import { readRecipe } from "@/lib/db/recipe-store";
+import { RECIPES_CACHE_TAG } from "@/lib/recipes";
 import { MAX_UPLOAD_BYTES, UploadError, processUpload, saveMedia } from "@/lib/media/media";
 
 /**
- * Photo uploads from the admin edit page (multipart: file, slug, alt, and
- * optionally replace=<index>). A route handler rather than a Server Action,
+ * Photo uploads from the admin edit pages (multipart: file, alt, and either
+ * slug plus optionally replace=<index> for a product's draft, or recipe=<slug>
+ * for a recipe's photo, which goes live at once). A route handler rather than a Server Action,
  * so the larger size limit applies here only. Reachable only through the
  * /admin network check in src/proxy.ts, and only when signed in.
  *
@@ -45,11 +52,22 @@ export async function POST(request: Request) {
   const problem = altProblem(alt);
   if (problem) return reply(400, { ok: false, error: problem });
   const db = getAdminDatabase();
-  if (!readProduct(db, slug)) return reply(404, { ok: false, error: "That product doesn’t exist." });
+  const recipe = String(form.get("recipe") ?? "");
+  if (recipe ? !readRecipe(db, recipe) : !readProduct(db, slug)) {
+    return reply(404, { ok: false, error: recipe ? "That recipe doesn’t exist." : "That product doesn’t exist." });
+  }
 
   try {
     const image = await processUpload(Buffer.from(await file.arrayBuffer()));
     const src = await saveMedia(uploads, image);
+    if (recipe) {
+      setRecipePhoto(db, recipe, { kind: "image", src, alt, width: image.width, height: image.height }, { username: admin.username });
+      // Recipes have no drafts: refresh the pages now (updateTag is for Server Actions only).
+      revalidateTag(RECIPES_CACHE_TAG, { expire: 0 });
+      const host = request.headers.get("host");
+      after(() => rebuildPages(host, ["/recipes", `/recipes/${recipe}`]));
+      return reply(200, { ok: true });
+    }
     editPhotos(
       db,
       slug,
