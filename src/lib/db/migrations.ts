@@ -111,6 +111,49 @@ export const migrations: Migration[] = [
       ALTER TABLE product_drafts ADD COLUMN signoffs TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(signoffs));
     `,
   },
+  {
+    version: 5,
+    name: "markets and market dates",
+    sql: `
+      -- Farmers markets and their dates, edited in /admin. Each document is a
+      -- market or event exactly as src/content/schema.ts describes it,
+      -- validated on every read. Saves go live directly (no drafts).
+      CREATE TABLE markets (
+        id TEXT PRIMARY KEY,
+        status TEXT NOT NULL CHECK (status IN ('published', 'draft')),
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        updated_at TEXT NOT NULL
+      ) STRICT;
+
+      -- A market with dates can't be deleted (no ON DELETE CASCADE).
+      CREATE TABLE market_events (
+        id TEXT PRIMARY KEY,
+        market_id TEXT NOT NULL REFERENCES markets (id),
+        date TEXT NOT NULL,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        updated_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX market_events_by_date ON market_events (date, market_id);
+
+      -- Append-only history of every market and date change. document is
+      -- null when the record was deleted.
+      CREATE TABLE market_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('market', 'event')),
+        record_id TEXT NOT NULL,
+        market_id TEXT NOT NULL,
+        document TEXT CHECK (document IS NULL OR json_valid(document)),
+        changed_at TEXT NOT NULL,
+        changed_by TEXT NOT NULL,
+        reason TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX market_revisions_by_market ON market_revisions (market_id, id);
+      CREATE TRIGGER market_revisions_no_update BEFORE UPDATE ON market_revisions
+      BEGIN SELECT RAISE(ABORT, 'market_revisions is append-only'); END;
+      CREATE TRIGGER market_revisions_no_delete BEFORE DELETE ON market_revisions
+      BEGIN SELECT RAISE(ABORT, 'market_revisions is append-only'); END;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

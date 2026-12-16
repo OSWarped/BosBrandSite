@@ -8,8 +8,11 @@ import { type Page, expect, test } from "@playwright/test";
  */
 const username = process.env.E2E_ADMIN_USERNAME;
 const password = process.env.E2E_ADMIN_PASSWORD;
-const wcag = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
+/** Accessibility problems on the page. Waits for the title first: after an in-app link it arrives just after the content. */
+const wcag = async (page: Page) => {
+  await expect(page).toHaveTitle(/\S/);
+  return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
+};
 const enabled = process.env.FEATURE_ADMIN === "true" && !!username && !!password;
 
 test.describe("admin area switched off", () => {

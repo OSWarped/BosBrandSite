@@ -10,6 +10,8 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 - **`PRODUCT_SOURCE`** chooses where the site reads products from:
   - `files` (the default) reads `src/content/products.ts`;
   - `database` reads the database.
+
+  Markets and market dates follow the same setting.
 - **Validated both ways:** products are checked with the same rules (`src/content/schema.ts`) whichever source is used, and in the database they're checked on the way in and on the way out. Pending values, verified values and the label and safety sign-offs mean exactly what they mean in the files.
 - **No silent fallback:** with `PRODUCT_SOURCE=database`, a missing, unmigrated or invalid database makes product pages fail, and `/api/health` answers 503 (the reason goes to the service log). A deployment in that state is rolled back automatically.
 - **Speed:** pages are cached, and refresh within minutes of a database change. QR-code links and real 404s for unknown products check the source on every request.
@@ -21,6 +23,8 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 | `product_skus`, `product_qr_codes` | One row per SKU and per QR code, so the database itself refuses duplicates across products. |
 | `product_revisions` | Every version each product has had: when, by whom and why. The database refuses to change or delete these rows. |
 | `product_drafts` | Unpublished edits from the admin area, at most one per product, with the revision each started from and the sign-offs given, withdrawn or cleared on it. |
+| `markets`, `market_events` | Farmers markets and their dates, edited in the admin area (migration 5). The database refuses to delete a market that has dates. |
+| `market_revisions` | Every change to a market or date: when, by whom and why (a deleted record is stored as an empty version). The database refuses to change or delete these rows. |
 | `admin_users`, `admin_sessions`, `admin_login_attempts` | Admin accounts, sign-ins and attempts: see [Admin area](admin.md). |
 | `schema_migrations` | Which migrations have been applied. |
 
@@ -33,8 +37,8 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 | Command | Does |
 | --- | --- |
 | `npm run db:migrate` | Creates the file if needed and applies pending migrations. Safe to repeat. The deploy script runs it whenever `DATABASE_PATH` is set. |
-| `npm run db:status` | Shows the schema version and the number of products. |
-| `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products edited in the admin area are never replaced unless you add `--force` as well. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. |
+| `npm run db:status` | Shows the schema version and the number of products, markets and market dates. |
+| `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products edited in the admin area are never replaced unless you add `--force` as well. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. It also copies `src/content/markets.ts` in, once, while the database has no markets. |
 | `npm run db:admin -- <list\|add\|password\|disable\|enable> [username]` | Admin accounts: see [Admin area](admin.md#accounts). |
 | `npm run db:media-unused [-- --delete]` | Lists uploaded photos that no product, draft or past version uses, and deletes them with `--delete`. Needs `UPLOADS_PATH` (or `--uploads <path>`). Photos uploaded in the last hour are skipped. See [Photos](admin.md#photos). |
 | `npm run db:export-products` | Prints the database's products as JSON. `-- --out products.json` writes them to a new file instead. |

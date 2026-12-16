@@ -210,6 +210,8 @@ export const address = z.object({
 
 export const market = z.object({
   id: slug,
+  /** Hidden markets, and their dates, never appear on the site. */
+  status: z.enum(["published", "draft"]).default("published"),
   name: z.string(),
   description: z.string().optional(),
   address,

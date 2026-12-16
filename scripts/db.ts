@@ -2,9 +2,10 @@
  * Database command-line tool. Uses DATABASE_PATH (or --database <path>).
  *
  *   npm run db:migrate                     create the file if needed and apply pending migrations
- *   npm run db:status                      schema version and product count
+ *   npm run db:status                      schema version, product and market counts
  *   npm run db:import-products [-- --replace [--force]]
- *                                          copy src/content/products.ts into the database
+ *                                          copy src/content/products.ts into the database, and
+ *                                          src/content/markets.ts too if the database has no markets yet
  *   npm run db:export-products [-- --out products.json]
  *                                          write the database's products as JSON (stdout by default)
  *
@@ -25,8 +26,10 @@
 import { statSync, unlinkSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
+import { marketEvents, markets } from "../src/content/markets";
 import { products } from "../src/content/products";
 import { openDatabase, migrate, schemaVersion, assertMigrated } from "../src/lib/db/database";
+import { importMarkets } from "../src/lib/db/market-store";
 import { LATEST_SCHEMA_VERSION } from "../src/lib/db/migrations";
 import { importProducts, readProducts } from "../src/lib/db/product-store";
 import { passwordProblem } from "../src/lib/admin/password";
@@ -122,6 +125,11 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
       const { count } = db.prepare("SELECT COUNT(*) AS count FROM products").get() as { count: number };
       console.log(`${count} product${count === 1 ? "" : "s"}.`);
     }
+    if (version >= 5) {
+      const markets = db.prepare("SELECT COUNT(*) FROM markets").pluck().get() as number;
+      const dates = db.prepare("SELECT COUNT(*) FROM market_events").pluck().get() as number;
+      console.log(`${markets} market${markets === 1 ? "" : "s"}, ${dates} market date${dates === 1 ? "" : "s"}.`);
+    }
   } else if (command === "import-products") {
     assertMigrated(db);
     const result = importProducts(db, products, {
@@ -136,6 +144,17 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
     if (result.onlyInDatabase.length) {
       console.log(`Only in the database (left as they are): ${result.onlyInDatabase.join(", ")}`);
     }
+    // Markets are copied once: after that the database (edited in /admin) is the master copy.
+    const marketResult = importMarkets(db, markets, marketEvents, {
+      changedBy: `cli:${userInfo().username}`,
+      reason: "Imported from src/content/markets.ts",
+      at: new Date().toISOString(),
+    });
+    console.log(
+      marketResult.imported
+        ? `Markets: imported ${marketResult.markets} market(s) and ${marketResult.events} date(s).`
+        : "Markets: the database already has markets, so src/content/markets.ts was not imported.",
+    );
   } else if (command === "admin") {
     assertMigrated(db);
     const [, action, username] = positional;

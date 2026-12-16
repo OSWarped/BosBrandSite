@@ -129,6 +129,7 @@ describe("recipeLd", () => {
 describe("market events", () => {
   const market: Market = {
     id: "fulshear-market",
+    status: "published",
     name: "Example Market",
     address: { street: "1 Main St", city: "Fulshear", state: "TX", postalCode: "77441" },
   };

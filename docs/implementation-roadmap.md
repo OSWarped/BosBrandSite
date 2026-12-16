@@ -43,6 +43,7 @@ Acceptance: public output and commerce safeguards are unchanged when the importe
 - [x] Preserve explicit `pending` and `verified` states; editing a safety-critical value must clear the relevant approval when appropriate. (Stage 2b; see [Sign-offs](admin.md#sign-offs).)
 - [x] Record who changed what and when in an append-only revision history.
 - [x] Revalidate affected pages, sitemap and social metadata after publication.
+- [x] Edit farmers markets and market dates (Stage 3: markets, weekly repeats, cancel, hide; saves go straight to Find Us; append-only history; migration 5).
 
 Acceptance: an administrator can edit a draft and preview it, but incomplete or unapproved data can never make a product purchasable.
 

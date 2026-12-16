@@ -1,6 +1,7 @@
 import { MapPinIcon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/primitives";
 import type { Market, MarketEvent } from "@/content/schema";
+import { directionsFor } from "@/lib/content";
 import { formatEventDate, formatTimeRange } from "@/lib/format";
 
 type Event = MarketEvent & { market: Market };
@@ -32,9 +33,9 @@ export function EventList({ events, tone = "light" }: { events: Event[]; tone?: 
                 </p>
               )}
             </div>
-            {e.market.directionsUrl && !cancelled && (
+            {!cancelled && (
               <a
-                href={e.market.directionsUrl}
+                href={directionsFor(e.market)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cx("inline-flex items-center gap-2 text-sm underline underline-offset-4", dark ? "hover:text-gold" : "hover:text-gold")}

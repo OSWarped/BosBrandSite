@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products and manages photos.
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, and keeps the farmers markets and market dates on Find Us up to date.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -137,6 +137,19 @@ Each product can have one QR code: a short code such as `original`, making the p
 
 Print a test label and scan it with a phone before printing a batch. QR codes add to the printed label; they never replace anything the label must show.
 
+## Markets and dates
+
+**Markets and dates** on `/admin` lists the farmers markets, whether each is shown on Find Us, its next date and how many upcoming dates it has. Unlike products there are no drafts: **every save goes straight to Find Us**, within a few seconds.
+
+- **New market:** name, street address, city, state, ZIP code, and optionally the regular schedule ("Saturdays, 8 am – noon"), a short description, the market's website and a directions link. Leave the directions link blank to use a Google Maps search for the address. Enter details exactly as the market publishes them.
+- **Add dates** on the market's page: date, start and end time (Texas time), status and an optional note. **Repeat** adds the same day and time every week for up to 26 weeks. A day the market already has a date is refused (edit that date instead). Dates can't be added in the past.
+- **Change, cancel or delete a date:** choose it in the list. To tell visitors a date is off, set it to **Cancelled**, with a note such as "Rained out": Find Us keeps showing it, marked cancelled, until the day passes, and tells search engines it's cancelled. **Tentative** dates are shown as tentative but not announced to search engines. **Delete** only a date added by mistake.
+- **Past dates** drop off Find Us by themselves and stay listed under *Past dates* on the market's page.
+- **Hide a market** (Shown on Find Us → Hidden, then Save market) to take it and all its dates off the site. A market that has ever had a date can't be deleted, only hidden; one that never had dates can be deleted from the bottom of its page.
+- **History:** every change is recorded with who made it and when (dates added together show as one line). Nothing in the history can be changed or deleted.
+
+Find Us shows "Market dates coming soon" whenever there are no upcoming dates at shown markets. Markets follow `PRODUCT_SOURCE`: with `files`, Find Us reads `src/content/markets.ts` and the admin list only shows the database.
+
 ## Photos
 
 The **Photos** section of a product's edit page adds, describes, reorders, replaces and removes its photos. Like every other edit, photo changes go into the draft. Nothing changes on the public page until you publish.
@@ -182,6 +195,7 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Pages, sign-in and editing actions | `src/app/admin/` |
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
 | Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
+| Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts` and `e2e/admin-editing.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts` and `e2e/admin-markets.spec.ts` run with the admin area on during `npm run test:e2e:database` |

@@ -25,8 +25,11 @@ async function signIn(page: Page) {
 
 const status = (page: Page, text: string | RegExp) => page.getByRole("status").filter({ hasText: text });
 const alert = (page: Page, text: string | RegExp) => page.getByRole("alert").filter({ hasText: text });
-const wcag = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
+/** Accessibility problems on the page. Waits for the title first: after an in-app link it arrives just after the content. */
+const wcag = async (page: Page) => {
+  await expect(page).toHaveTitle(/\S/);
+  return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
+};
 
 test("edit, preview, publish and restore a product", async ({ page, request }) => {
   const marker = `Edited by the browser test ${Date.now()}.`;

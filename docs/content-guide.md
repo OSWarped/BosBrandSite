@@ -88,6 +88,8 @@ The values above are **format examples only**, not Bo's data.
 The matching FAQ answers in [`faq.ts`](../src/content/faq.ts) (“What ingredients are used?”, allergens) can then be switched to `verified` too.
 
 ### Add farmers market dates
+On the live site, add markets and dates in the admin area ([Markets and dates](admin.md#markets-and-dates)): the database is their master copy. `markets.ts` only seeds a fresh database (`npm run db:import-products` copies it in once, while the database has no markets) and is used for local development without one.
+
 In [`markets.ts`](../src/content/markets.ts):
 1. Add the market once.
 2. Add one event per date.

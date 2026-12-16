@@ -14,6 +14,7 @@ import {
   TextLink,
 } from "@/components/ui/primitives";
 import {
+  directionsFor,
   getMarkets,
   getMedia,
   getRetailPartners,
@@ -27,12 +28,15 @@ export const metadata: Metadata = pageMetadata({
   path: "/find-us",
 });
 
-/** Upcoming dates, refreshed hourly so past events drop off automatically. */
+/**
+ * Upcoming dates, refreshed hourly so past events drop off automatically,
+ * and at once when markets are edited in /admin (the markets cache tag).
+ */
 async function UpcomingEvents() {
   "use cache";
   cacheLife("hours");
 
-  const events = getUpcomingEvents();
+  const events = await getUpcomingEvents();
   if (events.length === 0) {
     return (
       <EmptyState title="Market dates coming soon">
@@ -59,8 +63,8 @@ async function UpcomingEvents() {
   );
 }
 
-export default function FindUsPage() {
-  const markets = getMarkets();
+export default async function FindUsPage() {
+  const markets = await getMarkets();
   const partners = getRetailPartners();
 
   return (
@@ -116,20 +120,18 @@ export default function FindUsPage() {
                     <p className="mt-2 text-cream/75">{m.regularSchedule}</p>
                   )}
                   <p className="mt-4 flex flex-wrap gap-6 text-sm">
-                    {m.directionsUrl && (
-                      <a
-                        href={m.directionsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline underline-offset-4 hover:text-gold"
-                      >
-                        Directions
-                        <span className="sr-only">
-                          {" "}
-                          to {m.name} (opens in a new tab)
-                        </span>
-                      </a>
-                    )}
+                    <a
+                      href={directionsFor(m)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4 hover:text-gold"
+                    >
+                      Directions
+                      <span className="sr-only">
+                        {" "}
+                        to {m.name} (opens in a new tab)
+                      </span>
+                    </a>
                     {m.websiteUrl && (
                       <a
                         href={m.websiteUrl}

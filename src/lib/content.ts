@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { buildCatalog } from "@/lib/commerce/catalog";
+import { loadMarkets } from "@/lib/markets";
 import { loadProducts } from "@/lib/products";
 import { faqs as rawFaqs } from "@/content/faq";
 import { e2eFulfillment, e2eProduct } from "@/content/fixtures/e2e";
@@ -23,7 +24,9 @@ import { story as rawStory } from "@/content/story";
  *
  * Products are the exception: they can come from the database
  * (PRODUCT_SOURCE), so their getters are async and read through
- * src/lib/products.ts. `content.products` is always the validated file copy.
+ * src/lib/products.ts. Markets and market dates follow the same source
+ * (src/lib/markets.ts). `content.products` and `content.markets` are always
+ * the validated file copies.
  */
 // Automated commerce tests only (CONTENT_FIXTURES=e2e is refused on deployments).
 const fixtures = getEnv().CONTENT_FIXTURES === "e2e";
@@ -124,17 +127,33 @@ export function toRecipeSummary(recipe: schema.Recipe) {
 
 // --- Markets & retail ------------------------------------------------------
 
-export const getMarkets = () => content.markets;
+/** Markets shown on the site (hidden ones only with PREVIEW_DRAFTS). */
+export const getMarkets = async () => visible((await loadMarkets()).markets);
 
-export const getMarket = (id: string) => content.markets.find((m) => m.id === id);
-
-/** Events from today onward (including cancelled ones, so cancellations are announced), soonest first. */
-export function getUpcomingEvents(today: string = todayInTexas()) {
-  return content.marketEvents
-    .filter((e) => e.date >= today)
-    .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
-    .map((event) => ({ ...event, market: getMarket(event.marketId)! }));
+/**
+ * Dates from today onward at shown markets (including cancelled ones, so
+ * cancellations are announced), soonest first.
+ */
+export async function getUpcomingEvents(today: string = todayInTexas()) {
+  const [{ events }, markets] = await Promise.all([loadMarkets(), getMarkets()]);
+  return upcomingEvents(events, markets, today);
 }
+
+/** The pure part of getUpcomingEvents, for tests. */
+export function upcomingEvents(events: schema.MarketEvent[], markets: schema.Market[], today: string) {
+  const byId = new Map(markets.map((m) => [m.id, m]));
+  return events
+    .filter((e) => e.date >= today && byId.has(e.marketId))
+    .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
+    .map((event) => ({ ...event, market: byId.get(event.marketId)! }));
+}
+
+/** A market's directions link: its own, or a map search for its address. */
+export const directionsFor = (m: schema.Market) =>
+  m.directionsUrl ??
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${m.name}, ${m.address.street}, ${m.address.city}, ${m.address.state} ${m.address.postalCode}`,
+  )}`;
 
 export const getRetailPartners = () => content.retailPartners;
 

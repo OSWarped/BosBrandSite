@@ -44,7 +44,7 @@ try {
     ["exec", "--", "playwright", "test", "--project=desktop", "--project=mobile", ...process.argv.slice(2)],
     ["exec", "--", "playwright", "test", "-c", "playwright.commerce.config.ts", ...process.argv.slice(2)],
     // Changes products, so it runs last and alone (see e2e/admin-editing.spec.ts).
-    ["exec", "--", "playwright", "test", "--project=desktop", "e2e/admin-editing.spec.ts", ...process.argv.slice(2)],
+    ["exec", "--", "playwright", "test", "--project=desktop", "e2e/admin-editing.spec.ts", "e2e/admin-markets.spec.ts", ...process.argv.slice(2)],
   ]) {
     status = run(
       args,
