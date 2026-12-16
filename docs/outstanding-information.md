@@ -45,7 +45,7 @@ Currently shown as labelled placeholders.
 
 | | Photo | Where |
 | --- | --- | --- |
-| 🟡 | **Farmers market booth**, landscape | Our Story “What’s next” |
+| 🟡 | **Farmers market booth**, landscape | Find Us page |
 | 🟡 | **The three recipes**, each ideally with a jar of The Original | Recipe pages (Google's recipe cards also need a photo) |
 | 🟡 | **Food photos for the homepage**: Bo’s in use, e.g. a smoothie, protein bites, cookies, a snack plate. Three or four, matching in style | The homepage “Blend It. Snack It. Bake It.” band, which is text only until then (no placeholders on the homepage) |
 | ⚪ | **More jar photos**: other angles, or the jar in a kitchen setting | Uploaded in the admin area; extra photos show under the main one on the product page |
@@ -54,9 +54,9 @@ Currently shown as labelled placeholders.
 
 ## 5. Our Story: [`story.ts`](../src/content/story.ts)
 
-Written from Blake’s own account (2026-12-15): the smoothie, the tasting and testing, giving it a go, and Bo (named after Bo Wallace). Nothing outstanding. A new section can be added as pending; it stays hidden until it's approved.
+Written from Blake’s own account (2026-12-15): how it started, giving it a go, and Bo (named after Bo Wallace). Nothing outstanding. A new section can be added as pending; it stays hidden until it's approved.
 
-- ⚪ **Check against the label:** Our Story says the recipe suits people who’d rather keep additives out of what they eat. Once the ingredient list is final, make sure it bears that out.
+- ⚪ **Check against the label:** Our Story says the recipe stayed simple “for anyone who’d rather skip the additives”. Once the ingredient list is final, make sure it bears that out.
 
 ## 6. Where to find you: [`markets.ts`](../src/content/markets.ts)
 

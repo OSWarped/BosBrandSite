@@ -126,7 +126,7 @@ test.describe("content integrity on inner pages", () => {
   test("Our Story tells the family’s story, in order", async ({ page }) => {
     await page.goto("/our-story");
     const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
-    expect(headings).toEqual(["It started with a smoothie", "Tasting and testing", "Giving it a go", "Meet Bo", "What’s next"]);
+    expect(headings).toEqual(["It started with a smoothie", "Giving it a go", "Meet Bo"]);
     await expect(page.getByRole("main")).toContainText("named after former Ole Miss quarterback Bo Wallace");
   });
 

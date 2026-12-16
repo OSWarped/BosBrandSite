@@ -23,7 +23,7 @@ export default async function ProductsPage() {
       <PageHeader
         eyebrow="Our products"
         title="The flavor we couldn’t live without."
-        lede="Made to bring back a favorite. Best in a smoothie, and pretty great on everything else."
+        lede="In a smoothie, on a cracker, or straight from the spoon, it’s the best."
       />
 
       <Container className="py-20 lg:py-28">
