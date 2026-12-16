@@ -11,7 +11,7 @@ import { availabilityLabel } from "@/lib/format";
 export const metadata: Metadata = pageMetadata({
   title: "Our Products",
   description:
-    "Mixed nut butters from Bo’s in Fulshear, Texas, starting with The Original: almonds, cashews, macadamias and coconut.",
+    "Nut butter from Bo’s in Fulshear, Texas, starting with The Original: a simple recipe made to bring back a favorite flavor.",
   path: "/products",
 });
 
@@ -22,8 +22,8 @@ export default async function ProductsPage() {
     <>
       <PageHeader
         eyebrow="Our products"
-        title="Mixed nut butter, made simply."
-        lede="Every jar starts with thoughtfully selected ingredients and a straightforward recipe."
+        title="The flavor we couldn’t live without."
+        lede="Made to bring back a favorite. Best in a smoothie, and pretty great on everything else."
       />
 
       <Container className="py-20 lg:py-28">

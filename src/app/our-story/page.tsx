@@ -6,12 +6,12 @@ import { Media } from "@/components/ui/Media";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DevBadge } from "@/components/ui/Pending";
 import { ButtonLink, Container, Flourish, cx } from "@/components/ui/primitives";
-import { getSite, getStory } from "@/lib/content";
+import { getStory } from "@/lib/content";
 
 export const metadata: Metadata = pageMetadata({
   title: "Our Story",
   description:
-    "Bo’s began in 2026 in a family kitchen in Fulshear, Texas, and is named after our dapple dachshund, Bo.",
+    "How a favorite smoothie, a lost nut butter and a lot of taste tests became Bo’s, named after our dapple dachshund, Bo.",
   path: "/our-story",
   image: { url: media.bo.src, width: media.bo.width, height: media.bo.height, alt: media.bo.alt },
 });
@@ -19,7 +19,6 @@ export const metadata: Metadata = pageMetadata({
 const isDev = process.env.NODE_ENV === "development";
 
 export default function OurStoryPage() {
-  const site = getSite();
   // Sections the family hasn't written yet are hidden publicly (shown, badged, in development).
   const sections = getStory().filter((s) => s.body.status === "verified" || isDev);
 
@@ -28,7 +27,7 @@ export default function OurStoryPage() {
       <PageHeader
         eyebrow="Our story"
         title="The story behind the jar."
-        lede={`Bo’s was founded in ${site.foundedYear} in ${site.location.city}, ${site.location.region}.`}
+        lede="A favorite smoothie, a lost nut butter and a lot of taste tests."
         aside={<Logo variant="full" alt="Bo’s logo featuring Bo the dapple dachshund" preload className="mx-auto h-auto w-full max-w-md" />}
       />
 

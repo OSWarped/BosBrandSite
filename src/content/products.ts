@@ -16,11 +16,10 @@ export const products = [
     status: "published",
     name: "The Original",
     category: "Mixed Nut Butter",
-    shortDescription:
-      "A thoughtfully crafted blend of almonds, cashews, macadamias and coconut. Rich in flavor, simple by design.",
+    shortDescription: "The flavor that started it all. Blend it, spread it, or eat it off the spoon.",
     description: [
-      "A thoughtfully crafted blend of almonds, cashews, macadamias and coconut. Rich in flavor, simple by design.",
-      "The Original began in a family kitchen in Fulshear, Texas, with a simple goal: a mixed nut butter made from thoughtfully selected ingredients and a straightforward recipe.",
+      "The Original is the flavor that started Bo’s: almonds, cashews, macadamias and coconut, blended to bring back a nut butter we couldn’t do without.",
+      "It’s at its best in a smoothie, which is where it all began. It’s pretty great on toast, too.",
     ],
     featuredIngredients: ["almonds", "cashews", "macadamias", "coconut"],
     ingredients: pending("Awaiting final recipe confirmation", [

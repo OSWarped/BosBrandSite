@@ -123,12 +123,11 @@ test.describe("content integrity on inner pages", () => {
     await expect(page.getByText(/blending more than one kind of nut/)).toBeVisible();
   });
 
-  test("Our Story hides sections the family hasn't written", async ({ page }) => {
+  test("Our Story tells the family’s story, in order", async ({ page }) => {
     await page.goto("/our-story");
-    const main = page.locator("main");
-    await expect(main).toContainText("Meet Bo");
-    await expect(main).not.toContainText("The family behind the jar");
-    await expect(main).not.toContainText("Developing The Original");
+    const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+    expect(headings).toEqual(["It started with a smoothie", "Tasting and testing", "Giving it a go", "Meet Bo", "What’s next"]);
+    await expect(page.getByRole("main")).toContainText("named after former Ole Miss quarterback Bo Wallace");
   });
 
   test("Find Us shows an honest empty state, not invented dates", async ({ page }) => {

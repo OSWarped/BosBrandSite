@@ -54,12 +54,9 @@ Currently shown as labelled placeholders.
 
 ## 5. Our Story: [`story.ts`](../src/content/story.ts)
 
-Written by the family, in your own words. Each section stays hidden until it's supplied.
+Written from Blake’s own account (2026-12-15): the smoothie, the tasting and testing, giving it a go, and Bo (named after Bo Wallace). Nothing outstanding. A new section can be added as pending; it stays hidden until it's approved.
 
-| | Section | Prompt |
-| --- | --- | --- |
-| 🟡 | The family | Who you are, and why you started Bo’s |
-| 🟡 | Developing the recipe | How the recipe came together |
+- ⚪ **Check against the label:** Our Story says the recipe suits people who’d rather keep additives out of what they eat. Once the ingredient list is final, make sure it bears that out.
 
 ## 6. Where to find you: [`markets.ts`](../src/content/markets.ts)
 
