@@ -64,7 +64,7 @@ Nothing below goes live until those are done.
 
 ### Stage 2b: Texas Cottage Food Law compliance ✅ built
 Requirements: [website-regulations.md](website-regulations.md). Status of each: [Regulatory compliance](regulatory-compliance.md).
-- **No shipping.** `REGULATORY_MODE=cottage` (the default) refuses `FEATURE_SHIPPING`. Orders are delivered by Bo’s to listed ZIP codes or picked up in person, from [`fulfillment.ts`](../src/content/fulfillment.ts). The delivery address is collected on the site and checked on the server; Stripe never collects one.
+- **No shipping.** `REGULATORY_MODE=cottage` (the default) refuses `FEATURE_SHIPPING`. Orders are delivered by Bo’s to listed ZIP codes or picked up in person, as set in the admin area (Delivery and pickup). The delivery address is collected on the site and checked on the server; Stripe never collects one.
 - **Label information before payment:** a Label information section on each product page, links from the bag, and the exact disclosure on product pages, at checkout and on Stripe's payment page. Products can't be sold until every label field is confirmed and signed off.
 - **Operator identification after payment** (DSHS registration number, or address) on the order page only.
 - **Annual sales limit:** checkout currently uses the statutory $150,000 baseline (Stripe website sales plus the sales log in `/admin/sales` and `OTHER_SALES_YTD` if set). Texas law calls for that amount to be adjusted annually for inflation, so the applicable launch-year limit must be confirmed and the code updated before commerce goes live. The current 60-second Stripe-total cache also means this is a conservative operational guard, not an atomic guarantee against simultaneous checkouts at the cap.
@@ -98,8 +98,8 @@ Under the Texas Cottage Food Law every order is still delivered in person by Bo�
 
 | Flag | Status | With Stripe |
 | --- | --- | --- |
-| `FEATURE_LOCAL_DELIVERY` | ✅ Built (stage 2b) | Personal delivery by Bo’s within the ZIP codes in [`fulfillment.ts`](../src/content/fulfillment.ts). The site collects and checks the address, minimum order and delivery day. The fee is charged as its own line item. Stripe doesn't collect a shipping address. |
-| `FEATURE_LOCAL_PICKUP` | ✅ Built (stage 2b) | Free pickup at a location and time window chosen on the site (locations in [`fulfillment.ts`](../src/content/fulfillment.ts)). The pickup details appear on the Stripe payment page and in the order emails. |
+| `FEATURE_LOCAL_DELIVERY` | ✅ Built (stage 2b) | Personal delivery by Bo’s within the ZIP codes in [`fulfillment.ts`](../src/content/fulfillment.ts). The site collects and checks the address, minimum order and delivery date (on the chosen weekdays, before the deadline the day before; set in /admin/delivery). The fee is charged as its own line item. Stripe doesn't collect a shipping address. |
+| `FEATURE_LOCAL_PICKUP` | ✅ Built (stage 2b) | Free pickup at a dated pickup chosen on the site (places and dates in /admin/delivery). The pickup details appear on the Stripe payment page and in the order emails. |
 | `FEATURE_SHIPPING` | ⛔ Refused | The site won't start with it on. Conventional shipping isn't allowed under the cottage food law, and it hasn't been built for commercial mode either. |
 | `FEATURE_DISCOUNT_CODES` | ✅ Built (stage 5) | Stripe promotion codes (`allow_promotion_codes`), entered on Stripe's payment page. The bag says codes are accepted, the confirmation page and order emails show the discount (the emails name the code), and the sales-limit total counts what was actually paid. Creating codes: [Launching online ordering](launch-online-ordering.md#discount-codes). |
 | `FEATURE_BUNDLES` | Not built | A bundle sold as its own Stripe Product (e.g. “3-jar pack”), with its own label information shown before purchase. |

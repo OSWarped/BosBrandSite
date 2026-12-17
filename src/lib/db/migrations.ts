@@ -221,6 +221,55 @@ export const migrations: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'sales_revisions is append-only'); END;
     `,
   },
+  {
+    version: 8,
+    name: "delivery and pickup",
+    sql: `
+      -- Delivery and pickup settings, edited in /admin/delivery. Each
+      -- document is validated with the schemas in src/content/schema.ts
+      -- (pending and verified values included). Saves go live directly.
+      CREATE TABLE fulfillment_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        updated_at TEXT NOT NULL
+      ) STRICT;
+
+      -- Public places where orders are handed over. Their addresses are shown.
+      CREATE TABLE pickup_places (
+        id TEXT PRIMARY KEY,
+        status TEXT NOT NULL CHECK (status IN ('published', 'draft')),
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        updated_at TEXT NOT NULL
+      ) STRICT;
+
+      CREATE TABLE pickup_dates (
+        id TEXT PRIMARY KEY,
+        place_id TEXT NOT NULL REFERENCES pickup_places (id),
+        date TEXT NOT NULL,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        updated_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX pickup_dates_by_place ON pickup_dates (place_id, date);
+
+      -- Append-only history of every change. document is null when a place or
+      -- date was deleted.
+      CREATE TABLE fulfillment_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('settings', 'place', 'date')),
+        record_id TEXT NOT NULL,
+        place_id TEXT,
+        document TEXT CHECK (document IS NULL OR json_valid(document)),
+        changed_at TEXT NOT NULL,
+        changed_by TEXT NOT NULL,
+        reason TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX fulfillment_revisions_by_place ON fulfillment_revisions (place_id, id);
+      CREATE TRIGGER fulfillment_revisions_no_update BEFORE UPDATE ON fulfillment_revisions
+      BEGIN SELECT RAISE(ABORT, 'fulfillment_revisions is append-only'); END;
+      CREATE TRIGGER fulfillment_revisions_no_delete BEFORE DELETE ON fulfillment_revisions
+      BEGIN SELECT RAISE(ABORT, 'fulfillment_revisions is append-only'); END;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

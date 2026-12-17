@@ -65,6 +65,8 @@ export type CheckoutOptions = {
   promotionCodes: boolean;
   /** Cottage food mode: show the required disclosure on Stripe's page, before payment. */
   disclosure: string | null;
+  /** For pickup orders: what happens if the order isn't collected (Bo’s own wording), if set. */
+  missedPickupNote?: string | null;
 };
 
 /** Stripe metadata values are limited to 500 characters. */
@@ -145,8 +147,16 @@ export async function createCheckoutSession(
       source: "bos-website",
       fulfillment: choice.method,
       ...(choice.method === "delivery"
-        ? { delivery_day: meta(choice.day), delivery_zip: choice.address.zip }
-        : { pickup_location: meta(choice.location.name), pickup_window: meta(choice.window) }),
+        ? { delivery_day: meta(choice.day), delivery_date: choice.date, delivery_zip: choice.address.zip }
+        : {
+            pickup_location: meta(choice.location.name),
+            pickup_window: meta(choice.window),
+            pickup_date: choice.location.date,
+            pickup_address: meta(choice.location.address),
+            pickup_details: meta(choice.location.details),
+            pickup_map: meta(choice.location.mapUrl),
+            ...(options.missedPickupNote && { pickup_missed: meta(options.missedPickupNote) }),
+          }),
       // The label (recipe version) each product was sold under, for traceability.
       labels: meta(lines.map((l) => `${l.sku}@${l.recipeVersion}`).join(",")),
     },

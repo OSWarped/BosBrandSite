@@ -30,8 +30,8 @@ Not settled yet:
 | § | Requirement | Status | How |
 | --- | --- | --- | --- |
 | 4.1 | No conventional shipping | ✅ | `FEATURE_SHIPPING` is refused in cottage mode. Stripe never collects a shipping address. There are no carriers, labels or rate calculators. |
-| 4.2 | Personal delivery and in-person pickup | 🟡 | Local delivery and pickup at checkout; needs Bo’s settings in [`fulfillment.ts`](../src/content/fulfillment.ts). |
-| 4.3 | ZIP codes, fees, minimum, days, pickup locations and times, pausing | 🟡 | Same file. Each method and location can be switched off. Everything is enforced on the server. |
+| 4.2 | Personal delivery and in-person pickup | 🟡 | Local delivery and pickup at checkout; needs Bo’s settings in the admin area (Delivery and pickup). |
+| 4.3 | ZIP codes, fees, minimum, days, pickup places and dates, pausing | 🟡 | Admin area: delivery weekdays and skipped dates, an order deadline the day before, pickup places (public addresses only) and dated pickups. Each can be paused, skipped or cancelled. Everything is enforced on the server. |
 | 4.3 | Delivery **radius** | ⬜ | Not built: it needs a geocoding service. The ZIP code list is the enforced area for now. |
 | 4.4 | Customer notice | ✅ | Product pages, bag, delivery page and FAQ. Checkout shows the disclosure and links to the label information. |
 | 5.1 | Label information before payment | 🟡 | “Label information” section on each product page (no operator address). Linked from the bag. Waiting on confirmed ingredients, allergens and storage. |

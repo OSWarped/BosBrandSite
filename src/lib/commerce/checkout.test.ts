@@ -32,7 +32,7 @@ const options = {
   siteUrl: new URL("https://bos.example"),
   fulfillment: {
     method: "pickup",
-    location: { id: "x", name: "X", description: "", windows: ["Now"] },
+    location: { id: "x", name: "X", details: "", address: "1 Main St", mapUrl: "https://www.google.com/maps/", date: "2027-01-16", when: "Now" },
     window: "Now",
   } as FulfillmentChoice,
   automaticTax: false,
@@ -77,14 +77,15 @@ describe("resolveStripePrices", () => {
 describe("createCheckoutSession", () => {
   const delivery: FulfillmentChoice = {
     method: "delivery",
-    day: "Tuesday evening",
+    date: "2027-01-19",
+    day: "Tuesday, January 19",
     feeCents: 500,
     address: { name: "A Shopper", line1: "1 Main St", line2: "", city: "Fulshear", zip: "77441", phone: "2815550100" },
   };
   const pickup: FulfillmentChoice = {
     method: "pickup",
-    location: { id: "market", name: "Market booth", description: "", windows: ["Saturday, 9–11 am"] },
-    window: "Saturday, 9–11 am",
+    location: { id: "market", name: "Market booth", details: "By the gate", address: "1 Main St, Fulshear, TX 77441", mapUrl: "https://www.google.com/maps/search/?api=1&query=29.693100%2C-95.898700", date: "2027-01-16", when: "Saturday, January 16, 9 am – 11 am" },
+    window: "Saturday, January 16, 9 am – 11 am",
   };
 
   it("creates a payment session from Stripe's own prices, with a local delivery fee", async () => {
@@ -111,7 +112,8 @@ describe("createCheckoutSession", () => {
       metadata: {
         source: "bos-website",
         fulfillment: "delivery",
-        delivery_day: "Tuesday evening",
+        delivery_day: "Tuesday, January 19",
+        delivery_date: "2027-01-19",
         delivery_zip: "77441",
         labels: "BOS-ORIGINAL-4OZ@r1",
       },
@@ -135,7 +137,7 @@ describe("createCheckoutSession", () => {
     const stripe = fakeStripe();
     await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ")], { ...options, fulfillment: pickup, disclosure: "DISCLOSURE." });
     const params = stripe.checkout.sessions.create.mock.calls[0][0];
-        expect((params.custom_text?.submit as { message: string }).message).toBe("Pickup at Market booth, Saturday, 9–11 am. DISCLOSURE.");
+        expect((params.custom_text?.submit as { message: string }).message).toBe("Pickup at Market booth, Saturday, January 16, 9 am – 11 am. DISCLOSURE.");
   });
 
   it("adds no fee or address for pickup, and passes the tax and promo settings", async () => {
@@ -145,6 +147,7 @@ describe("createCheckoutSession", () => {
       fulfillment: pickup,
       automaticTax: true,
       promotionCodes: true,
+      missedPickupNote: "Collect it at the next market.",
     });
     const params = stripe.checkout.sessions.create.mock.calls[0][0];
     expect(params.line_items).toHaveLength(1);
@@ -152,7 +155,16 @@ describe("createCheckoutSession", () => {
     expect(params).toMatchObject({
       automatic_tax: { enabled: true },
       allow_promotion_codes: true,
-      metadata: { fulfillment: "pickup", pickup_location: "Market booth", pickup_window: "Saturday, 9–11 am" },
+      metadata: {
+        fulfillment: "pickup",
+        pickup_location: "Market booth",
+        pickup_window: "Saturday, January 16, 9 am – 11 am",
+        pickup_date: "2027-01-16",
+        pickup_address: "1 Main St, Fulshear, TX 77441",
+        pickup_details: "By the gate",
+        pickup_map: "https://www.google.com/maps/search/?api=1&query=29.693100%2C-95.898700",
+        pickup_missed: "Collect it at the next market.",
+      },
     });
   });
 
@@ -184,6 +196,38 @@ describe("loadOrder", () => {
     }) as unknown as Stripe.Checkout.Session;
   const stripeWith = (s: Stripe.Checkout.Session | Error) => ({
     checkout: { sessions: { retrieve: vi.fn(async () => (s instanceof Error ? Promise.reject(s) : s)) } },
+  });
+
+  it("carries the pickup place's address, brief, map link and missed-pickup note", async () => {
+    const order = await loadOrder(
+      stripeWith(
+        session({
+          metadata: {
+            source: "bos-website",
+            fulfillment: "pickup",
+            pickup_location: "Market booth",
+            pickup_window: "Sat 9am",
+            pickup_address: "1 Main St",
+            pickup_details: "By the gate",
+            pickup_map: "https://www.google.com/maps/search/?api=1&query=1",
+            pickup_missed: "Next market",
+          },
+        }),
+      ),
+      ID,
+    );
+    expect(order?.fulfillment).toEqual({
+      method: "pickup",
+      location: "Market booth",
+      window: "Sat 9am",
+      address: "1 Main St",
+      details: "By the gate",
+      mapUrl: "https://www.google.com/maps/search/?api=1&query=1",
+      missedNote: "Next market",
+    });
+    // Only map links this site makes.
+    const odd = await loadOrder(stripeWith(session({ metadata: { source: "bos-website", fulfillment: "pickup", pickup_map: "javascript:alert(1)" } })), ID);
+    expect(odd?.fulfillment).not.toHaveProperty("mapUrl");
   });
 
   it("summarises a completed order without personal details", async () => {

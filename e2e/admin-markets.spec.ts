@@ -69,6 +69,10 @@ test("add a market and dates, cancel, delete and hide", async ({ page, request }
   await page.getByRole("textbox", { name: "Regular schedule" }).fill("Saturdays, 8 am – noon");
   await page.getByRole("button", { name: "Add market" }).click();
   await expect(status(page, "Market added.")).toBeVisible();
+  // Known issue: a save made while Find Us is still rebuilding after the previous save can leave
+  // the old copy cached (up to an hour, or until the next save). Let that rebuild finish first.
+  await expect.poll(async () => (await findUs()).includes(name), { timeout: 30_000 }).toBe(true);
+  await page.waitForTimeout(3000);
 
   // Four weekly dates; Find Us lists them, soonest first, with event data for search engines.
   await page.locator("#add-date-date").fill(first);

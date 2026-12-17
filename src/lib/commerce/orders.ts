@@ -19,6 +19,17 @@ export function producerLine(
   return null;
 }
 
+/** The pickup place's address, brief, map link and missed-pickup note, when the order carries them. */
+export function pickupExtras(m: Record<string, string>): { address?: string; details?: string; mapUrl?: string; missedNote?: string } {
+  return {
+    ...(m.pickup_address && { address: m.pickup_address }),
+    ...(m.pickup_details && { details: m.pickup_details }),
+    // Only a map link this site builds, never anything else.
+    ...(m.pickup_map?.startsWith("https://www.google.com/maps/") && { mapUrl: m.pickup_map }),
+    ...(m.pickup_missed && { missedNote: m.pickup_missed }),
+  };
+}
+
 /** A short, readable order reference derived from the session ID (shown to shoppers and in order emails). */
 export const orderReference = (sessionId: string) => sessionId.slice(-8).toUpperCase();
 
@@ -27,7 +38,7 @@ export type OrderSummary = {
   payment: "paid" | "processing";
   fulfillment:
     | { method: "delivery"; day: string }
-    | { method: "pickup"; location: string; window: string }
+    | { method: "pickup"; location: string; window: string; address?: string; details?: string; mapUrl?: string; missedNote?: string }
     | null;
   lines: { description: string; quantity: number; totalCents: number }[];
   subtotalCents: number;
@@ -66,7 +77,7 @@ export async function loadOrder(stripe: StripeLike, sessionId: unknown): Promise
     m.fulfillment === "delivery"
       ? { method: "delivery" as const, day: m.delivery_day ?? "" }
       : m.fulfillment === "pickup"
-        ? { method: "pickup" as const, location: m.pickup_location ?? "", window: m.pickup_window ?? "" }
+        ? { method: "pickup" as const, location: m.pickup_location ?? "", window: m.pickup_window ?? "", ...pickupExtras(m) }
         : null;
   return {
     reference: orderReference(session.id),

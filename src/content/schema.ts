@@ -252,22 +252,54 @@ export type RetailPartner = z.infer<typeof retailPartner>;
 
 const zip5 = z.string().regex(/^\d{5}$/, "5-digit ZIP code");
 
-export const pickupLocation = z.object({
+export const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+export const weekday = z.enum(WEEKDAYS);
+export type Weekday = z.infer<typeof weekday>;
+
+/** A map pin, in degrees. */
+export const mapPin = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+export type MapPin = z.infer<typeof mapPin>;
+
+/**
+ * A place where orders are handed over, e.g. a farmers market booth. Its
+ * address is shown on the site, so it must be a public place, never a home.
+ */
+export const pickupPlace = z.object({
   id: slug,
-  /** e.g. “Fulshear Farmers Market booth” or “Pickup in Fulshear (by appointment)”. */
-  name: z.string(),
-  /** Where and how; for pickup at home, never the address (it is sent after the order). */
-  description: z.string(),
-  /** Public address, only for public places such as a market. */
-  address: address.optional(),
-  /** Times a shopper can choose, e.g. “Saturday, 9–11 am”. */
-  windows: verifiable(z.array(z.string()).min(1)),
-  /** Switch a location off temporarily without deleting it. */
-  enabled: z.boolean(),
+  /** Hidden places, and their dates, are never offered. */
+  status: z.enum(["published", "draft"]).default("published"),
+  /** e.g. “Fulshear Farmers Market”. */
+  name: z.string().min(1),
+  /** Where exactly to find Bo’s, e.g. “North end of the market, look for the navy tent”. */
+  details: z.string().min(1),
+  address,
+  /** An optional pin, for the “Open in Maps” link. */
+  pin: mapPin.optional(),
+  /** The market this place is at, if any. */
+  marketId: slug.optional(),
 });
-export type PickupLocation = z.infer<typeof pickupLocation>;
+export type PickupPlace = z.infer<typeof pickupPlace>;
+
+/** One pickup: a date and time at a place. */
+export const pickupDate = z.object({
+  id: slug,
+  placeId: slug,
+  date: isoDate,
+  startTime: time,
+  endTime: time,
+  /** Cancelled dates are no longer offered, and are shown as cancelled. */
+  status: z.enum(["scheduled", "cancelled"]),
+  note: z.string().optional(),
+});
+export type PickupDate = z.infer<typeof pickupDate>;
 
 export const fulfillmentSettings = z.object({
+  /** How many weeks ahead checkout offers delivery and pickup dates. */
+  bookAheadWeeks: z.number().int().min(1).max(12).default(2),
+  /** Orders for a date close at this time (Texas) the day before. */
+  orderCutoff: verifiable(time),
+  /** Shown with pickup orders, e.g. what happens to orders that aren’t collected. Hidden while blank. */
+  missedPickupNote: z.string().max(500).optional(),
   localDelivery: z.object({
     /** Switch delivery off temporarily (FEATURE_LOCAL_DELIVERY must also be on). */
     enabled: z.boolean(),
@@ -277,10 +309,13 @@ export const fulfillmentSettings = z.object({
     areaDescription: verifiable(z.string()),
     feeCents: verifiable(z.number().int().nonnegative()),
     minimumOrderCents: verifiable(z.number().int().nonnegative()),
-    /** Days a shopper can choose, e.g. “Tuesday evening”. */
-    days: verifiable(z.array(z.string()).min(1)),
+    /** Days of the week Bo’s delivers. Checkout offers the actual dates. */
+    weekdays: verifiable(z.array(weekday).min(1)),
+    /** Delivery dates skipped (holidays, time away). */
+    skipDates: z.array(isoDate).default([]),
   }),
-  pickupLocations: z.array(pickupLocation),
+  /** Switch pickup off temporarily (FEATURE_LOCAL_PICKUP must also be on). */
+  pickupEnabled: z.boolean().default(true),
 });
 export type FulfillmentSettings = z.infer<typeof fulfillmentSettings>;
 

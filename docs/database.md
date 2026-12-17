@@ -25,6 +25,7 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 | `product_drafts` | Unpublished edits from the admin area, at most one per product, with the revision each started from and the sign-offs given, withdrawn or cleared on it. |
 | `markets`, `market_events` | Farmers markets and their dates, edited in the admin area (migration 5). The database refuses to delete a market that has dates. |
 | `recipes`, `recipe_revisions` | Recipes, edited in the admin area, and every change to them (migration 6). Applying migration 6 copied `src/content/recipes.ts` in. The database refuses to change or delete history rows. |
+| `fulfillment_settings`, `pickup_places`, `pickup_dates`, `fulfillment_revisions` | Delivery and pickup, edited in the admin area, and every change to them (migration 8). Applying migration 8 copied `src/content/fulfillment.ts` in. The database refuses to change or delete history rows. |
 | `sales_entries`, `sales_revisions` | The sales log: sales away from the website, as totals, entered in the admin area, and every change to them (migration 7). Checkout counts them toward the annual sales limit. The database refuses to change or delete history rows. |
 | `market_revisions` | Every change to a market or date: when, by whom and why (a deleted record is stored as an empty version). The database refuses to change or delete these rows. |
 | `admin_users`, `admin_sessions`, `admin_login_attempts` | Admin accounts, sign-ins and attempts: see [Admin area](admin.md). |
@@ -38,7 +39,7 @@ All of them use `DATABASE_PATH`, or `--database <path>`.
 
 | Command | Does |
 | --- | --- |
-| `npm run db:migrate` | Creates the file if needed and applies pending migrations. Safe to repeat. Applying migration 6 also copies the recipes from `src/content/recipes.ts` in, so a site already reading the database keeps them. The deploy script runs it whenever `DATABASE_PATH` is set. |
+| `npm run db:migrate` | Creates the file if needed and applies pending migrations. Safe to repeat. Applying migration 6 also copies the recipes from `src/content/recipes.ts` in, so a site already reading the database keeps them; migration 8 does the same for the delivery and pickup settings. The deploy script runs it whenever `DATABASE_PATH` is set. |
 | `npm run db:status` | Shows the schema version and the number of products, markets, market dates and recipes. |
 | `npm run db:import-products` | Copies `src/content/products.ts` into the database. Products that are already identical are left alone. If a product differs, nothing is imported unless you add `-- --replace`. Products edited in the admin area are never replaced unless you add `--force` as well. Products that exist only in the database are reported and left alone. Every insert or change adds a revision. It also copies `src/content/markets.ts` and `src/content/recipes.ts` in, each only while the database has none. |
 | `npm run db:admin -- <list\|add\|password\|disable\|enable> [username]` | Admin accounts: see [Admin area](admin.md#accounts). |

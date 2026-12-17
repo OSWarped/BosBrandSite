@@ -71,9 +71,25 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order/
         </p>
       )}
       {order.fulfillment?.method === "pickup" && (
-        <p className="mt-3 text-cream/75">
-          Pickup: {order.fulfillment.location}, {order.fulfillment.window}. We’ll contact you if anything changes.
-        </p>
+        <div className="mt-3 space-y-2 text-cream/75">
+          <p>
+            Pickup: {order.fulfillment.location}, {order.fulfillment.window}. We’ll contact you if anything changes.
+          </p>
+          {order.fulfillment.address && <p>{order.fulfillment.address}</p>}
+          {order.fulfillment.details && <p>{order.fulfillment.details}</p>}
+          {order.fulfillment.mapUrl && (
+            <p>
+              <a href={order.fulfillment.mapUrl} className="underline decoration-gold underline-offset-4 hover:text-gold" rel="noopener">
+                Open in Maps
+              </a>
+            </p>
+          )}
+          {order.fulfillment.missedNote && (
+            <p>
+              <strong className="text-cream">If you can’t make it:</strong> {order.fulfillment.missedNote}
+            </p>
+          )}
+        </div>
       )}
 
       <section aria-labelledby="order-items" className="mt-10 border-y border-cream/15 py-6">

@@ -3,12 +3,12 @@ import { z } from "zod";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { buildCatalog } from "@/lib/commerce/catalog";
+import { loadFulfillment } from "@/lib/delivery-settings";
 import { loadMarkets } from "@/lib/markets";
 import { loadProducts } from "@/lib/products";
 import { loadRecipes } from "@/lib/recipes";
 import { faqs as rawFaqs } from "@/content/faq";
-import { e2eFulfillment, e2eProduct } from "@/content/fixtures/e2e";
-import { fulfillment as rawFulfillment } from "@/content/fulfillment";
+import { e2eProduct } from "@/content/fixtures/e2e";
 import { ingredients as rawIngredients } from "@/content/ingredients";
 import { media as rawMedia } from "@/content/media";
 import { marketEvents as rawEvents, markets as rawMarkets, retailPartners as rawPartners } from "@/content/markets";
@@ -41,7 +41,6 @@ export const content = {
   marketEvents: z.array(schema.marketEvent).parse(rawEvents),
   retailPartners: z.array(schema.retailPartner).parse(rawPartners),
   faqs: z.array(schema.faq).parse(rawFaqs),
-  fulfillment: schema.fulfillmentSettings.parse(fixtures ? e2eFulfillment : rawFulfillment),
   story: z.array(schema.storySection).parse(rawStory),
   media: z.object({ bo: schema.imageAsset, marketBooth: schema.imageAsset, family: schema.imageAsset }).parse(rawMedia),
 };
@@ -88,7 +87,8 @@ export function getFeaturedIngredients(product: schema.Product) {
 /** Variants that can be bought online right now (empty while commerce is off). */
 export const getCatalog = async () => buildCatalog(await getProducts(), { commerceEnabled: features.commerce });
 
-export const getFulfillmentSettings = () => content.fulfillment;
+/** Delivery and pickup settings, places and dates (src/lib/delivery-settings.ts). */
+export const getFulfillment = () => loadFulfillment();
 
 // --- Recipes ---------------------------------------------------------------
 

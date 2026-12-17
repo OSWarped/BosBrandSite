@@ -2,7 +2,7 @@ import "server-only";
 import type Stripe from "stripe";
 import type { SiteEmail } from "@/lib/forms/delivery";
 import { formatCents } from "./catalog";
-import { orderReference } from "./orders";
+import { orderReference, pickupExtras } from "./orders";
 import type { SalesStatus } from "./revenue";
 
 /**
@@ -50,7 +50,7 @@ export type PaidOrder = {
   totalCents: number;
   fulfillment:
     | { method: "delivery"; day: string; recipient: string | null; phone: string | null; address: string[] }
-    | { method: "pickup"; location: string; window: string }
+    | { method: "pickup"; location: string; window: string; address?: string; details?: string; mapUrl?: string; missedNote?: string }
     | null;
   /** SKU@recipe-version for each product, for traceability. */
   labels: string;
@@ -99,7 +99,7 @@ export async function loadPaidOrder(stripe: StripeLike, sessionId: string): Prom
             ),
           }
         : m.fulfillment === "pickup"
-          ? { method: "pickup", location: m.pickup_location ?? "", window: m.pickup_window ?? "" }
+          ? { method: "pickup", location: m.pickup_location ?? "", window: m.pickup_window ?? "", ...pickupExtras(m) }
           : null,
     labels: m.labels ?? "",
   };
@@ -210,6 +210,14 @@ export function formatCustomerEmail(
         : f?.method === "pickup"
           ? `Pickup: ${f.location}, ${f.window}.`
           : null,
+      ...(f?.method === "pickup"
+        ? [
+            f.address ? `Address: ${f.address}` : null,
+            f.details ? `Where to find us: ${f.details}` : null,
+            f.mapUrl ? `Map: ${f.mapUrl}` : null,
+            f.missedNote ? `If you can’t make it: ${f.missedNote}` : null,
+          ]
+        : []),
       "We’ll contact you if anything changes.",
       "",
       ...itemLines(order),

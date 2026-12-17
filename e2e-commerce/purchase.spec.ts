@@ -34,14 +34,26 @@ async function addToBag(page: Page) {
   await page.goto("/cart");
 }
 
-async function fillDelivery(page: Page, zip: string) {
+/** A date `days` from today in Texas, as the site writes it: "Saturday, January 16". */
+const longDate = (days: number) => {
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(Date.now() + days * 86_400_000));
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+};
+/** The fixture's pickup (src/content/fixtures/e2e.ts): three days out, 9–11 am. */
+const PICKUP = `E2E Market booth, ${longDate(3)}, 9 am – 11 am`;
+
+/** Fills in a delivery for the first date on offer, and returns that date as shown. */
+async function fillDelivery(page: Page, zip: string): Promise<string> {
   const summary = page.getByRole("complementary");
-  await summary.getByLabel("Delivery day").selectOption("E2E Tuesday");
+  const day = summary.getByLabel("Delivery date");
+  const label = (await day.locator("option").nth(1).textContent()) ?? "";
+  await day.selectOption({ index: 1 });
   await summary.getByLabel("Name").fill("E2E Shopper");
   await summary.getByLabel("Street address").fill("1 Test Lane");
   await summary.getByLabel("City").fill("Fulshear");
   await summary.getByLabel("ZIP").fill(zip);
   await summary.getByLabel("Phone").fill("(281) 555-0100");
+  return label;
 }
 
 test("product page shows the full label before anything can be bought", async ({ page }) => {
@@ -57,15 +69,30 @@ test("product page shows the full label before anything can be bought", async ({
   expect(await axe(page)).toEqual([]);
 });
 
+test("the Delivery & pickup page lists the dates on offer and each pickup's place", async ({ page }) => {
+  await page.goto("/delivery");
+  const main = page.locator("main");
+  await expect(main).toContainText("We deliver orders ourselves to E2E Town");
+  await expect(main).toContainText("Order by 11:59 pm the day before.");
+  await expect(main).toContainText(longDate(1));
+  await expect(main).toContainText(`${longDate(3)}, 9 am – 11 am`);
+  await expect(main).toContainText("E2E test pickup location.");
+  await expect(main.getByRole("link", { name: "Open E2E Market booth in Maps" })).toBeVisible();
+  await expect(main).toContainText("If you can’t make your pickup: E2E missed pickup note.");
+  expect(await axe(page)).toEqual([]);
+});
+
 test("local delivery: bag → Stripe → confirmation → order emails", async ({ page, request }) => {
   await addToBag(page);
   expect(await axe(page)).toEqual([]);
-  await fillDelivery(page, "77441");
+  const day = await fillDelivery(page, "77441");
+  // Every day is a delivery day in the fixture, and orders close at 11:59 pm the day before: tomorrow is first.
+  expect(day).toBe(longDate(1));
   await page.getByRole("button", { name: "Checkout" }).click();
 
   // The fake Stripe page shows what Stripe would show next to the Pay button.
   await expect(page).toHaveURL(new RegExp(`^${FAKE_STRIPE}/pay/cs_test_`));
-  await expect(page.locator("#submit-message")).toContainText("Local delivery by Bo’s on E2E Tuesday.");
+  await expect(page.locator("#submit-message")).toContainText(`Local delivery by Bo’s on ${day}.`);
   await expect(page.locator("#submit-message")).toContainText(DISCLOSURE);
   await page.getByRole("button", { name: "Pay" }).click();
 
@@ -73,7 +100,7 @@ test("local delivery: bag → Stripe → confirmation → order emails", async (
   await expect(page).toHaveURL(/\/order\/confirmed\?session_id=cs_test_/);
   const main = page.locator("main");
   await expect(main.getByRole("heading", { name: "Thank you, your order is placed" })).toBeVisible();
-  await expect(main).toContainText("We’ll deliver your order ourselves on E2E Tuesday");
+  await expect(main).toContainText(`We’ll deliver your order ourselves on ${day}`);
   const items = main.getByRole("region", { name: "Items ordered" });
   await expect(items.getByRole("listitem")).toHaveText(["The Original × 1$12.34", "Local delivery by Bo’s × 1$5.00"]);
   await expect(main).toContainText("Total$17.34");
@@ -89,7 +116,7 @@ test("local delivery: bag → Stripe → confirmation → order emails", async (
   expect(session.params).not.toHaveProperty("shipping_address_collection");
   expect(session.params).not.toHaveProperty("shipping_options");
   expect(session.payment_intent?.shipping?.address).toMatchObject({ line1: "1 Test Lane", city: "Fulshear", state: "TX", postal_code: "77441" });
-  expect(session.params.metadata).toMatchObject({ fulfillment: "delivery", delivery_day: "E2E Tuesday", labels: "BOS-ORIGINAL-4OZ@e2e-1" });
+  expect(session.params.metadata).toMatchObject({ fulfillment: "delivery", delivery_day: day, labels: "BOS-ORIGINAL-4OZ@e2e-1" });
   expect(state.webhooks.filter((w) => w.session === session.id)).toEqual([{ session: session.id, status: 200 }]);
   // Emails sent (to the server log here), then the order marked as announced.
   expect(session.payment_intent?.metadata.bos_notified).toBe("true");
@@ -99,19 +126,37 @@ test("local delivery: bag → Stripe → confirmation → order emails", async (
   expect(resend.status).toBe(200);
 });
 
-test("pickup: no address, the chosen place and time travel with the order", async ({ page, request }) => {
+test("pickup: no address, the chosen place and date travel with the order", async ({ page, request }) => {
   await addToBag(page);
   await page.getByRole("radio", { name: "Pickup" }).check();
-  await page.getByLabel("Pickup time").selectOption("E2E Saturday 9–11 am");
+  const choice = page.getByRole("radio", { name: new RegExp(`${longDate(3)}.*E2E Market booth.*1 E2E Street`) });
+  await expect(choice).toBeChecked();
+  await expect(page.getByRole("link", { name: "Open E2E Market booth in Maps" })).toHaveAttribute(
+    "href",
+    "https://www.google.com/maps/search/?api=1&query=29.693100%2C-95.898700",
+  );
+  await expect(page.getByText("E2E missed pickup note.")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
   await page.getByRole("button", { name: "Checkout" }).click();
-  await expect(page.locator("#submit-message")).toContainText("Pickup at E2E Market booth, E2E Saturday 9–11 am.");
+  await expect(page.locator("#submit-message")).toContainText(`Pickup at ${PICKUP}.`);
   await page.getByRole("button", { name: "Pay" }).click();
 
-  await expect(page.locator("main")).toContainText("Pickup: E2E Market booth, E2E Saturday 9–11 am.");
-  await expect(page.locator("main")).toContainText("$12.34");
+  const main = page.locator("main");
+  await expect(main).toContainText(`Pickup: ${PICKUP}.`);
+  await expect(main).toContainText("1 E2E Street, Fulshear, TX 77441");
+  await expect(main).toContainText("E2E test pickup location.");
+  await expect(main).toContainText("If you can’t make it: E2E missed pickup note.");
+  await expect(main.getByRole("link", { name: "Open in Maps" })).toBeVisible();
+  await expect(main).toContainText("$12.34");
+  expect(await axe(page)).toEqual([]);
   const session = (await fakeState(request)).sessions.at(-1)!;
   expect(session.params).not.toHaveProperty("payment_intent_data");
-  expect(session.params.metadata).toMatchObject({ fulfillment: "pickup", pickup_location: "E2E Market booth" });
+  expect(session.params.metadata).toMatchObject({
+    fulfillment: "pickup",
+    pickup_location: "E2E Market booth",
+    pickup_address: "1 E2E Street, Fulshear, TX 77441",
+    pickup_missed: "E2E missed pickup note.",
+  });
   expect(session.payment_intent?.metadata.bos_notified).toBe("true");
 });
 
@@ -142,7 +187,6 @@ test("discount code: entered on Stripe's page, shown on the confirmation, delive
 test("an order a discount code makes free is still confirmed and announced", async ({ page, request }) => {
   await addToBag(page);
   await page.getByRole("radio", { name: "Pickup" }).check();
-  await page.getByLabel("Pickup time").selectOption("E2E Saturday 9–11 am");
   await page.getByRole("button", { name: "Checkout" }).click();
   await page.getByLabel("Promotion code").fill("E2EFREE");
   await page.getByRole("button", { name: "Pay" }).click();
@@ -150,7 +194,7 @@ test("an order a discount code makes free is still confirmed and announced", asy
   const main = page.locator("main");
   await expect(main.getByRole("heading", { name: "Thank you, your order is placed" })).toBeVisible();
   await expect(main).toContainText("Total$0.00");
-  await expect(main).toContainText("Pickup: E2E Market booth, E2E Saturday 9–11 am.");
+  await expect(main).toContainText(`Pickup: ${PICKUP}.`);
   const state = await fakeState(request);
   const session = state.sessions.at(-1)!;
   // No payment, so no PaymentIntent: the webhook still emails the order.

@@ -10,7 +10,7 @@ import { SalesLimitError, assertWithinSalesLimit } from "@/lib/commerce/revenue"
 import { otherSalesThisYear } from "@/lib/commerce/sales-log";
 import { getStripe } from "@/lib/commerce/stripe";
 import { clientKey } from "@/lib/client-key";
-import { getCatalog, getFulfillmentSettings, todayInTexas } from "@/lib/content";
+import { getCatalog, getFulfillment, todayInTexas } from "@/lib/content";
 import { createRateLimiter } from "@/lib/forms/spam";
 import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
@@ -41,7 +41,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   };
   const values = Object.fromEntries(ECHO.map((key) => [key, get(key)]));
 
-  const options = fulfillmentOptions(features, getFulfillmentSettings());
+  const options = fulfillmentOptions(features, await getFulfillment());
   if (!features.commerce || availableMethods(options).length === 0) return { status: "error", message: UNAVAILABLE };
 
   let raw: unknown = [];
@@ -86,6 +86,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
       automaticTax: env.STRIPE_AUTOMATIC_TAX === "true",
       promotionCodes: features.discountCodes,
       disclosure: cottage ? COTTAGE_FOOD_DISCLOSURE : null,
+      missedPickupNote: options.missedPickupNote,
     });
   } catch (error) {
     // Log the reason only: never the shopper's address or phone number.

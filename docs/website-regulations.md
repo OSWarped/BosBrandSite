@@ -82,8 +82,8 @@ The administrator must be able to:
 - Establish delivery fees.
 - Establish minimum order amounts.
 - Configure available delivery days.
-- Configure pickup locations.
-- Configure pickup windows.
+- Configure pickup places and dates (admin area).
+- Configure delivery days and the order deadline (admin area).
 - Temporarily disable fulfillment methods.
 - Restrict checkout for unsupported locations.
 

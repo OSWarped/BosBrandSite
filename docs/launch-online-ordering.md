@@ -90,7 +90,7 @@ The test switches from step 2 are refused on Vercel, so the real content must be
   - without a database, add them to `OTHER_SALES_YTD` regularly, then redeploy, and **on January 1** reset it to the new year (e.g. `2028:0`), or checkout stops.
 
   Each order email shows the year's total against the configured limit. Before launch and at the start of each year, confirm Texas's applicable inflation-adjusted cottage-food limit and make sure the site uses it. Website totals are cached for 60 seconds, so pause ordering well below the limit; the checkout guard cannot atomically serialize simultaneous purchases at the ceiling.
-- **Pausing delivery or a pickup place:** set `enabled: false` in [`fulfillment.ts`](../src/content/fulfillment.ts), or turn the `FEATURE_LOCAL_…` flag off, then redeploy. With neither method available, the bag stays visible but checkout is disabled.
+- **Pausing delivery or pickup:** untick it in the admin area under Delivery and pickup (no redeploy), skip a delivery date, cancel a pickup, or hide a pickup place. Cancelling doesn't tell customers who already ordered: contact them from their order emails. With neither method available, the bag stays visible but checkout is disabled.
 - **Feedback** arrives by email. Anything marked **URGENT: food safety** needs your attention straight away.
 - **Refunds** are made in the Stripe Dashboard (Payments → the payment → Refund).
 - **Discount codes** (if `FEATURE_DISCOUNT_CODES=true`): see [Discount codes](#discount-codes) below.

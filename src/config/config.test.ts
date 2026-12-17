@@ -149,7 +149,9 @@ describe("security headers", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("form-action 'self'");
     expect(csp).not.toContain("unsafe-eval");
-    expect(csp).not.toMatch(/https:\/\//);
+    // The only outside address: map images for the admin pin map.
+    expect(csp.match(/https:\/\/[^\s;]+/g)).toEqual(["https://tile.openstreetmap.org"]);
+    expect(csp).toContain("img-src 'self' blob: data: https://tile.openstreetmap.org");
   });
 
   it("allows only the configured analytics service", () => {

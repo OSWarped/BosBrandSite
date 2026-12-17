@@ -27,6 +27,9 @@ const ANALYTICS_ORIGINS: Record<AnalyticsProvider, { script: string[]; connect: 
 
 type CspOptions = { isDev: boolean; analytics: string | undefined; https?: boolean; stripeCheckout?: boolean };
 
+/** Map images for the admin pin map. */
+const OSM_TILES = "https://tile.openstreetmap.org";
+
 /** Hosted Stripe Checkout: the checkout form redirects here (form-action applies to redirects after a POST). */
 const STRIPE_CHECKOUT = "https://checkout.stripe.com";
 
@@ -37,7 +40,8 @@ export function contentSecurityPolicy({ isDev, analytics, https = false, stripeC
     // 'unsafe-inline' is needed for Next.js's inline bootstrap scripts on prerendered pages.
     "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...origins.script],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "blob:", "data:", ...origins.img],
+    // OpenStreetMap tiles: only the admin pin map (/admin/delivery) loads them.
+    "img-src": ["'self'", "blob:", "data:", OSM_TILES, ...origins.img],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...origins.connect],
     "object-src": ["'none'"],

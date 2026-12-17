@@ -17,7 +17,7 @@ const item: CatalogItem = {
   recipeVersion: "test-1",
 };
 
-const noCheckout = { options: { delivery: null, pickup: [] }, testMode: false, cottage: true };
+const noCheckout = { options: { delivery: null, pickup: [], cancelledPickups: [], cutoff: null, missedPickupNote: null, bookAheadWeeks: 2 }, testMode: false, cottage: true };
 
 const stored = () => JSON.parse(localStorage.getItem("bos-bag-v1") ?? "[]");
 

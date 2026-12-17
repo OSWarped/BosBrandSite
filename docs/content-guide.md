@@ -57,9 +57,11 @@ Only once online sales are switched on (see the [E-commerce roadmap](ecommerce-r
 Never claim a product is free of an allergen, or make health or diet claims (sugar-free, keto, gluten-free, heart healthy…), unless they've been verified.
 
 ### Set up delivery and pickup
-In [`fulfillment.ts`](../src/content/fulfillment.ts). Orders are only ever delivered by Bo’s or handed over in person; there is no shipping.
-- **Local delivery:** the ZIP codes you deliver to, a plain description of the area, the fee, the minimum order and the delivery days, each `verified`. Checkout refuses any other ZIP code. Set `enabled: false` to pause delivery.
-- **Pickup locations:** a name, a description, the pickup times shoppers can choose (`windows`), and an `address` **only for public places** such as a market. Never enter the family's home address: describe it instead (“in Fulshear, by appointment”). Set `enabled: false` to pause a location.
+In the admin area under **Delivery and pickup** ([Admin area](admin.md#delivery-and-pickup)); with `PRODUCT_SOURCE=files`, in [`fulfillment.ts`](../src/content/fulfillment.ts). Orders are only ever delivered by Bo’s or handed over in person; there is no shipping.
+- **Order deadline:** orders for a date close at this time the day before. Nothing is offered until it is set.
+- **Local delivery:** the weekdays you deliver (customers choose an actual date, with no time window), skipped dates, the ZIP codes, a plain description of the area, the fee and the minimum order. Checkout refuses any other ZIP code.
+- **Pickup:** pickup places (a name, where exactly to find you, a **public** address, optionally a map pin) and dated pickups at them. Never use the family's home: the address is shown on the site.
+- **Missed pickups:** your own note on what happens if a customer can't make it. Hidden while blank.
 
 The flags `FEATURE_LOCAL_DELIVERY` and `FEATURE_LOCAL_PICKUP` must also be on. Everything shows on the [Delivery & Pickup page](../src/app/delivery/page.tsx) and at checkout.
 

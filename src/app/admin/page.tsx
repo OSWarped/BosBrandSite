@@ -62,6 +62,9 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin">
         <Link href="/admin/recipes" className={buttonClass("secondary")}>
           Recipes
         </Link>
+        <Link href="/admin/delivery" className={buttonClass("secondary")}>
+          Delivery and pickup
+        </Link>
         <Link href="/admin/sales" className={buttonClass("secondary")}>
           Sales
         </Link>

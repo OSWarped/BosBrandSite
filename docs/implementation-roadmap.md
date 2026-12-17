@@ -63,7 +63,7 @@ Acceptance: uploaded jar photos render through the public product pages after re
 - [ ] Enter and approve the final product descriptions, price, ingredients, allergens, storage and non-TCS determination.
 - [ ] Add final jar photography and alt text.
 - [ ] Complete story content, contact details, domain email and legal review.
-- [ ] Confirm local delivery and pickup settings.
+- [ ] Confirm local delivery and pickup settings (entered in the admin area since Stage 6a: delivery weekdays and skipped dates, an order deadline the day before, ZIP codes, fee and minimum; pickup places with a public address, brief and map pin, and dated pickups; a missed-pickup note; migration 8). Stage 6b, a delivery range map with ZIP coverage and an address distance check, is planned.
 - [ ] Complete real-device, screen-reader and live-domain QA.
 
 ## Priority 6: commerce compliance closure

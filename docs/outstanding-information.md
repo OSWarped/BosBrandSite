@@ -95,7 +95,7 @@ I wrote this wording during the build from the brief. It's marked as confirmed s
 - **Ingredient flavor notes** ([`ingredients.ts`](../src/content/ingredients.ts)), e.g. “Rich and buttery”.
 - **The three published FAQ answers** ([`faq.ts`](../src/content/faq.ts)).
 - **Image descriptions** (`alt` text) for the jar and for Bo's photo.
-- **Ordering wording** (Phase 2): the delivery and pickup text in [`CheckoutForm.tsx`](../src/components/commerce/CheckoutForm.tsx) and [`fulfillment.ts`](../src/content/fulfillment.ts) (the example pickup in Fulshear is switched off until you confirm it), the [order page](../src/app/order/confirmed/page.tsx), the [feedback form](../src/components/forms/FeedbackForm.tsx), and the new FAQ answer “Do you ship?”.
+- **Ordering wording** (Phase 2): the delivery and pickup text in [`CheckoutForm.tsx`](../src/components/commerce/CheckoutForm.tsx) and [`fulfillment.ts`](../src/content/fulfillment.ts) (there are no pickup places until you add them), the [order page](../src/app/order/confirmed/page.tsx), the [feedback form](../src/components/forms/FeedbackForm.tsx), and the new FAQ answer “Do you ship?”.
 
 ## 10. Before selling online (Phase 2)
 
@@ -103,7 +103,7 @@ Not needed for launch. These come first when online sales are planned (see the [
 
 - [ ] **Confirm which Texas and federal rules apply** to selling Bo’s products online. That means how the product is produced (for example, under cottage food rules or as a licensed food manufacturer), labeling, permitted fulfillment methods and the inflation-adjusted annual sales limit for the launch year. Confirm with the appropriate agencies or a food-law advisor. Only then set `REGULATORY_CONFIRMED=true`.
 - [ ] **Sales tax:** confirm how sales tax applies (a Texas sales tax permit, and whether the product is taxable) with the Texas Comptroller or an accountant.
-- [ ] **Online prices, local delivery and pickup:** delivery ZIP codes, area description, fee, minimum order and delivery days; pickup locations and time windows; and a returns/refund policy.
+- [ ] **Online prices, local delivery and pickup** (entered in the admin area under Delivery and pickup): the order deadline, delivery days, ZIP codes, area description, fee and minimum order; pickup places and dates; what happens to a missed pickup; and a returns/refund policy.
 - [ ] **Packaging for personal delivery and pickup:** confirm that it protects the product from contamination and Texas heat. Conventional carrier shipping stays off in cottage mode.
 - [ ] **Stripe:** the account is already tied to the LLC's bank account. Confirm the business details in Stripe match the LLC's legal name.
 - [ ] **Stripe setup** (test mode first, then live): a Price per SKU with the SKU as its lookup key, the order webhook endpoint and its signing secret, and optionally Stripe Tax. See [Environment](environment.md#stripe).
@@ -111,7 +111,7 @@ Not needed for launch. These come first when online sales are planned (see the [
 - [ ] **Discount codes** (optional, `FEATURE_DISCOUNT_CODES`): whether to offer them, and their terms for the Terms of Use (expiry, no cash value, refunds of discounted orders).
 - [ ] **Order email wording** ([`order-notifications.ts`](../src/lib/commerce/order-notifications.ts)): the customer confirmation text.
 - [ ] **Cottage food details** (see [Regulatory compliance](regulatory-compliance.md)):
-  - delivery ZIP codes, area description, fee, minimum order and days; pickup locations and times;
+  - delivery days, ZIP codes, area description, fee and minimum order; pickup places and dates (admin area);
   - for The Original: confirmed ingredients, allergens (and any cross-contact advisory), storage instructions, non-TCS confirmation, recipe version, and label and safety sign-off;
   - DSHS registration number (or the label address), and this year's sales outside the website;
   - the refund policy text;

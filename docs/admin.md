@@ -164,6 +164,20 @@ Find Us shows "Market dates coming soon" whenever there are no upcoming dates at
 
 Recipes follow `PRODUCT_SOURCE`: with `files`, the site reads `src/content/recipes.ts` and this list only shows the database. Migration 6 copied the recipes from that file into the database, which is their master copy from then on.
 
+## Delivery and pickup
+
+**Delivery and pickup** on `/admin` sets how online orders reach customers. Like markets, there are no drafts: **every save goes straight to the site** (the Delivery & pickup page and checkout, once selling online is on). Blank means not confirmed, and nothing that depends on it is offered. The top of the page shows what customers could choose right now.
+
+- **Order deadline:** orders for a date close at this time (Texas) the day before. Nothing is offered until it is set.
+- **Book ahead:** how many weeks ahead checkout offers dates.
+- **Local delivery:** the weekdays you deliver (customers choose an actual date; no time window, you arrange the time), the ZIP codes (checkout refuses any other), the area in words, the fee (0 for free) and the minimum order. **Skip these dates** takes out a holiday or a week away without changing the weekdays.
+- **Pickup places:** public places only, since the address is shown on the site; a new address needs the "public place" box ticked. Each has a name, where exactly to find you (“North end of the market, look for the navy tent”), the address and an optional map pin. Click the map to drop the pin, or paste coordinates from Google Maps; customers get an **Open in Maps** link to the pin (or to the address). A place can be at one of your markets, which fills in its name and address. Hide a place to stop offering it; one that never had pickups can be deleted.
+- **Pickups:** a date and time at a place, or the same each week for several weeks. **Cancel** one to stop offering it (it shows as cancelled); delete it only if it was added by mistake. Customers who already ordered for a pickup aren't told automatically: contact them from their order emails.
+- **Missed pickups:** your own wording on what happens if a customer can't make it (for example, collecting it at the next market). It's shown with pickups, on the confirmation page and in the order email; hidden while blank.
+- The server switches `FEATURE_LOCAL_DELIVERY` and `FEATURE_LOCAL_PICKUP` (and selling online itself) still have to be on; the page says when one is off.
+
+The map images come from OpenStreetMap, on this admin page only: customers' browsers never load them. With `PRODUCT_SOURCE=files` the site reads `src/content/fulfillment.ts`; migration 8 copied it (nothing confirmed, no places) into the database.
+
 ## Sales log
 
 **Sales** on `/admin` records sales made away from the website (farmers markets, private orders), which count toward the Texas cottage food limit on gross sales for the calendar year.
@@ -220,8 +234,9 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
 | Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
 | Recipes | `src/lib/admin/recipe-editor.ts`, `src/lib/db/recipe-store.ts`, `src/lib/recipes.ts`, `src/app/admin/recipes/` |
+| Delivery and pickup | `src/lib/admin/fulfillment-editor.ts`, `src/lib/db/fulfillment-store.ts`, `src/lib/delivery-settings.ts`, `src/lib/commerce/fulfillment.ts`, `src/app/admin/delivery/`, `src/components/admin/delivery/` |
 | Sales log | `src/lib/admin/sales-editor.ts`, `src/lib/db/sales-store.ts`, `src/lib/commerce/sales-log.ts`, `src/app/admin/sales/` |
 | Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts` and `e2e/admin-sales.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts` and `e2e/admin-delivery.spec.ts` run with the admin area on during `npm run test:e2e:database` |

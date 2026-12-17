@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { verified } from "../helpers";
-import type { fulfillmentSettings, product } from "../schema";
+import type { fulfillmentSettings, pickupDate, pickupPlace, product } from "../schema";
 
 /**
  * TEST CONTENT for the automated commerce tests (CONTENT_FIXTURES=e2e, which
@@ -24,22 +24,37 @@ export function e2eProduct(p: ProductInput): ProductInput {
   };
 }
 
+/** A date `days` after today in Texas, for fixtures that must stay in the future. */
+const texasDate = (days: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(Date.now() + days * 86_400_000));
+
 export const e2eFulfillment: z.input<typeof fulfillmentSettings> = {
+  bookAheadWeeks: 2,
+  orderCutoff: verified("23:59"),
+  missedPickupNote: "E2E missed pickup note.",
   localDelivery: {
     enabled: true,
     zipCodes: verified(["77441"]),
     areaDescription: verified("E2E Town"),
     feeCents: verified(500),
     minimumOrderCents: verified(1000),
-    days: verified(["E2E Tuesday", "E2E Friday"]),
+    weekdays: verified(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]),
+    skipDates: [],
   },
-  pickupLocations: [
-    {
-      id: "e2e-market",
-      name: "E2E Market booth",
-      description: "E2E test pickup location.",
-      windows: verified(["E2E Saturday 9–11 am"]),
-      enabled: true,
-    },
-  ],
+  pickupEnabled: true,
 };
+
+export const e2ePickupPlaces: z.input<typeof pickupPlace>[] = [
+  {
+    id: "e2e-market",
+    name: "E2E Market booth",
+    details: "E2E test pickup location.",
+    address: { street: "1 E2E Street", city: "Fulshear", state: "TX", postalCode: "77441" },
+    pin: { lat: 29.6931, lng: -95.8987 },
+  },
+];
+
+/** Three days out: always bookable, whatever the time of day. */
+export const e2ePickupDates = (): z.input<typeof pickupDate>[] => [
+  { id: "e2e-pickup", placeId: "e2e-market", date: texasDate(3), startTime: "09:00", endTime: "11:00", status: "scheduled" },
+];

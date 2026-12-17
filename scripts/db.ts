@@ -30,9 +30,11 @@ import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
 import { marketEvents, markets } from "../src/content/markets";
 import { products } from "../src/content/products";
+import { fulfillment, pickupDates, pickupPlaces } from "../src/content/fulfillment";
 import { recipes } from "../src/content/recipes";
 import { openDatabase, migrate, schemaVersion, assertMigrated } from "../src/lib/db/database";
 import { importMarkets } from "../src/lib/db/market-store";
+import { importFulfillment } from "../src/lib/db/fulfillment-store";
 import { importRecipes } from "../src/lib/db/recipe-store";
 import { LATEST_SCHEMA_VERSION } from "../src/lib/db/migrations";
 import { importProducts, readProducts } from "../src/lib/db/product-store";
@@ -114,6 +116,20 @@ try {
   fail(`Can't open ${path}: ${error instanceof Error ? error.message : error}. Run npm run db:migrate to create it.`);
 }
 
+/** Copies delivery and pickup from src/content/fulfillment.ts once; then they're edited in /admin/delivery. */
+function copyFulfillment(why: string) {
+  const result = importFulfillment(
+    db,
+    { settings: fulfillment, places: pickupPlaces, dates: pickupDates },
+    { changedBy: `cli:${userInfo().username}`, reason: `Imported from src/content/fulfillment.ts (${why})`, at: new Date().toISOString() },
+  );
+  console.log(
+    result.imported
+      ? `Delivery and pickup: copied the settings, ${result.places} pickup place(s) and ${result.dates} pickup date(s) from src/content/fulfillment.ts.`
+      : "Delivery and pickup: the database already has settings, so src/content/fulfillment.ts was not imported.",
+  );
+}
+
 async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
   if (command === "migrate") {
     const applied = migrate(db);
@@ -132,6 +148,8 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
       });
       if (result.imported) console.log(`Copied ${result.recipes} recipe(s) from src/content/recipes.ts into the database.`);
     }
+    // Migration 8 moves delivery and pickup into the database: copy the settings in as it's applied.
+    if (applied.some((m) => m.version === 8)) copyFulfillment("migration 8");
   } else if (command === "status") {
     const version = schemaVersion(db);
     console.log(`Schema version ${version} (this code expects ${LATEST_SCHEMA_VERSION}).`);
@@ -147,6 +165,11 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
     if (version >= 6) {
       const recipes = db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
       console.log(`${recipes} recipe${recipes === 1 ? "" : "s"}.`);
+    }
+    if (version >= 8) {
+      const places = db.prepare("SELECT COUNT(*) FROM pickup_places").pluck().get() as number;
+      const dates = db.prepare("SELECT COUNT(*) FROM pickup_dates").pluck().get() as number;
+      console.log(`${places} pickup place${places === 1 ? "" : "s"}, ${dates} pickup date${dates === 1 ? "" : "s"}.`);
     }
     if (version >= 7) {
       const sales = db.prepare("SELECT COUNT(*) FROM sales_entries").pluck().get() as number;
@@ -188,6 +211,7 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
         ? `Recipes: imported ${recipeResult.recipes} recipe(s).`
         : "Recipes: the database already has recipes, so src/content/recipes.ts was not imported.",
     );
+    copyFulfillment("import");
   } else if (command === "admin") {
     assertMigrated(db);
     const [, action, username] = positional;

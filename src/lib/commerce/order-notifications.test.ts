@@ -93,12 +93,27 @@ describe("handleStripeEvent", () => {
   });
 
   it("describes pickup orders", async () => {
-    const pickup = session({}, { fulfillment: "pickup", pickup_location: "Market booth", pickup_window: "Sat 9–11" });
+    const pickup = session(
+      {},
+      {
+        fulfillment: "pickup",
+        pickup_location: "Market booth",
+        pickup_window: "Sat 9–11",
+        pickup_address: "1 Main St, Fulshear, TX 77441",
+        pickup_details: "North end, navy tent",
+        pickup_map: "https://www.google.com/maps/search/?api=1&query=1",
+        pickup_missed: "Collect it at the next market.",
+      },
+    );
     const { d, sent } = deps(pickup);
     await handleStripeEvent(event("checkout.session.completed", pickup), d);
     expect(sent[0].subject).toContain("Pickup at Market booth, Sat 9–11");
     expect(sent[0].text).not.toContain("Deliver to:");
     expect(sent[1].text).toContain("Pickup: Market booth, Sat 9–11.");
+    expect(sent[1].text).toContain("Address: 1 Main St, Fulshear, TX 77441");
+    expect(sent[1].text).toContain("Where to find us: North end, navy tent");
+    expect(sent[1].text).toContain("Map: https://www.google.com/maps/search/?api=1&query=1");
+    expect(sent[1].text).toContain("If you can’t make it: Collect it at the next market.");
   });
 
   it("names the discount code used", async () => {

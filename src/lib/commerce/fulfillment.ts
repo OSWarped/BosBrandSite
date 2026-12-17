@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Features } from "@/config/features";
-import type { FulfillmentSettings } from "@/content/schema";
+import { type FulfillmentSettings, type PickupDate, type PickupPlace, WEEKDAYS, type Weekday } from "@/content/schema";
+import { formatEventDate, formatTimeRange } from "@/lib/format";
 
 /**
  * Local delivery and pickup: the only ways online orders are fulfilled under
@@ -12,76 +13,173 @@ import type { FulfillmentSettings } from "@/content/schema";
 
 export type Fulfillment = "delivery" | "pickup";
 
+/** A date a shopper can choose: ISO value and its label (“Thursday, January 14”). */
+export type DateChoice = { date: string; label: string };
+
 export type DeliveryOption = {
   zipCodes: string[];
   areaDescription: string;
   feeCents: number;
   minimumOrderCents: number;
-  days: string[];
+  weekdays: Weekday[];
+  /** The dates on offer now (may be empty, e.g. all skipped). */
+  dates: DateChoice[];
 };
 
+/** One pickup a shopper can choose: a date and time at a place. */
 export type PickupOption = {
+  /** The pickup date's id. */
   id: string;
   name: string;
-  description: string;
-  /** Public places only (e.g. a market); never a home address. */
-  address?: string;
-  windows: string[];
+  /** Where exactly to find Bo’s. */
+  details: string;
+  address: string;
+  /** “Open in Maps”: the pin, or a search for the address. */
+  mapUrl: string;
+  date: string;
+  /** “Saturday, January 16, 9 – 11 am” */
+  when: string;
+  note?: string;
 };
 
-export type FulfillmentOptions = { delivery: DeliveryOption | null; pickup: PickupOption[] };
+export type FulfillmentOptions = {
+  delivery: DeliveryOption | null;
+  pickup: PickupOption[];
+  /** Cancelled pickups still to come, so the page can say so. */
+  cancelledPickups: PickupOption[];
+  /** Orders close at this time (HH:mm, Texas) the day before; null while not confirmed. */
+  cutoff: string | null;
+  missedPickupNote: string | null;
+  bookAheadWeeks: number;
+};
+
+export type FulfillmentData = { settings: FulfillmentSettings; places: PickupPlace[]; dates: PickupDate[] };
+
+// ---------------------------------------------------------------------------
+// Dates, in Texas
+// ---------------------------------------------------------------------------
+
+/** The date and time now in Texas: { date: "2027-01-12", time: "14:05" }. */
+export function texasClock(now: Date): { date: string; time: string } {
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Chicago", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  return { date, time };
+}
+
+/** Adds days to an ISO date. */
+export const addDays = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+export const weekdayOf = (date: string): Weekday => WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()];
+
+/** Orders for `date` close at `cutoff` the day before. */
+export const orderDeadline = (date: string, cutoff: string) => `${addDays(date, -1)} ${cutoff}`;
+
+const isOpen = (date: string, cutoff: string, clock: { date: string; time: string }, lastDate: string) =>
+  date <= lastDate && `${clock.date} ${clock.time}` < orderDeadline(date, cutoff);
+
+export const placeAddress = (p: PickupPlace) => `${p.address.street}, ${p.address.city}, ${p.address.state} ${p.address.postalCode}`;
+
+export const placeMapUrl = (p: PickupPlace) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    p.pin ? `${p.pin.lat.toFixed(6)},${p.pin.lng.toFixed(6)}` : `${p.name}, ${placeAddress(p)}`,
+  )}`;
+
+/** The delivery dates on offer: chosen weekdays, not skipped, before their deadline and within the window. */
+export function deliveryDates(
+  weekdays: readonly Weekday[],
+  skipDates: readonly string[],
+  cutoff: string,
+  bookAheadWeeks: number,
+  now: Date,
+): DateChoice[] {
+  const clock = texasClock(now);
+  const lastDate = addDays(clock.date, bookAheadWeeks * 7);
+  const dates: DateChoice[] = [];
+  for (let date = addDays(clock.date, 1); date <= lastDate; date = addDays(date, 1)) {
+    if (weekdays.includes(weekdayOf(date)) && !skipDates.includes(date) && isOpen(date, cutoff, clock, lastDate)) {
+      dates.push({ date, label: formatEventDate(date) });
+    }
+  }
+  return dates;
+}
+
+const pickupOption = (d: PickupDate, place: PickupPlace): PickupOption => ({
+  id: d.id,
+  name: place.name,
+  details: place.details,
+  address: placeAddress(place),
+  mapUrl: placeMapUrl(place),
+  date: d.date,
+  when: `${formatEventDate(d.date)}, ${formatTimeRange(d.startTime, d.endTime)}`,
+  ...(d.note && { note: d.note }),
+});
 
 /**
  * What can be offered right now: a method needs its feature flag, must be
- * enabled in the content, and every value it depends on must be verified.
+ * switched on in the settings, and every value it depends on (and the order
+ * deadline) must be verified. Pickups need a shown place, and dates still
+ * before their deadline and within the book-ahead window.
  */
 export function fulfillmentOptions(
   features: Pick<Features, "commerce" | "localDelivery" | "localPickup">,
-  settings: FulfillmentSettings,
+  { settings, places, dates }: FulfillmentData,
+  now: Date = new Date(),
 ): FulfillmentOptions {
+  const cutoff = settings.orderCutoff.status === "verified" ? settings.orderCutoff.value : null;
   const d = settings.localDelivery;
   const delivery =
     features.commerce &&
     features.localDelivery &&
+    cutoff &&
     d.enabled &&
     d.zipCodes.status === "verified" &&
     d.areaDescription.status === "verified" &&
     d.feeCents.status === "verified" &&
     d.minimumOrderCents.status === "verified" &&
-    d.days.status === "verified"
+    d.weekdays.status === "verified"
       ? {
           zipCodes: d.zipCodes.value,
           areaDescription: d.areaDescription.value,
           feeCents: d.feeCents.value,
           minimumOrderCents: d.minimumOrderCents.value,
-          days: d.days.value,
+          weekdays: d.weekdays.value,
+          dates: deliveryDates(d.weekdays.value, d.skipDates, cutoff, settings.bookAheadWeeks, now),
         }
       : null;
 
-  const pickup =
-    features.commerce && features.localPickup
-      ? settings.pickupLocations.flatMap((loc) =>
-          loc.enabled && loc.windows.status === "verified"
-            ? [
-                {
-                  id: loc.id,
-                  name: loc.name,
-                  description: loc.description,
-                  ...(loc.address && {
-                    address: `${loc.address.street}, ${loc.address.city}, ${loc.address.state} ${loc.address.postalCode}`,
-                  }),
-                  windows: loc.windows.value,
-                },
-              ]
-            : [],
-        )
-      : [];
+  const pickup: PickupOption[] = [];
+  const cancelledPickups: PickupOption[] = [];
+  if (features.commerce && features.localPickup && settings.pickupEnabled && cutoff) {
+    const clock = texasClock(now);
+    const lastDate = addDays(clock.date, settings.bookAheadWeeks * 7);
+    const shown = new Map(places.filter((p) => p.status === "published").map((p) => [p.id, p]));
+    for (const date of [...dates].sort((a, b) => (a.date + a.startTime + a.id).localeCompare(b.date + b.startTime + b.id))) {
+      const place = shown.get(date.placeId);
+      if (!place) continue;
+      if (date.status === "cancelled") {
+        if (date.date >= clock.date && date.date <= lastDate) cancelledPickups.push(pickupOption(date, place));
+      } else if (date.date > clock.date && isOpen(date.date, cutoff, clock, lastDate)) {
+        pickup.push(pickupOption(date, place));
+      }
+    }
+  }
 
-  return { delivery, pickup };
+  return {
+    delivery,
+    pickup,
+    cancelledPickups,
+    cutoff,
+    missedPickupNote: settings.missedPickupNote?.trim() || null,
+    bookAheadWeeks: settings.bookAheadWeeks,
+  };
 }
 
 export function availableMethods(options: FulfillmentOptions): Fulfillment[] {
-  return [...(options.delivery ? (["delivery"] as const) : []), ...(options.pickup.length > 0 ? (["pickup"] as const) : [])];
+  return [...(options.delivery && options.delivery.dates.length > 0 ? (["delivery"] as const) : []), ...(options.pickup.length > 0 ? (["pickup"] as const) : [])];
 }
 
 export const fulfillmentLabels: Record<Fulfillment, string> = {
@@ -120,7 +218,7 @@ export type DeliveryAddress = z.infer<typeof deliveryAddressSchema>;
 export type DeliveryField = keyof DeliveryAddress | "day";
 
 export type FulfillmentChoice =
-  | { method: "delivery"; day: string; address: DeliveryAddress; feeCents: number }
+  | { method: "delivery"; date: string; day: string; address: DeliveryAddress; feeCents: number }
   | { method: "pickup"; location: PickupOption; window: string };
 
 export type ChoiceResult =
@@ -131,8 +229,8 @@ const cents = (n: number) => new Intl.NumberFormat("en-US", { style: "currency",
 
 /**
  * Checks the shopper's delivery or pickup choice against what is offered:
- * the delivery area (ZIP code), the minimum order, the delivery days, and the
- * pickup locations and windows. Anything else is refused.
+ * the delivery area (ZIP code), the minimum order, the delivery dates on
+ * offer, and the pickups on offer. Anything else is refused.
  */
 export function parseFulfillmentChoice(
   get: (key: string) => string,
@@ -142,7 +240,7 @@ export function parseFulfillmentChoice(
   const methods = availableMethods(options);
   const method = get("fulfillment") || methods[0];
 
-  if (method === "delivery" && options.delivery) {
+  if (method === "delivery" && options.delivery && options.delivery.dates.length > 0) {
     const delivery = options.delivery;
     const parsed = deliveryAddressSchema.safeParse({
       name: get("name"),
@@ -152,13 +250,13 @@ export function parseFulfillmentChoice(
       zip: get("zip"),
       phone: get("phone"),
     });
-    const day = get("day");
+    const day = delivery.dates.find((d) => d.date === get("day"));
     const fieldErrors: Partial<Record<DeliveryField, string>> = {};
     if (!parsed.success) {
       for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as DeliveryField] ??= issue.message;
     }
-    if (!delivery.days.includes(day)) fieldErrors.day = "Please choose a delivery day.";
-    if (!parsed.success || fieldErrors.day) {
+    if (!day) fieldErrors.day = "Please choose a delivery date.";
+    if (!parsed.success || !day) {
       return { ok: false, message: "Please check your delivery details.", fieldErrors };
     }
     if (!delivery.zipCodes.includes(parsed.data.zip)) {
@@ -171,15 +269,13 @@ export function parseFulfillmentChoice(
     if (subtotalCents < delivery.minimumOrderCents) {
       return { ok: false, message: `Local delivery needs an order of at least ${cents(delivery.minimumOrderCents)}.` };
     }
-    return { ok: true, choice: { method: "delivery", day, address: parsed.data, feeCents: delivery.feeCents } };
+    return { ok: true, choice: { method: "delivery", date: day.date, day: day.label, address: parsed.data, feeCents: delivery.feeCents } };
   }
 
   if (method === "pickup" && options.pickup.length > 0) {
     const location = options.pickup.find((l) => l.id === get("location"));
-    if (!location) return { ok: false, message: "Please choose a pickup location." };
-    const window = get("window");
-    if (!location.windows.includes(window)) return { ok: false, message: "Please choose a pickup time." };
-    return { ok: true, choice: { method: "pickup", location, window } };
+    if (!location) return { ok: false, message: "Please choose a pickup date." };
+    return { ok: true, choice: { method: "pickup", location, window: location.when } };
   }
 
   return { ok: false, message: "Please choose delivery or pickup." };

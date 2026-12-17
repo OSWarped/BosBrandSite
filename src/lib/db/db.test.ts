@@ -22,7 +22,7 @@ describe("migrations", () => {
     const db = openDatabase(":memory:", { create: true });
     expect(schemaVersion(db)).toBe(0);
     expect(() => assertMigrated(db)).toThrow(/run npm run db:migrate/i);
-    expect(migrate(db).map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(migrate(db).map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(schemaVersion(db)).toBe(LATEST_SCHEMA_VERSION);
     expect(migrate(db)).toEqual([]);
     expect(() => assertMigrated(db)).not.toThrow();

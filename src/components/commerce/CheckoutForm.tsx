@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/primitives";
 import { type BagLine, formatCents } from "@/lib/commerce/catalog";
 import { type Fulfillment, type FulfillmentOptions, availableMethods, fulfillmentLabels } from "@/lib/commerce/fulfillment";
 import { trackEvent } from "@/lib/analytics";
+import { formatTime } from "@/lib/format";
 import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
 const initial: CheckoutState = { status: "idle" };
@@ -18,7 +19,7 @@ const radioCard =
 
 /**
  * Delivery or pickup details, then off to Stripe. The server re-checks every
- * choice (delivery area, minimum order, days, locations, times).
+ * choice (delivery area, minimum order, dates still open, pickups).
  */
 export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
   const [state, action, pending] = useActionState(startCheckout, initial);
@@ -53,7 +54,7 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
     );
   }
 
-  const delivery = options.delivery;
+  const delivery = options.delivery && { ...options.delivery, cutoff: options.cutoff };
   const location = options.pickup.find((l) => l.id === locationId) ?? options.pickup[0];
 
   return (
@@ -101,12 +102,13 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
           </p>
           <SelectField
             id="day"
-            label="Delivery day"
+            label="Delivery date"
             required
-            options={delivery.days.map((d) => ({ value: d, label: d }))}
-            placeholder="Choose a day"
+            options={delivery.dates.map((d) => ({ value: d.date, label: d.label }))}
+            placeholder="Choose a date"
             defaultValue={values.day ?? ""}
             error={errors.day}
+            hint={delivery.cutoff ? `We’ll be in touch about the time. Orders close at ${formatTime(delivery.cutoff)} the day before.` : undefined}
           />
           <TextField id="name" label="Name" required autoComplete="name" maxLength={100} defaultValue={values.name} error={errors.name} />
           <TextField id="line1" label="Street address" required autoComplete="address-line1" maxLength={120} defaultValue={values.line1} error={errors.line1} />
@@ -121,46 +123,41 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
 
       {method === "pickup" && location && (
         <div className="space-y-5">
-          {options.pickup.length > 1 ? (
-            <fieldset>
-              <legend className="label-caps text-[0.75rem]">Pickup location</legend>
-              <div className="mt-3 space-y-3">
-                {options.pickup.map((l) => (
-                  <label key={l.id} className={radioCard}>
-                    <input
-                      type="radio"
-                      name="location"
-                      value={l.id}
-                      checked={location.id === l.id}
-                      onChange={() => setLocationId(l.id)}
-                      className="mt-1 accent-gold"
-                    />
-                    <span>
-                      <span className="block font-semibold">{l.name}</span>
-                      <span className="block text-sm text-cream/75">{l.description}</span>
-                      {l.address && <span className="block text-sm text-cream/75">{l.address}</span>}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : (
-            <div className="text-sm">
-              <input type="hidden" name="location" value={location.id} />
-              <p className="font-semibold">{location.name}</p>
-              <p className="text-cream/75">{location.description}</p>
-              {location.address && <p className="text-cream/75">{location.address}</p>}
+          <fieldset>
+            <legend className="label-caps text-[0.75rem]">Pickup</legend>
+            <div className="mt-3 space-y-3">
+              {options.pickup.map((l) => (
+                <label key={l.id} className={radioCard}>
+                  <input
+                    type="radio"
+                    name="location"
+                    value={l.id}
+                    checked={location.id === l.id}
+                    onChange={() => setLocationId(l.id)}
+                    className="mt-1 accent-gold"
+                  />
+                  <span>
+                    <span className="block font-semibold">{l.when}</span>
+                    <span className="block">{l.name}</span>
+                    <span className="block text-sm text-cream/75">{l.address}</span>
+                    <span className="block text-sm text-cream/75">{l.details}</span>
+                    {l.note && <span className="block text-sm text-cream/75">{l.note}</span>}
+                  </span>
+                </label>
+              ))}
             </div>
+          </fieldset>
+          <p className="text-sm text-cream/75">
+            <a href={location.mapUrl} target="_blank" rel="noopener" className="underline decoration-gold underline-offset-4 hover:text-gold">
+              Open {location.name} in Maps
+            </a>
+            {options.cutoff && <> · Orders close at {formatTime(options.cutoff)} the day before.</>}
+          </p>
+          {options.missedPickupNote && (
+            <p className="text-sm text-cream/75">
+              <span className="font-semibold text-cream">If you can’t make it:</span> {options.missedPickupNote}
+            </p>
           )}
-          <SelectField
-            key={location.id}
-            id="window"
-            label="Pickup time"
-            required
-            options={location.windows.map((w) => ({ value: w, label: w }))}
-            placeholder="Choose a time"
-            defaultValue={values.location === location.id ? (values.window ?? "") : ""}
-          />
         </div>
       )}
 
