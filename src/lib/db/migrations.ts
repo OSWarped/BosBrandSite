@@ -186,6 +186,41 @@ export const migrations: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'recipe_revisions is append-only'); END;
     `,
   },
+  {
+    version: 7,
+    name: "sales log",
+    sql: `
+      -- Sales made away from the website (markets, private orders), entered
+      -- in /admin/sales. Only totals: no customer details. They count toward
+      -- the cottage food annual sales limit. sale_date is a Texas date.
+      CREATE TABLE sales_entries (
+        id TEXT PRIMARY KEY,
+        sale_date TEXT NOT NULL CHECK (sale_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        market_id TEXT,
+        place TEXT NOT NULL CHECK (length(place) BETWEEN 1 AND 120),
+        note TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX sales_entries_by_date ON sales_entries (sale_date);
+
+      -- Append-only history of every sales entry change. document is null
+      -- when the entry was removed.
+      CREATE TABLE sales_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id TEXT NOT NULL,
+        document TEXT CHECK (document IS NULL OR json_valid(document)),
+        changed_at TEXT NOT NULL,
+        changed_by TEXT NOT NULL,
+        reason TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX sales_revisions_by_entry ON sales_revisions (entry_id, id);
+      CREATE TRIGGER sales_revisions_no_update BEFORE UPDATE ON sales_revisions
+      BEGIN SELECT RAISE(ABORT, 'sales_revisions is append-only'); END;
+      CREATE TRIGGER sales_revisions_no_delete BEFORE DELETE ON sales_revisions
+      BEGIN SELECT RAISE(ABORT, 'sales_revisions is append-only'); END;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

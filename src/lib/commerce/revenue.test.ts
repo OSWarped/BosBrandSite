@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SalesLimitError, assertWithinSalesLimit, otherSalesCents, resetSalesCache, salesStatus, startOfTexasYear, websiteSalesCents } from "./revenue";
+import { SalesLimitError, assertWithinSalesLimit, offWebsiteSalesCents, otherSalesCents, resetSalesCache, salesStatus, startOfTexasYear, websiteSalesCents } from "./revenue";
 
 const session = (id: string, total: number, tax = 0, source = "bos-website") =>
   ({ id, amount_total: total, total_details: { amount_tax: tax }, metadata: { source } }) as unknown as Stripe.Checkout.Session;
@@ -39,26 +39,47 @@ describe("websiteSalesCents", () => {
   });
 });
 
+describe("offWebsiteSalesCents", () => {
+  it("needs OTHER_SALES_YTD for this year when there is no database", () => {
+    expect(offWebsiteSalesCents({ year: 2027, otherSales: "2027:12.5", log: null })).toBe(1250);
+    expect(() => offWebsiteSalesCents({ year: 2027, otherSales: undefined, log: null })).toThrow(SalesLimitError);
+    expect(() => offWebsiteSalesCents({ year: 2027, otherSales: "2026:0", log: null })).toThrow(SalesLimitError);
+  });
+
+  it("adds the sales log and OTHER_SALES_YTD, if set", () => {
+    const log = vi.fn((year: number) => (year === 2027 ? 245_50 : 0));
+    expect(offWebsiteSalesCents({ year: 2027, otherSales: undefined, log })).toBe(245_50);
+    expect(offWebsiteSalesCents({ year: 2027, otherSales: "2027:100", log })).toBe(345_50);
+    expect(log).toHaveBeenCalledWith(2027);
+    // A stale setting still stops checkout: remove it or update it.
+    expect(() => offWebsiteSalesCents({ year: 2027, otherSales: "2026:100", log })).toThrow(SalesLimitError);
+  });
+
+  it("refuses when the log can't be read", () => {
+    const log = () => {
+      throw new Error("no such table: sales_entries");
+    };
+    expect(() => offWebsiteSalesCents({ year: 2027, otherSales: "2027:0", log })).toThrow(/sales log couldn't be read/);
+  });
+});
+
 describe("assertWithinSalesLimit", () => {
   it("allows orders under the limit and reports the warning level", async () => {
     const stripe = fakeStripe([[session("a", 100_000_00)]]);
-    const status = await assertWithinSalesLimit(stripe, { year: 2027, otherSales: "2027:30000", orderCents: 2400 });
+    const status = await assertWithinSalesLimit(stripe, { year: 2027, otherCents: 3000000, orderCents: 2400 });
     expect(status.totalCents).toBe(130_000_00);
     expect(status.threshold?.action).toBe("Escalated compliance warning");
   });
 
   it("refuses an order that would pass $150,000", async () => {
     const stripe = fakeStripe([[session("a", 149_990_00)]]);
-    await expect(assertWithinSalesLimit(stripe, { year: 2027, otherSales: "2027:0", orderCents: 10_01 })).rejects.toThrow(SalesLimitError);
-    await expect(assertWithinSalesLimit(stripe, { year: 2027, otherSales: "2027:0", orderCents: 10_00 })).resolves.toBeTruthy();
+    await expect(assertWithinSalesLimit(stripe, { year: 2027, otherCents: 0, orderCents: 10_01 })).rejects.toThrow(SalesLimitError);
+    await expect(assertWithinSalesLimit(stripe, { year: 2027, otherCents: 0, orderCents: 10_00 })).resolves.toBeTruthy();
   });
 
   it("refuses when sales can't be confirmed", async () => {
     const failing = { checkout: { sessions: { list: vi.fn(async () => Promise.reject(new Error("Stripe down"))) } } };
-    await expect(assertWithinSalesLimit(failing, { year: 2027, otherSales: "2027:0", orderCents: 1 })).rejects.toThrow("Stripe down");
-    await expect(assertWithinSalesLimit(fakeStripe([[]]), { year: 2027, otherSales: "2026:0", orderCents: 1 })).rejects.toThrow(
-      SalesLimitError,
-    );
+    await expect(assertWithinSalesLimit(failing, { year: 2027, otherCents: 0, orderCents: 1 })).rejects.toThrow("Stripe down");
   });
 
   it("has no warning below $75,000", () => {

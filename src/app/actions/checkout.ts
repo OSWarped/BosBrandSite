@@ -7,6 +7,7 @@ import { priceBag, sanitizeBag } from "@/lib/commerce/catalog";
 import { CheckoutError, createCheckoutSession } from "@/lib/commerce/checkout";
 import { type DeliveryField, availableMethods, fulfillmentOptions, parseFulfillmentChoice } from "@/lib/commerce/fulfillment";
 import { SalesLimitError, assertWithinSalesLimit } from "@/lib/commerce/revenue";
+import { otherSalesThisYear } from "@/lib/commerce/sales-log";
 import { getStripe } from "@/lib/commerce/stripe";
 import { clientKey } from "@/lib/client-key";
 import { getCatalog, getFulfillmentSettings, todayInTexas } from "@/lib/content";
@@ -69,9 +70,10 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
     const stripe = getStripe();
     const cottage = features.regulatoryMode === "cottage";
     if (cottage) {
+      const year = Number(todayInTexas().slice(0, 4));
       const status = await assertWithinSalesLimit(stripe, {
-        year: Number(todayInTexas().slice(0, 4)),
-        otherSales: env.OTHER_SALES_YTD,
+        year,
+        otherCents: otherSalesThisYear(year),
         orderCents: subtotalCents + (choice.method === "delivery" ? choice.feeCents : 0),
       });
       if (status.threshold) {

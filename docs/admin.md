@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, , keeps the farmers markets and market dates on Find Us up to date, and edits recipes.
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, keeps the farmers markets and market dates on Find Us up to date, edits recipes and keeps the sales log.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -164,6 +164,16 @@ Find Us shows "Market dates coming soon" whenever there are no upcoming dates at
 
 Recipes follow `PRODUCT_SOURCE`: with `files`, the site reads `src/content/recipes.ts` and this list only shows the database. Migration 6 copied the recipes from that file into the database, which is their master copy from then on.
 
+## Sales log
+
+**Sales** on `/admin` records sales made away from the website (farmers markets, private orders), which count toward the Texas cottage food limit on gross sales for the calendar year.
+
+- **One entry per market day or order, as a total:** the date (today or earlier), where (one of the markets, or *Somewhere else* with a few words), the total in dollars and an optional note. No customer details. Leave out sales tax. Refunds aren't subtracted, so the total errs on the high side.
+- **The year's total** adds the log, website sales (from Stripe, only while selling online is on) and the `OTHER_SALES_YTD` setting if it is set, against the limit. The page says plainly that the limit isn't confirmed for the year yet: the code uses the $150,000 starting figure until this year's inflation-adjusted figure is confirmed.
+- **Checkout uses it:** whenever the site has a database, checkout and order emails count the log, plus `OTHER_SALES_YTD` if set. Once your other sales are in the log, remove `OTHER_SALES_YTD` (or they count twice); one left over from last year pauses checkout, as before. If the log can't be read, checkout pauses.
+- **Edit or remove** an entry from its page. Every addition, edit and removal is kept, with who made it and when; *Recent changes* shows the latest.
+- **Download** a year as a CSV file for your records or an accountant.
+
 ## Photos
 
 The **Photos** section of a product's edit page adds, describes, reorders, replaces and removes its photos. Like every other edit, photo changes go into the draft. Nothing changes on the public page until you publish.
@@ -210,7 +220,8 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
 | Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
 | Recipes | `src/lib/admin/recipe-editor.ts`, `src/lib/db/recipe-store.ts`, `src/lib/recipes.ts`, `src/app/admin/recipes/` |
+| Sales log | `src/lib/admin/sales-editor.ts`, `src/lib/db/sales-store.ts`, `src/lib/commerce/sales-log.ts`, `src/app/admin/sales/` |
 | Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts` and `e2e/admin-recipes.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts` and `e2e/admin-sales.spec.ts` run with the admin area on during `npm run test:e2e:database` |

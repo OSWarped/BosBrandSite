@@ -3,7 +3,7 @@
  *
  *   npm run db:migrate                     create the file if needed and apply pending migrations
  *                                          (applying migration 6 also copies src/content/recipes.ts in)
- *   npm run db:status                      schema version, product, market and recipe counts
+ *   npm run db:status                      schema version, product, market, recipe and sales log counts
  *   npm run db:import-products [-- --replace [--force]]
  *                                          copy src/content/products.ts into the database, and
  *                                          src/content/markets.ts and recipes.ts too, each only while
@@ -147,6 +147,10 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
     if (version >= 6) {
       const recipes = db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
       console.log(`${recipes} recipe${recipes === 1 ? "" : "s"}.`);
+    }
+    if (version >= 7) {
+      const sales = db.prepare("SELECT COUNT(*) FROM sales_entries").pluck().get() as number;
+      console.log(`${sales} sales log entr${sales === 1 ? "y" : "ies"}.`);
     }
   } else if (command === "import-products") {
     assertMigrated(db);

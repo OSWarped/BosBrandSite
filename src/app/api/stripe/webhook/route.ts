@@ -3,7 +3,8 @@ import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { handleStripeEvent } from "@/lib/commerce/order-notifications";
 import { producerLine } from "@/lib/commerce/orders";
-import { otherSalesCents, salesStatus, websiteSalesCents } from "@/lib/commerce/revenue";
+import { salesStatus, websiteSalesCents } from "@/lib/commerce/revenue";
+import { otherSalesThisYear } from "@/lib/commerce/sales-log";
 import { getStripe } from "@/lib/commerce/stripe";
 import { todayInTexas } from "@/lib/content";
 import { sendSiteEmail } from "@/lib/forms/delivery";
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       send: (email, source) => sendSiteEmail(env, email, source),
       sales: async () => {
         try {
-          return salesStatus(year, (await websiteSalesCents(stripe, year)) + otherSalesCents(env.OTHER_SALES_YTD, year));
+          return salesStatus(year, (await websiteSalesCents(stripe, year)) + otherSalesThisYear(year));
         } catch {
           return null;
         }

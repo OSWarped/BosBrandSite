@@ -25,6 +25,7 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 | `product_drafts` | Unpublished edits from the admin area, at most one per product, with the revision each started from and the sign-offs given, withdrawn or cleared on it. |
 | `markets`, `market_events` | Farmers markets and their dates, edited in the admin area (migration 5). The database refuses to delete a market that has dates. |
 | `recipes`, `recipe_revisions` | Recipes, edited in the admin area, and every change to them (migration 6). Applying migration 6 copied `src/content/recipes.ts` in. The database refuses to change or delete history rows. |
+| `sales_entries`, `sales_revisions` | The sales log: sales away from the website, as totals, entered in the admin area, and every change to them (migration 7). Checkout counts them toward the annual sales limit. The database refuses to change or delete history rows. |
 | `market_revisions` | Every change to a market or date: when, by whom and why (a deleted record is stored as an empty version). The database refuses to change or delete these rows. |
 | `admin_users`, `admin_sessions`, `admin_login_attempts` | Admin accounts, sign-ins and attempts: see [Admin area](admin.md). |
 | `schema_migrations` | Which migrations have been applied. |

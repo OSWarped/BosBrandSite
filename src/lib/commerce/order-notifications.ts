@@ -177,10 +177,10 @@ export function formatBusinessEmail(order: PaidOrder, sales: SalesStatus | null)
       "",
       `Labels (SKU@recipe version): ${order.labels || "not recorded"}`,
       "",
-      "Cottage food sales this year (website + OTHER_SALES_YTD), including this order:",
+      "Cottage food sales this year (website + sales log + OTHER_SALES_YTD), including this order:",
       sales
         ? `  ${formatCents(sales.totalCents)} of $150,000${sales.threshold ? `: ${sales.threshold.action.toUpperCase()}` : ""}`
-        : "  Couldn't be calculated. Check Stripe and OTHER_SALES_YTD.",
+        : "  Couldn't be calculated. Check Stripe, the sales log and OTHER_SALES_YTD.",
       "",
       "Remember: deliver it yourselves or hand it over in person. No carriers or couriers.",
       dashboard ? `\nIn Stripe: ${dashboard}` : null,

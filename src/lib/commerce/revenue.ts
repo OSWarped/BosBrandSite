@@ -8,12 +8,15 @@ import { ANNUAL_SALES_LIMIT_CENTS, SALES_THRESHOLDS } from "@/lib/regulatory";
  * - Website sales: completed Stripe Checkout Sessions from this site in the
  *   current calendar year (Texas time), excluding sales tax. Refunds are not
  *   subtracted, so the total errs on the high side.
- * - Everything else (markets, wholesale, other direct sales): entered by hand
- *   in OTHER_SALES_YTD as "YEAR:DOLLARS".
+ * - Everything else (markets, wholesale, other direct sales): the sales log
+ *   in /admin/sales whenever the site has a database, plus OTHER_SALES_YTD
+ *   ("YEAR:DOLLARS") if it is set. Without a database OTHER_SALES_YTD is
+ *   required. Both are added, so the total can only err on the high side.
  *
  * Checkout refuses an order that would take the year past the limit, and
  * refuses everything when the figures can't be confirmed (Stripe unreachable,
- * OTHER_SALES_YTD missing or from another year).
+ * the sales log unreadable, OTHER_SALES_YTD missing without a database or
+ * from another year).
  */
 
 type StripeLike = {
@@ -34,6 +37,25 @@ export function otherSalesCents(value: string | undefined, year: number): number
     throw new SalesLimitError(`OTHER_SALES_YTD is for ${match[1]}, not ${year}: update it with this year's sales`);
   }
   return Number(match[2]) * 100 + Number((match[3] ?? "0").padEnd(2, "0"));
+}
+
+/**
+ * Sales away from the website this year, in cents: the sales log (`log`,
+ * null when there is no database) plus OTHER_SALES_YTD if it is set.
+ */
+export function offWebsiteSalesCents(opts: {
+  year: number;
+  otherSales: string | undefined;
+  log: ((year: number) => number) | null;
+}): number {
+  if (!opts.log) return otherSalesCents(opts.otherSales, opts.year);
+  let logged: number;
+  try {
+    logged = opts.log(opts.year);
+  } catch (error) {
+    throw new SalesLimitError(`The sales log couldn't be read: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  return logged + (opts.otherSales ? otherSalesCents(opts.otherSales, opts.year) : 0);
 }
 
 /** Start of the calendar year in Texas (America/Chicago), as a Unix timestamp. */
@@ -85,10 +107,10 @@ const CACHE_MS = 60_000;
  */
 export async function assertWithinSalesLimit(
   stripe: StripeLike,
-  opts: { year: number; otherSales: string | undefined; orderCents: number; now?: number },
+  opts: { year: number; otherCents: number; orderCents: number; now?: number },
 ): Promise<SalesStatus> {
   const now = opts.now ?? Date.now();
-  const other = otherSalesCents(opts.otherSales, opts.year);
+  const other = opts.otherCents;
   if (!cache || cache.year !== opts.year || now - cache.at > CACHE_MS) {
     cache = { year: opts.year, cents: await websiteSalesCents(stripe, opts.year), at: now };
   }

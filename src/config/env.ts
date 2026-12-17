@@ -158,7 +158,10 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
     if (!env.DSHS_REGISTRATION_NUMBER && !env.OPERATOR_LABEL_ADDRESS) {
       problems.push("DSHS_REGISTRATION_NUMBER or OPERATOR_LABEL_ADDRESS: one is required when commerce is on");
     }
-    if (!env.OTHER_SALES_YTD) problems.push("OTHER_SALES_YTD: Required when commerce is on (use YEAR:0 if none)");
+    // With a database, sales away from the website come from the sales log (/admin/sales).
+    if (!env.OTHER_SALES_YTD && !env.DATABASE_PATH) {
+      problems.push("OTHER_SALES_YTD: Required when commerce is on without a database (use YEAR:0 if none)");
+    }
   }
   if (features.commerce) {
     if (!stripeMode) problems.push("STRIPE_SECRET_KEY: Required when commerce is on");

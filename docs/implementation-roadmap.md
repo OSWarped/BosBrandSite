@@ -70,7 +70,8 @@ Acceptance: uploaded jar photos render through the public product pages after re
 
 - [ ] Replace the hard-coded $150,000 baseline with the confirmed, year-specific inflation-adjusted cottage-food sales limit.
 - [ ] Establish a conservative pause threshold or serialized reservation mechanism near the annual limit.
-- [ ] Confirm sales-tax treatment, DSHS identification, refund wording and `OTHER_SALES_YTD` operations.
+- [x] Record sales away from the website in the admin area (Stage 5: sales log, migration 7; checkout counts it whenever there is a database, plus `OTHER_SALES_YTD` if set; CSV download; append-only history).
+- [ ] Confirm sales-tax treatment, DSHS identification and refund wording.
 - [ ] Complete a real Stripe test-mode rehearsal and verify real order emails.
 - [ ] Repeat the rehearsal on the production-like server before enabling live keys.
 

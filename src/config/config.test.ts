@@ -112,6 +112,8 @@ describe("environment", () => {
       expect(() => parseEnv(on)).toThrow(/OTHER_SALES_YTD: Required/);
       expect(() => parseEnv({ ...on, OPERATOR_LABEL_ADDRESS: "x", OTHER_SALES_YTD: "2027:12.5" })).not.toThrow();
       expect(() => parseEnv({ OTHER_SALES_YTD: "12.50" })).toThrow(/2027:1834.50/);
+      // With a database, the sales log in /admin/sales takes its place.
+      expect(() => parseEnv({ ...on, OPERATOR_LABEL_ADDRESS: "x", DATABASE_PATH: "/tmp/x.sqlite" })).not.toThrow();
     });
   });
 

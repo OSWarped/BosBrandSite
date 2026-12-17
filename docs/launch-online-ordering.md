@@ -36,7 +36,7 @@ Test mode uses pretend cards; no money moves. You need the [Stripe CLI](https://
    STRIPE_SECRET_KEY=sk_test_…          # Dashboard → Developers → API keys (test mode)
    STRIPE_WEBHOOK_SECRET=whsec_…        # printed by stripe listen
    DSHS_REGISTRATION_NUMBER=…
-   OTHER_SALES_YTD=2027:0               # this year
+   OTHER_SALES_YTD=2027:0               # this year; not needed with a database (the sales log)
    CONTACT_EMAIL_PROVIDER=log           # order emails print in the terminal
    ```
 5. **Start the site:** `npm run build && npm start`, then open http://localhost:3000.
@@ -86,8 +86,8 @@ The test switches from step 2 are refused on Vercel, so the real content must be
 
 - **Each order** arrives by email with everything needed to deliver it or hand it over. Deliver it yourselves (owner, employee or household member), never by carrier or courier. Orders marked **[TEST]** aren't real.
 - **Your sales outside the website** (markets, permitted cottage-food-vendor wholesale, other direct sales):
-  - add them to `OTHER_SALES_YTD` regularly, then redeploy;
-  - **on January 1**, reset it to the new year (e.g. `2028:0`), or checkout stops.
+  - on blake-web (with a database), add them in the admin area under **Sales**; nothing to redeploy;
+  - without a database, add them to `OTHER_SALES_YTD` regularly, then redeploy, and **on January 1** reset it to the new year (e.g. `2028:0`), or checkout stops.
 
   Each order email shows the year's total against the configured limit. Before launch and at the start of each year, confirm Texas's applicable inflation-adjusted cottage-food limit and make sure the site uses it. Website totals are cached for 60 seconds, so pause ordering well below the limit; the checkout guard cannot atomically serialize simultaneous purchases at the ceiling.
 - **Pausing delivery or a pickup place:** set `enabled: false` in [`fulfillment.ts`](../src/content/fulfillment.ts), or turn the `FEATURE_LOCAL_…` flag off, then redeploy. With neither method available, the bag stays visible but checkout is disabled.
