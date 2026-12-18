@@ -78,10 +78,16 @@ test("edit, preview, publish and restore a product", async ({ page, request }) =
   await expect(status(page, "Published.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "No draft" })).toBeVisible();
   await expect(page.getByText("Browser test edit")).toBeVisible();
-  // The publish action rebuilds the page in the background; allow it a few seconds.
+  // The publish action rebuilds the page in the background: it shows the change within a few
+  // seconds (a visit in the same instant can still get the old copy once), and then keeps it.
   await expect
     .poll(async () => (await (await request.get("/products/the-original")).text()).includes(marker), { timeout: 10_000 })
     .toBe(true);
+  await expect(async () => {
+    await page.goto("/products/the-original");
+    await expect(page.getByText(marker, { exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await page.waitForTimeout(3000);
   await page.goto("/products/the-original");
   await expect(page.getByText(marker, { exact: true })).toBeVisible();
 

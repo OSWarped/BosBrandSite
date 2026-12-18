@@ -3,7 +3,6 @@
 import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import {
   type Errors,
@@ -15,7 +14,7 @@ import {
   updateDate,
   updateMarket,
 } from "@/lib/admin/market-editor";
-import { rebuildPages } from "@/lib/admin/rebuild-pages";
+import { refreshPages } from "@/lib/admin/rebuild-pages";
 import { todayInTexas } from "@/lib/content";
 import { readEvent, readMarket } from "@/lib/db/market-store";
 import { MARKETS_CACHE_TAG } from "@/lib/markets";
@@ -34,10 +33,9 @@ const read = (data: FormData, fields: string[]): Values =>
   Object.fromEntries(fields.map((f) => [f, String(data.get(f) ?? "").slice(0, 500)]));
 
 async function publish() {
-  updateTag(MARKETS_CACHE_TAG);
-  refresh();
   const host = (await headers()).get("host");
-  after(() => rebuildPages(host, ["/find-us"]));
+  await refreshPages(() => updateTag(MARKETS_CACHE_TAG), host, ["/find-us"]);
+  refresh();
 }
 
 const failed = (previous: FormState, errors: Errors, values: Values): FormState => ({

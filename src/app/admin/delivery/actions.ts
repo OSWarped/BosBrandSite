@@ -3,7 +3,6 @@
 import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { fulfillment as startingSettings } from "@/content/fulfillment";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import {
@@ -20,7 +19,7 @@ import {
   updateSettings,
 } from "@/lib/admin/fulfillment-editor";
 import { fetchMissingOutlines, outlineMessage } from "@/lib/admin/zip-areas";
-import { rebuildPages } from "@/lib/admin/rebuild-pages";
+import { refreshPages } from "@/lib/admin/rebuild-pages";
 import { todayInTexas } from "@/lib/content";
 import { readPickupDate, readPlace } from "@/lib/db/fulfillment-store";
 import { FULFILLMENT_CACHE_TAG } from "@/lib/delivery-settings";
@@ -43,10 +42,9 @@ const read = (data: FormData, fields: string[]): Values =>
   Object.fromEntries(fields.map((f) => [f, String(data.get(f) ?? "").slice(0, 2000)]));
 
 async function publish() {
-  updateTag(FULFILLMENT_CACHE_TAG);
-  refresh();
   const host = (await headers()).get("host");
-  after(() => rebuildPages(host, ["/delivery"]));
+  await refreshPages(() => updateTag(FULFILLMENT_CACHE_TAG), host, ["/delivery"]);
+  refresh();
 }
 
 const failed = (previous: FormState, errors: Errors, values: Values): FormState => ({

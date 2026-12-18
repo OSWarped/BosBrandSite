@@ -3,9 +3,8 @@ import { features } from "@/config/features";
 import { currentAdmin, getAdminDatabase } from "@/lib/admin/auth";
 import { altProblem, editPhotos } from "@/lib/admin/product-editor";
 import { revalidateTag } from "next/cache";
-import { after } from "next/server";
 import { setRecipePhoto } from "@/lib/admin/recipe-editor";
-import { rebuildPages } from "@/lib/admin/rebuild-pages";
+import { refreshPages } from "@/lib/admin/rebuild-pages";
 import { readProduct } from "@/lib/db/product-store";
 import { readRecipe } from "@/lib/db/recipe-store";
 import { RECIPES_CACHE_TAG } from "@/lib/recipes";
@@ -63,9 +62,8 @@ export async function POST(request: Request) {
     if (recipe) {
       setRecipePhoto(db, recipe, { kind: "image", src, alt, width: image.width, height: image.height }, { username: admin.username });
       // Recipes have no drafts: refresh the pages now (updateTag is for Server Actions only).
-      revalidateTag(RECIPES_CACHE_TAG, { expire: 0 });
       const host = request.headers.get("host");
-      after(() => rebuildPages(host, ["/recipes", `/recipes/${recipe}`]));
+      await refreshPages(() => revalidateTag(RECIPES_CACHE_TAG, { expire: 0 }), host, ["/recipes", `/recipes/${recipe}`]);
       return reply(200, { ok: true });
     }
     editPhotos(

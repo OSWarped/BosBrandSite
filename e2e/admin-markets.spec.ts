@@ -69,10 +69,8 @@ test("add a market and dates, cancel, delete and hide", async ({ page, request }
   await page.getByRole("textbox", { name: "Regular schedule" }).fill("Saturdays, 8 am – noon");
   await page.getByRole("button", { name: "Add market" }).click();
   await expect(status(page, "Market added.")).toBeVisible();
-  // Known issue: a save made while Find Us is still rebuilding after the previous save can leave
-  // the old copy cached (up to an hour, or until the next save). Let that rebuild finish first.
-  await expect.poll(async () => (await findUs()).includes(name), { timeout: 30_000 }).toBe(true);
-  await page.waitForTimeout(3000);
+  // Straight on to the dates, while Find Us may still be rebuilding: the dates must still show
+  // (src/lib/admin/rebuild-pages.ts makes each save wait for the earlier rebuild).
 
   // Four weekly dates; Find Us lists them, soonest first, with event data for search engines.
   await page.locator("#add-date-date").fill(first);
@@ -129,6 +127,20 @@ test("add a market and dates, cancel, delete and hide", async ({ page, request }
   await expect(status(page, `Deleted the date ${inDays(31)}.`)).toBeVisible();
   await expect(page.getByRole("table", { name: `Upcoming dates at ${name}` }).getByRole("row")).toHaveCount(4);
   await expect.poll(async () => (await findUs()).includes(`"startDate":"${inDays(31)}`), { timeout: 10_000 }).toBe(false);
+
+  // Two saves back to back: Find Us ends up with the second, and keeps it.
+  const schedule = page.getByRole("textbox", { name: "Regular schedule" });
+  await schedule.fill("Quick save one");
+  await page.getByRole("button", { name: "Save market" }).click();
+  await expect(status(page, "Saved. Find Us shows the change")).toBeVisible();
+  await schedule.fill("Quick save two");
+  await page.getByRole("button", { name: "Save market" }).click();
+  await expect(status(page, "Saved. Find Us shows the change")).toBeVisible();
+  await expect.poll(async () => (await findUs()).includes("Quick save two"), { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(3000);
+  const later = await findUs();
+  expect(later).toContain("Quick save two");
+  expect(later).not.toContain("Quick save one");
 
   // A market that has had dates can't be deleted, only hidden; hidden, Find Us is back to "coming soon".
   await expect(page.getByRole("heading", { name: "Delete" })).toHaveCount(0);

@@ -226,6 +226,12 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 - `SITE_URL` is the `https://` address, so the session cookie is `Secure`.
 - nginx allows photo uploads through: `client_max_body_size 10m;` in the `location /admin` block (its default of 1 MB would refuse most photos).
 
+## How saves reach the public pages
+
+Public pages are kept ready-made, so they load fast. A save marks the data behind them as out of date, and the site then rebuilds the affected pages straight away (Find Us, Delivery & pickup, recipe and product pages, the home page and the sitemap, as needed), so the change shows within a few seconds.
+
+Rebuilds run one at a time, and **each save first waits for any rebuild still running** (at most 10 seconds) before marking its data out of date. Without that wait, a rebuild started before a quick second save could finish after it and keep the older page for up to an hour. A save may therefore take a moment longer when you save twice in a row. This relies on the site running as one server process, as it does on blake-web. See `src/lib/admin/rebuild-pages.ts`.
+
 ## Where things live
 
 | | |
@@ -237,9 +243,10 @@ When nginx and HTTPS are added, these must all be true before `FEATURE_ADMIN` st
 | Drafts, publish rules, the edit form | `src/lib/admin/product-editor.ts`, `src/lib/admin/product-form.ts` |
 | Creating and deleting products | `src/lib/admin/product-create.ts`, `src/app/admin/products/create-actions.ts`, `src/app/admin/products/new/` |
 | Recipes | `src/lib/admin/recipe-editor.ts`, `src/lib/db/recipe-store.ts`, `src/lib/recipes.ts`, `src/app/admin/recipes/` |
-| Delivery and pickup | `src/lib/admin/fulfillment-editor.ts`, `src/lib/db/fulfillment-store.ts`, `src/lib/delivery-settings.ts`, `src/lib/commerce/fulfillment.ts`, `src/app/admin/delivery/`, `src/components/admin/delivery/` |
+| Refreshing public pages after a save | `src/lib/admin/rebuild-pages.ts` |
+| Delivery and pickup | `src/lib/admin/fulfillment-editor.ts`, `src/lib/admin/zip-areas.ts`, `src/lib/geo/`, `src/lib/db/fulfillment-store.ts`, `src/lib/delivery-settings.ts`, `src/lib/commerce/fulfillment.ts`, `src/app/admin/delivery/`, `src/components/admin/delivery/` |
 | Sales log | `src/lib/admin/sales-editor.ts`, `src/lib/db/sales-store.ts`, `src/lib/commerce/sales-log.ts`, `src/app/admin/sales/` |
 | Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts` and `e2e/admin-delivery.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/admin/zip-areas.test.ts`, `src/lib/admin/rebuild-pages.test.ts`, `src/lib/geo/*.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts` and `e2e/admin-delivery.spec.ts` run with the admin area on during `npm run test:e2e:database` |

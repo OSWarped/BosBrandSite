@@ -3,10 +3,9 @@
 import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import { altProblem } from "@/lib/admin/product-editor";
-import { rebuildPages } from "@/lib/admin/rebuild-pages";
+import { refreshPages } from "@/lib/admin/rebuild-pages";
 import {
   type Errors,
   MAX_INGREDIENTS,
@@ -53,11 +52,10 @@ function readValues(data: FormData): RecipeValues {
 
 /** Refreshes recipe data and rebuilds the pages that show this recipe. */
 async function publish(slug: string) {
-  updateTag(RECIPES_CACHE_TAG);
-  refresh();
   const host = (await headers()).get("host");
   const products = productsLinkingTo(getAdminDatabase(), slug).map((p) => `/products/${p}`);
-  after(() => rebuildPages(host, ["/recipes", `/recipes/${slug}`, "/sitemap.xml", ...products]));
+  await refreshPages(() => updateTag(RECIPES_CACHE_TAG), host, ["/recipes", `/recipes/${slug}`, "/sitemap.xml", ...products]);
+  refresh();
 }
 
 export async function saveRecipeAction(slug: string, previous: RecipeState, data: FormData): Promise<RecipeState> {

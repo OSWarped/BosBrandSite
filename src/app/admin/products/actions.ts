@@ -2,7 +2,6 @@
 
 import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
-import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import {
@@ -19,7 +18,7 @@ import {
 } from "@/lib/admin/product-editor";
 import { type FieldErrors, type FormValues, formValues, productFromForm } from "@/lib/admin/product-form";
 import { setQrCode } from "@/lib/admin/qr";
-import { rebuildPages } from "@/lib/admin/rebuild-pages";
+import { refreshPages } from "@/lib/admin/rebuild-pages";
 import { content } from "@/lib/content";
 import { readProduct } from "@/lib/db/product-store";
 import { PRODUCTS_CACHE_TAG } from "@/lib/products";
@@ -87,11 +86,14 @@ export async function publishProduct(slug: string, _previous: PublishState, data
   });
   if (!result.ok) return { status: "error", message: "The draft wasn’t published.", problems: result.problems };
   // Product pages, the products list, sitemap and social images all read through this tag.
-  updateTag(PRODUCTS_CACHE_TAG);
   const host = (await headers()).get("host");
-  after(() =>
-    rebuildPages(host, [`/products/${slug}`, "/products", "/", "/sitemap.xml", `/products/${slug}/opengraph-image`]),
-  );
+  await refreshPages(() => updateTag(PRODUCTS_CACHE_TAG), host, [
+    `/products/${slug}`,
+    "/products",
+    "/",
+    "/sitemap.xml",
+    `/products/${slug}/opengraph-image`,
+  ]);
   return { status: "published", message: "Published. The site shows the new version within a few seconds." };
 }
 

@@ -45,8 +45,9 @@ try {
     ["run", "-s", "db:admin", "--", "add", env.E2E_ADMIN_USERNAME, "--password-stdin"],
     ["exec", "--", "playwright", "test", "--project=desktop", "--project=mobile", ...process.argv.slice(2)],
     ["exec", "--", "playwright", "test", "-c", "playwright.commerce.config.ts", ...process.argv.slice(2)],
-    // Changes products, so it runs last and alone (see e2e/admin-editing.spec.ts).
-    ["exec", "--", "playwright", "test", "--project=desktop", "e2e/admin-editing.spec.ts", "e2e/admin-markets.spec.ts", "e2e/admin-recipes.spec.ts", "e2e/admin-sales.spec.ts", "e2e/admin-delivery.spec.ts", ...process.argv.slice(2)],
+    // These change products, recipes, markets and delivery, so they run last, one file at a
+    // time: saves in one file would otherwise refresh pages another file is checking.
+    ["exec", "--", "playwright", "test", "--project=desktop", "--workers=1", "e2e/admin-editing.spec.ts", "e2e/admin-markets.spec.ts", "e2e/admin-recipes.spec.ts", "e2e/admin-sales.spec.ts", "e2e/admin-delivery.spec.ts", ...process.argv.slice(2)],
   ]) {
     status = run(
       args,
