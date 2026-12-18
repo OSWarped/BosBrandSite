@@ -72,6 +72,7 @@ Written from Blake’s own account (2026-12-15): how it started, giving it a go,
 | --- | --- |
 | 🔴 | **Attorney review of the Privacy Policy and Terms & Conditions.** They are templates: fill every `[bracketed]` gap, then set the effective date and `approved: true`. Until then they show a “Draft” notice and are hidden from search engines. |
 | 🔴 | **Name the email, newsletter and analytics services** in the Privacy Policy once they're chosen (section 8). |
+| 🟡 | **Review the new Privacy Policy line on orders taken by hand** (name and order kept; phone, email and delivery address deleted 90 days after the order is finished or cancelled). Change the 90 days if you or your attorney want a different period: it is `CONTACT_DAYS` in `src/lib/db/order-store.ts`. |
 | ⚪ | Delivery & Pickup and Refund Policy wording: only needed for Phase 2 online sales. |
 
 ## 8. Accounts and decisions
@@ -84,6 +85,7 @@ Written from Blake’s own account (2026-12-15): how it started, giving it a go,
 | 🔴 | **Inbox that receives contact messages** | `CONTACT_TO_EMAIL` |
 | 🟡 | **Newsletter provider**: Mailchimp, Klaviyo, Kit or Resend | One real test sign-up before launch |
 | ⚪ | Analytics: Vercel, Plausible or GA4 (GA4 uses cookies) | Must be named in the Privacy Policy |
+| 🟡 | **An admin account for each person taking orders** (for example Laura) | Added on blake-web with `npm run db:admin -- add <username>`; they type their own password at the hidden prompt. See [Admin area](admin.md#accounts) |
 
 ## 9. Copy that needs your approval
 

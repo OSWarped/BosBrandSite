@@ -30,6 +30,7 @@ export const privacyPolicy: LegalDoc = {
         "Email list: if you subscribe, we collect your email address and the date you subscribed, so we can send the updates you asked for. Every email includes a way to unsubscribe.",
         "Feedback: if you send us feedback, we collect what you tell us, and your name and email address only if you give them. Feedback is never published.",
         "Orders: [only once online ordering opens] when you order, we collect your name, email address, and for local delivery your address and phone number, so we can deliver or hand over your order and contact you about it. To check that a delivery address is within our delivery range, we send the street address, city and ZIP code (not your name or contact details) to the U.S. Census Bureau's free address lookup service. Payments are processed by Stripe, which receives your payment details directly; we never see or store your card number. [How long order records are kept.]",
+        "Orders taken in person, by phone or by message: we record your name and what you ordered, and if you give them your phone number or email address, and for delivery your address, so we can make, hand over or deliver your order and contact you about it. Your phone number, email address and delivery address are deleted 90 days after the order is finished or cancelled; copies in our backups are overwritten as the backups are replaced. Your name, the order and the amount are kept with our sales records.",
       ],
     },
     {

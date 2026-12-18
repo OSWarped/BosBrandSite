@@ -1,5 +1,6 @@
 import type { DB } from "@/lib/db/database";
 import { readMarket } from "@/lib/db/market-store";
+import type { OrderSale } from "@/lib/db/order-store";
 import { ADMIN_CHANGED_BY_PREFIX } from "@/lib/db/product-store";
 import {
   type Change,
@@ -127,10 +128,16 @@ const cell = (value: string) => {
   return `"${safe.replaceAll('"', '""')}"`;
 };
 
-/** The year's entries as CSV, oldest first, for records or an accountant. */
-export function salesCsv(entries: SalesEntry[]): string {
-  const rows = [...entries]
+/**
+ * The year's entries and orders as CSV, oldest first, for records or an
+ * accountant. Orders appear by number only: no customer details.
+ */
+export function salesCsv(entries: SalesEntry[], orders: OrderSale[] = []): string {
+  const rows = [
+    ...entries.map((e) => ({ date: e.date, cells: [e.date, e.place, plainDollars(e.amountCents), e.note] })),
+    ...orders.map((o) => ({ date: o.date, cells: [o.date, `Order #${o.number}`, plainDollars(o.amountCents), ""] })),
+  ]
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((e) => [e.date, e.place, plainDollars(e.amountCents), e.note].map(cell).join(","));
+    .map((r) => r.cells.map(cell).join(","));
   return `${["Date", "Where", "Amount (USD)", "Note"].map(cell).join(",")}\r\n${rows.map((r) => `${r}\r\n`).join("")}`;
 }

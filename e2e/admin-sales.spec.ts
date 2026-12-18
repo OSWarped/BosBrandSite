@@ -30,6 +30,8 @@ const wcag = async (page: Page, title: RegExp) => {
   return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations;
 };
 const total = (page: Page) => page.locator("main dl").filter({ hasText: "Sales log" });
+// The log's own line: other files add orders, which count in the total too.
+const logLine = (page: Page) => total(page).locator("div").filter({ hasText: /^Sales log/ });
 
 test("log sales, see the total, download, edit and remove", async ({ page, request }) => {
   test.setTimeout(90_000);
@@ -71,7 +73,7 @@ test("log sales, see the total, download, edit and remove", async ({ page, reque
   await page.locator("#sale-note").fill("Office order");
   await page.getByRole("button", { name: "Add to the log" }).click();
   await expect(status(page, /^Added Private order/)).toBeVisible();
-  await expect(total(page)).toContainText("Total$1,245.50");
+  await expect(logLine(page)).toContainText("$1,245.50");
   const row = page.getByRole("row").filter({ hasText: "Private order" });
   await expect(row).toContainText("$1,000.00");
   await expect(row).toContainText("Office order");
@@ -95,7 +97,7 @@ test("log sales, see the total, download, edit and remove", async ({ page, reque
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/sales\?year=\d{4}&updated=1$/);
   await expect(status(page, "Saved.")).toBeVisible();
-  await expect(total(page)).toContainText("Total$1,145.50");
+  await expect(logLine(page)).toContainText("$1,145.50");
 
   // Remove: needs the tick, and the history keeps what was removed.
   await page.getByRole("row").filter({ hasText: "Private order" }).getByRole("link").click();
@@ -106,7 +108,7 @@ test("log sales, see the total, download, edit and remove", async ({ page, reque
   await page.getByRole("button", { name: "Remove sale" }).click();
   await expect(page).toHaveURL(/\/admin\/sales\?year=\d{4}&removed=1$/);
   await expect(status(page, "Removed from the log.")).toBeVisible();
-  await expect(total(page)).toContainText("Total$245.50");
+  await expect(logLine(page)).toContainText("$245.50");
   await expect(page.getByRole("row").filter({ hasText: "Private order" })).toHaveCount(0);
   await expect(page.getByRole("listitem").filter({ hasText: "Removed. Private order" })).toBeVisible();
 });

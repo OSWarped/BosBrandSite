@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, keeps the farmers markets and market dates on Find Us up to date, edits recipes and keeps the sales log.
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, keeps the farmers markets and market dates on Find Us up to date, edits recipes, keeps the sales log and tracks orders on the order board.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -187,9 +187,26 @@ The map images come from OpenStreetMap. Customers see a map too, on the Delivery
 
 - **One entry per market day or order, as a total:** the date (today or earlier), where (one of the markets, or *Somewhere else* with a few words), the total in dollars and an optional note. No customer details. Leave out sales tax. Refunds aren't subtracted, so the total errs on the high side.
 - **The year's total** adds the log, website sales (from Stripe, only while selling online is on) and the `OTHER_SALES_YTD` setting if it is set, against the limit. The page says plainly that the limit isn't confirmed for the year yet: the code uses the $150,000 starting figure until this year's inflation-adjusted figure is confirmed.
-- **Checkout uses it:** whenever the site has a database, checkout and order emails count the log, plus `OTHER_SALES_YTD` if set. Once your other sales are in the log, remove `OTHER_SALES_YTD` (or they count twice); one left over from last year pauses checkout, as before. If the log can't be read, checkout pauses.
+- **Orders** from the order board are a line of their own (see [Orders](#orders)): don't log them here too.
+- **Checkout uses it:** whenever the site has a database, checkout and order emails count the log and the order board's orders, plus `OTHER_SALES_YTD` if set. Once your other sales are in the log, remove `OTHER_SALES_YTD` (or they count twice); one left over from last year pauses checkout, as before. If the log can't be read, checkout pauses.
 - **Edit or remove** an entry from its page. Every addition, edit and removal is kept, with who made it and when; *Recent changes* shows the latest.
 - **Download** a year as a CSV file for your records or an accountant.
+
+## Orders
+
+**Orders** on `/admin` is the order board: orders taken by hand (in person, by phone or by message), from the day they're taken until they're handed over. It's built for a phone.
+
+- **New order:** the customer's name, an optional phone and email, the jars (+ and − for each size of each product on sale or sold out), pickup (a pickup place, a market, or *Somewhere else*) or delivery (an address), the day, whether it's paid and how (cash, card, Venmo, other), and where it's at: *Still to make*, *Made, ready*, or *Already handed over* for recording an order after the event. The total comes from the confirmed prices; type it instead for a discount, or while a price isn't confirmed. Each line keeps the price it was taken at.
+- **The board** has four tabs: *To make* (with *What to make*, the jars still to make added up by day), *Ready*, *Out for delivery* and *Done* (finished and cancelled, the 50 most recent). Each order shows one big button for its next step: *Made*, then *Picked up* for a pickup, or *Out for delivery* and then *Delivered* for a delivery. Unpaid orders also show *Mark paid*, then one tap for how. Delivery orders that are ready or out show the address and a phone link.
+- **Undo:** each tap shows what happened at the bottom of the screen with an *Undo* button for 10 seconds. A tap from an out-of-date screen (someone else already moved the order) is refused and the board is brought up to date.
+- **The order's page** (tap its number) shows everything, the history (who did what, when), the form to change it, and *Cancel order* (with a tick). A cancelled order can be reopened at the stage it was at.
+- **Sales:** an order counts toward the year's sales once it's paid or handed over, whichever comes first, on that day; a cancelled one doesn't. The Sales page shows orders as their own line, checkout counts them toward the limit, and the CSV download lists them by order number only. Don't add them to the sales log too.
+- **Contact details** (phone, email, delivery address) are stored apart from the order and its history, and removed for good 90 days after an order is finished or cancelled; the name, jars, amount and dates stay with the sales records. The removal runs whenever the order pages are opened, so no background job is needed. Backups keep copies until they are replaced.
+- **Later:** the tables are built for website orders and for registered cottage food vendors (businesses) too, but neither exists yet: selling to businesses stays off until vendor registration and agreements are checked ([website regulations](website-regulations.md#11-future-wholesale-support)). Batches and stock come next (stage 8b).
+
+### An account for each person
+
+Give each person who takes orders their own account, so the history says who did what. They type their own password at the hidden prompt (see [Accounts](#accounts)); never share one.
 
 ## Photos
 
@@ -246,7 +263,8 @@ Rebuilds run one at a time, and **each save first waits for any rebuild still ru
 | Refreshing public pages after a save | `src/lib/admin/rebuild-pages.ts` |
 | Delivery and pickup | `src/lib/admin/fulfillment-editor.ts`, `src/lib/admin/zip-areas.ts`, `src/lib/geo/`, `src/lib/db/fulfillment-store.ts`, `src/lib/delivery-settings.ts`, `src/lib/commerce/fulfillment.ts`, `src/app/admin/delivery/`, `src/components/admin/delivery/` |
 | Sales log | `src/lib/admin/sales-editor.ts`, `src/lib/db/sales-store.ts`, `src/lib/commerce/sales-log.ts`, `src/app/admin/sales/` |
+| Orders | `src/lib/admin/order-editor.ts`, `src/lib/admin/order-labels.ts`, `src/lib/db/order-store.ts`, `src/app/admin/orders/`, `src/components/admin/orders/` |
 | Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/admin/zip-areas.test.ts`, `src/lib/admin/rebuild-pages.test.ts`, `src/lib/geo/*.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts` and `e2e/admin-delivery.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/order-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/admin/zip-areas.test.ts`, `src/lib/admin/rebuild-pages.test.ts`, `src/lib/geo/*.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts`, `e2e/admin-delivery.spec.ts` and `e2e/admin-orders.spec.ts` run with the admin area on during `npm run test:e2e:database` |

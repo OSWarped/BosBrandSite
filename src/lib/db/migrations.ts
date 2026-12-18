@@ -285,6 +285,56 @@ export const migrations: Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 10,
+    name: "orders",
+    sql: `
+      -- Orders taken by hand in /admin/orders (src/lib/db/order-store.ts).
+      -- document holds the order (customer name, lines, amount, handover,
+      -- payment, stage); the other columns are copies for listing and sales
+      -- totals. sales_date is the Texas date it counts toward the yearly
+      -- sales total (paid or handed over, whichever came first); null while
+      -- it doesn't count, and for cancelled orders.
+      CREATE TABLE orders (
+        id TEXT PRIMARY KEY,
+        number INTEGER NOT NULL UNIQUE,
+        stage TEXT NOT NULL,
+        due_date TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+        sales_date TEXT,
+        closed_at TEXT,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX orders_by_stage ON orders (stage, due_date);
+      CREATE INDEX orders_by_sales_date ON orders (sales_date);
+
+      -- Customer contact details, kept apart from the order and its history
+      -- so they can be removed for good 90 days after the order is closed.
+      CREATE TABLE order_contacts (
+        order_id TEXT PRIMARY KEY REFERENCES orders (id) ON DELETE CASCADE,
+        phone TEXT NOT NULL DEFAULT '',
+        email TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT ''
+      ) STRICT;
+
+      -- Append-only history of every order change (no contact details).
+      CREATE TABLE order_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id TEXT NOT NULL,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        changed_at TEXT NOT NULL,
+        changed_by TEXT NOT NULL,
+        reason TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX order_revisions_by_order ON order_revisions (order_id, id);
+      CREATE TRIGGER order_revisions_no_update BEFORE UPDATE ON order_revisions
+      BEGIN SELECT RAISE(ABORT, 'order_revisions is append-only'); END;
+      CREATE TRIGGER order_revisions_no_delete BEFORE DELETE ON order_revisions
+      BEGIN SELECT RAISE(ABORT, 'order_revisions is append-only'); END;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

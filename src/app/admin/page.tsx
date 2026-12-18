@@ -53,7 +53,10 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin">
       )}
 
       <p className="flex flex-wrap gap-4">
-        <Link href="/admin/products/new" className={buttonClass("primary")}>
+        <Link href="/admin/orders" className={buttonClass("primary")}>
+          Orders
+        </Link>
+        <Link href="/admin/products/new" className={buttonClass("secondary")}>
           New product
         </Link>
         <Link href="/admin/markets" className={buttonClass("secondary")}>

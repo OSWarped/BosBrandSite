@@ -12,6 +12,7 @@ import { SalesLimitError, otherSalesCents, salesStatus, websiteSalesCents } from
 import { getStripe } from "@/lib/commerce/stripe";
 import { todayInTexas } from "@/lib/content";
 import { readMarkets } from "@/lib/db/market-store";
+import { orderSales, orderSalesYears } from "@/lib/db/order-store";
 import { readSalesEntries, salesHistory, salesLogCents, salesYears } from "@/lib/db/sales-store";
 import { formatEventDate } from "@/lib/format";
 import { ANNUAL_SALES_LIMIT_CENTS } from "@/lib/regulatory";
@@ -67,14 +68,20 @@ async function SalesLog({ searchParams }: { searchParams: PageProps<"/admin/sale
   const db = getAdminDatabase();
   const today = todayInTexas();
   const thisYear = Number(today.slice(0, 4));
-  const years = [...new Set([thisYear, ...salesYears(db)])].sort((a, b) => b - a);
+  const years = [...new Set([thisYear, ...salesYears(db), ...orderSalesYears(db)])].sort((a, b) => b - a);
   const requested = Number(yearParam);
   const year = years.includes(requested) ? requested : thisYear;
   const current = year === thisYear;
 
   const entries = readSalesEntries(db, year);
+  const orders = orderSales(db, year);
   const lines: Line[] = [
     { label: "Sales log", cents: salesLogCents(db, year), detail: `${entries.length} ${entries.length === 1 ? "entry" : "entries"}.` },
+    {
+      label: "Orders",
+      cents: orders.reduce((sum, o) => sum + o.amountCents, 0),
+      detail: `${orders.length} ${orders.length === 1 ? "order" : "orders"} from the order board, counted once paid or handed over.`,
+    },
     await websiteLine(year),
   ];
   const setting = settingLine(year, current);
@@ -177,7 +184,13 @@ async function SalesLog({ searchParams }: { searchParams: PageProps<"/admin/sale
         <h2 id="add-title" className="font-serif text-title">
           Add a sale
         </h2>
-        <p className="text-cream/75">One entry per market day or order, as a total. No customer details.</p>
+        <p className="text-cream/75">
+          One entry per market day or other sale, as a total. No customer details. Orders on the{" "}
+          <Link href="/admin/orders" className={link}>
+            order board
+          </Link>{" "}
+          count on their own: don’t add them here too.
+        </p>
         <SaleForm markets={markets} initial={{ date: today }} today={today} />
       </section>
 
