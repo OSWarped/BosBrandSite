@@ -6,9 +6,12 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Container, buttonClass, cx } from "@/components/ui/primitives";
 import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import { PAYMENT_LABELS, jars, nextStep, orderTitle, stageLabel, whatToMake } from "@/lib/admin/order-editor";
+import { type StockRow, stockItems, stockSummary } from "@/lib/admin/stock-editor";
 import { formatCents } from "@/lib/commerce/catalog";
 import { todayInTexas } from "@/lib/content";
 import { type Order, type OrderStage, readContact, readOrders, removeExpiredContacts, stageCounts } from "@/lib/db/order-store";
+import { readProducts } from "@/lib/db/product-store";
+import { stockStarted } from "@/lib/db/stock-store";
 import { formatEventDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Orders" };
@@ -64,6 +67,9 @@ async function OrderBoard({ searchParams }: { searchParams: PageProps<"/admin/or
           <Link href="/admin" className={link}>
             Products
           </Link>
+          <Link href="/admin/stock" className={link}>
+            Stock
+          </Link>
           <Link href="/admin/sales" className={link}>
             Sales
           </Link>
@@ -112,7 +118,13 @@ async function OrderBoard({ searchParams }: { searchParams: PageProps<"/admin/or
 
         <h2 className="font-serif text-title">{tab.label}</h2>
 
-        {tab.id === "to-make" && <WhatToMake orders={orders} today={today} />}
+        {tab.id === "to-make" && (
+          <WhatToMake
+            orders={orders}
+            today={today}
+            stock={stockStarted(db) ? stockSummary(db, stockItems(db, readProducts(db))).filter((r) => r.toMake > 0) : null}
+          />
+        )}
 
         {orders.length === 0 ? (
           <p className="text-cream/75">{open ? "Nothing here." : "No finished orders yet."}</p>
@@ -131,7 +143,7 @@ async function OrderBoard({ searchParams }: { searchParams: PageProps<"/admin/or
   );
 }
 
-function WhatToMake({ orders, today }: { orders: Order[]; today: string }) {
+function WhatToMake({ orders, today, stock }: { orders: Order[]; today: string; stock: StockRow[] | null }) {
   const days = whatToMake(orders);
   if (days.length === 0) return null;
   return (
@@ -156,6 +168,16 @@ function WhatToMake({ orders, today }: { orders: Order[]; today: string }) {
           </li>
         ))}
       </ul>
+      {stock && stock.length > 0 && (
+        <ul className="space-y-1 border-t border-cream/20 pt-3 text-sm">
+          {stock.map((r) => (
+            <li key={r.sku}>
+              {r.name}: {r.available > 0 ? `${r.available} in stock` : "none in stock"}.{" "}
+              {r.makeMore > 0 ? <strong className="text-gold">Make {r.makeMore} more.</strong> : "Enough to fill these orders."}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

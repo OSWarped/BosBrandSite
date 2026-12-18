@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { type FormState, createOrderAction, saveOrderAction } from "@/app/admin/orders/actions";
 import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
 import { buttonClass, cx } from "@/components/ui/primitives";
+import { JarSteppers } from "./JarSteppers";
 import { formatCents } from "@/lib/commerce/catalog";
 import { type Item, NOT_PAID, OTHER_WHERE, PAYMENT_LABELS, PAYMENT_METHODS, QTY, type WhereOption, linesTotal } from "@/lib/admin/order-labels";
 
@@ -118,59 +119,22 @@ function Jars({
   amount: Field;
 }) {
   const [counts, setCounts] = useState(() => Object.fromEntries(items.map((i) => [i.sku, Number(values[`${QTY}${i.sku}`]) || 0])));
-  const set = (sku: string, n: number) => setCounts((c) => ({ ...c, [sku]: Math.max(0, Math.min(999, n)) }));
-  const chosen = items.filter((i) => counts[i.sku] > 0).map((i) => ({ quantity: counts[i.sku], unitCents: i.unitCents }));
+  const chosen = items.filter((i) => (counts[i.sku] ?? 0) > 0).map((i) => ({ quantity: counts[i.sku], unitCents: i.unitCents }));
   const total = chosen.length ? linesTotal(chosen) : null;
 
   return (
     <fieldset className="space-y-6" aria-describedby={errors.lines ? `${prefix}-lines-error` : undefined}>
       <legend className="mb-4 font-serif text-title">Jars</legend>
       {items.length === 0 && <p className="text-cream/75">No products are on sale. Set a product’s availability first.</p>}
-      <ul className="divide-y divide-cream/10 border-y border-cream/10">
-        {items.map((i) => {
-          const id = `${prefix}-qty-${i.sku}`;
-          const error = errors[`${QTY}${i.sku}`];
-          return (
-            <li key={i.sku} className="flex flex-wrap items-center justify-between gap-4 py-4">
-              <label htmlFor={id} className="min-w-0 flex-1">
-                <span className="block font-semibold text-cream">{i.name}</span>
-                <span className="block text-sm text-cream/75">{i.unitCents === null ? "Price not confirmed" : `${formatCents(i.unitCents)} each`}</span>
-                {error && <span className="block text-sm font-semibold text-red-soft">{error}</span>}
-              </label>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className={buttonClass("secondary", "size-12 px-0 text-xl")}
-                  aria-label={`One fewer ${i.name}`}
-                  onClick={() => set(i.sku, counts[i.sku] - 1)}
-                  disabled={counts[i.sku] === 0}
-                >
-                  −
-                </button>
-                <input
-                  id={id}
-                  name={`${QTY}${i.sku}`}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="off"
-                  value={String(counts[i.sku])}
-                  onChange={(e) => set(i.sku, Number(e.target.value.replace(/\D/g, "")) || 0)}
-                  aria-invalid={error ? true : undefined}
-                  className="h-12 w-16 rounded-xs border border-cream/40 bg-navy-soft text-center text-lg font-semibold text-cream tabular-nums focus:border-cream"
-                />
-                <button
-                  type="button"
-                  className={buttonClass("secondary", "size-12 px-0 text-xl")}
-                  aria-label={`One more ${i.name}`}
-                  onClick={() => set(i.sku, counts[i.sku] + 1)}
-                >
-                  +
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <JarSteppers
+        items={items}
+        values={values}
+        errors={errors}
+        prefix={prefix}
+        detail={(i) => (i.unitCents === null ? "Price not confirmed" : `${formatCents(i.unitCents)} each`)}
+        onChange={setCounts}
+        max={999}
+      />
       {errors.lines && (
         <p id={`${prefix}-lines-error`} className="text-sm font-semibold text-red-soft">
           {errors.lines}

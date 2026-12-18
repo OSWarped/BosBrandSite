@@ -3,7 +3,7 @@
  *
  *   npm run db:migrate                     create the file if needed and apply pending migrations
  *                                          (applying migration 6 also copies src/content/recipes.ts in)
- *   npm run db:status                      schema version, product, market, recipe, sales log and order counts
+ *   npm run db:status                      schema version, product, market, recipe, sales log, order and stock counts
  *   npm run db:import-products [-- --replace [--force]]
  *                                          copy src/content/products.ts into the database, and
  *                                          src/content/markets.ts and recipes.ts too, each only while
@@ -182,6 +182,10 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
         const orders = db.prepare("SELECT COUNT(*) FROM orders").pluck().get() as number;
         const open = db.prepare("SELECT COUNT(*) FROM orders WHERE stage NOT IN ('done', 'cancelled')").pluck().get() as number;
         console.log(`${orders} order${orders === 1 ? "" : "s"} (${open} open).`);
+      }
+      if (version >= 11) {
+        const entries = db.prepare("SELECT COUNT(*) FROM stock_entries WHERE kind <> 'order'").pluck().get() as number;
+        console.log(`${entries} stock entr${entries === 1 ? "y" : "ies"} recorded by hand.`);
       }
     }
   } else if (command === "import-products") {

@@ -46,7 +46,7 @@ Acceptance: public output and commerce safeguards are unchanged when the importe
 - [x] Edit recipes (Stage 4: ingredients with quantities, steps, prep time, servings, photo, create, hide, delete if never shown; blank stays pending; saves go straight to the site; migration 6 copies the existing recipes in).
 - [x] Edit farmers markets and market dates (Stage 3: markets, weekly repeats, cancel, hide; saves go straight to Find Us; append-only history; migration 5).
 - [x] Track orders taken by hand (Stage 8a: the order board, built for a phone: one tap per step from made to delivered or picked up, undo, paid and how, what to make by day, edit, cancel and reopen; paid or handed-over orders count toward the sales total; contact details removed 90 days after closing; migration 10). Built to take website orders and registered cottage food vendors later.
-- [ ] Batches and stock (Stage 8b: record batches, jars on hand, jars set aside for orders, market sales and write-offs).
+- [x] Batches and stock (Stage 8b: counts, batches, sales without an order (optionally into the sales log), jars given away or damaged; orders set jars aside when made and take them when handed over; how many more to make; warnings only; migration 11).
 
 Acceptance: an administrator can edit a draft and preview it, but incomplete or unapproved data can never make a product purchasable.
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DB } from "./database";
+import { syncOrderStock } from "./stock-store";
 
 /**
  * Orders (migration 10), taken by hand in /admin/orders. The order document
@@ -153,6 +154,8 @@ export function writeOrder(db: DB, input: Order, change: Change, contact?: Conta
            ON CONFLICT (order_id) DO UPDATE SET phone = excluded.phone, email = excluded.email, address = excluded.address`,
         ).run(o.id, contact.phone, contact.email, contact.address);
     }
+    // A handed-over order's jars are out of stock (migration 11).
+    syncOrderStock(db, o, change.at);
     return Number(
       db
         .prepare("INSERT INTO order_revisions (order_id, document, changed_at, changed_by, reason) VALUES (?, ?, ?, ?, ?)")

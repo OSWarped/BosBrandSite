@@ -1,6 +1,6 @@
 # Admin area
 
-`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, keeps the farmers markets and market dates on Find Us up to date, edits recipes, keeps the sales log and tracks orders on the order board.
+`/admin` is where Bo’s manages products: sign in, edit a product as a draft (including its label and safety information), preview it, give the label and safety sign-offs, and publish it. It also creates new products, manages photos and QR codes, keeps the farmers markets and market dates on Find Us up to date, edits recipes, keeps the sales log, tracks orders on the order board and keeps count of the jars in stock.
 
 It is off unless `FEATURE_ADMIN=true`. When it is off, or you aren't on an allowed network, every `/admin` address is a plain 404 page, the same as any address that doesn't exist.
 
@@ -202,11 +202,22 @@ The map images come from OpenStreetMap. Customers see a map too, on the Delivery
 - **The order's page** (tap its number) shows everything, the history (who did what, when), the form to change it, and *Cancel order* (with a tick). A cancelled order can be reopened at the stage it was at.
 - **Sales:** an order counts toward the year's sales once it's paid or handed over, whichever comes first, on that day; a cancelled one doesn't. The Sales page shows orders as their own line, checkout counts them toward the limit, and the CSV download lists them by order number only. Don't add them to the sales log too.
 - **Contact details** (phone, email, delivery address) are stored apart from the order and its history, and removed for good 90 days after an order is finished or cancelled; the name, jars, amount and dates stay with the sales records. The removal runs whenever the order pages are opened, so no background job is needed. Backups keep copies until they are replaced.
-- **Later:** the tables are built for website orders and for registered cottage food vendors (businesses) too, but neither exists yet: selling to businesses stays off until vendor registration and agreements are checked ([website regulations](website-regulations.md#11-future-wholesale-support)). Batches and stock come next (stage 8b).
+- **Later:** the tables are built for website orders and for registered cottage food vendors (businesses) too, but neither exists yet: selling to businesses stays off until vendor registration and agreements are checked ([website regulations](website-regulations.md#11-future-wholesale-support)). Stock is below.
 
 ### An account for each person
 
 Give each person who takes orders their own account, so the history says who did what. They type their own password at the hidden prompt (see [Accounts](#accounts)); never share one.
+
+## Stock
+
+**Stock** on `/admin` keeps count of the jars of each size. It never stops an order: low or short stock is only a warning.
+
+- **Start with a count** of the jars you have (*Count the jars*: a number for each size, or leave a size empty to skip it). A count corrects the recorded number to match the shelf, so do one whenever the numbers drift.
+- **Batch made** adds jars (with an optional recipe version and note). **Sold without an order** takes jars sold at a market or elsewhere; give the total to add it to the sales log at the same time, or leave it empty if you log the market day on the Sales page. **Given away or damaged** takes jars too and needs a few words on what happened.
+- **Orders take their own jars:** made orders not handed over yet are *set aside*; once handed over, their jars are out. This follows the order through undo, cancel, reopen and edits, so never record an order's jars by hand.
+- **The page** shows, for each size, the jars on hand, set aside and available, and how many more to make for orders still to make. The order board's *What to make* says the same once stock has been started.
+- **A mistake?** Open the entry under *Recent* and remove it (with a tick), then record it again. A sale removed this way also leaves the sales log. Every entry and removal is kept, with who and when.
+- The public site never shows stock.
 
 ## Photos
 
@@ -263,8 +274,9 @@ Rebuilds run one at a time, and **each save first waits for any rebuild still ru
 | Refreshing public pages after a save | `src/lib/admin/rebuild-pages.ts` |
 | Delivery and pickup | `src/lib/admin/fulfillment-editor.ts`, `src/lib/admin/zip-areas.ts`, `src/lib/geo/`, `src/lib/db/fulfillment-store.ts`, `src/lib/delivery-settings.ts`, `src/lib/commerce/fulfillment.ts`, `src/app/admin/delivery/`, `src/components/admin/delivery/` |
 | Sales log | `src/lib/admin/sales-editor.ts`, `src/lib/db/sales-store.ts`, `src/lib/commerce/sales-log.ts`, `src/app/admin/sales/` |
+| Stock | `src/lib/admin/stock-editor.ts`, `src/lib/db/stock-store.ts`, `src/app/admin/stock/`, `src/components/admin/stock/` |
 | Orders | `src/lib/admin/order-editor.ts`, `src/lib/admin/order-labels.ts`, `src/lib/db/order-store.ts`, `src/app/admin/orders/`, `src/components/admin/orders/` |
 | Markets and dates | `src/lib/admin/market-editor.ts`, `src/lib/db/market-store.ts`, `src/lib/markets.ts`, `src/app/admin/markets/` |
 | QR codes | Rules and images `src/lib/admin/qr.ts`; downloads `src/app/admin/products/[slug]/qr/route.ts`; the `/p/<code>` redirect in `src/proxy.ts` |
 | Photos | Upload `src/app/admin/media/route.ts`; checking and resizing `src/lib/media/media.ts`; serving `src/app/media/[name]/route.ts`; files in `UPLOADS_PATH/media/` |
-| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/order-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/admin/zip-areas.test.ts`, `src/lib/admin/rebuild-pages.test.ts`, `src/lib/geo/*.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts`, `e2e/admin-delivery.spec.ts` and `e2e/admin-orders.spec.ts` run with the admin area on during `npm run test:e2e:database` |
+| Tests | `src/lib/admin/admin.test.ts`, `src/lib/admin/product-editor.test.ts`, `src/lib/admin/product-create.test.ts`, `src/lib/admin/qr.test.ts`, `src/lib/admin/market-editor.test.ts`, `src/lib/admin/recipe-editor.test.ts`, `src/lib/admin/sales-editor.test.ts`, `src/lib/admin/order-editor.test.ts`, `src/lib/admin/stock-editor.test.ts`, `src/lib/admin/fulfillment-editor.test.ts`, `src/lib/admin/zip-areas.test.ts`, `src/lib/admin/rebuild-pages.test.ts`, `src/lib/geo/*.test.ts`, `src/lib/media/media.test.ts`; `e2e/admin.spec.ts`, `e2e/admin-editing.spec.ts`, `e2e/admin-markets.spec.ts`, `e2e/admin-recipes.spec.ts`, `e2e/admin-sales.spec.ts`, `e2e/admin-delivery.spec.ts`, `e2e/admin-orders.spec.ts` and `e2e/admin-stock.spec.ts` run with the admin area on during `npm run test:e2e:database` |

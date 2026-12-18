@@ -335,6 +335,68 @@ export const migrations: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'order_revisions is append-only'); END;
     `,
   },
+  {
+    version: 11,
+    name: "stock",
+    sql: `
+      -- Jars in and out (src/lib/db/stock-store.ts): batches made, market
+      -- sales, jars given away or damaged, counts (stored as the difference
+      -- from what was expected), and orders handed over (one entry per
+      -- order, kept in step with the order, id 'order-<order id>').
+      -- Jars on hand for a size = the sum of its stock_lines.
+      CREATE TABLE stock_entries (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('batch', 'market', 'write-off', 'count', 'order')),
+        entry_date TEXT NOT NULL,
+        order_id TEXT REFERENCES orders (id) ON DELETE CASCADE,
+        document TEXT NOT NULL CHECK (json_valid(document)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX stock_entries_by_date ON stock_entries (entry_date, created_at);
+
+      CREATE TABLE stock_lines (
+        entry_id TEXT NOT NULL REFERENCES stock_entries (id) ON DELETE CASCADE,
+        sku TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        PRIMARY KEY (entry_id, sku)
+      ) STRICT;
+      CREATE INDEX stock_lines_by_sku ON stock_lines (sku);
+
+      -- Append-only history of every entry recorded or removed by hand.
+      -- document is null when the entry was removed. Order entries follow
+      -- the order, whose own history is in order_revisions.
+      CREATE TABLE stock_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id TEXT NOT NULL,
+        document TEXT CHECK (document IS NULL OR json_valid(document)),
+        changed_at TEXT NOT NULL,
+        changed_by TEXT NOT NULL,
+        reason TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX stock_revisions_by_entry ON stock_revisions (entry_id, id);
+      CREATE TRIGGER stock_revisions_no_update BEFORE UPDATE ON stock_revisions
+      BEGIN SELECT RAISE(ABORT, 'stock_revisions is append-only'); END;
+      CREATE TRIGGER stock_revisions_no_delete BEFORE DELETE ON stock_revisions
+      BEGIN SELECT RAISE(ABORT, 'stock_revisions is append-only'); END;
+
+      -- Orders already handed over take their jars, as they will from now on.
+      INSERT INTO stock_entries (id, kind, entry_date, order_id, document, created_at, updated_at)
+      SELECT 'order-' || o.id, 'order', json_extract(o.document, '$.handedOverOn'), o.id,
+        json_object('id', 'order-' || o.id, 'kind', 'order', 'date', json_extract(o.document, '$.handedOverOn'),
+          'lines', json((SELECT json_group_array(json_object('sku', json_extract(l.value, '$.sku'),
+            'productSlug', json_extract(l.value, '$.productSlug'), 'name', json_extract(l.value, '$.name'),
+            'quantity', -json_extract(l.value, '$.quantity'), 'counted', NULL))
+            FROM json_each(o.document, '$.lines') l)),
+          'note', '', 'recipeVersion', '', 'place', NULL, 'salesEntryId', NULL, 'orderId', o.id),
+        o.updated_at, o.updated_at
+      FROM orders o WHERE o.stage = 'done';
+      INSERT INTO stock_lines (entry_id, sku, quantity)
+      SELECT 'order-' || o.id, json_extract(l.value, '$.sku'), -SUM(json_extract(l.value, '$.quantity'))
+      FROM orders o, json_each(o.document, '$.lines') l WHERE o.stage = 'done'
+      GROUP BY o.id, json_extract(l.value, '$.sku');
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;
