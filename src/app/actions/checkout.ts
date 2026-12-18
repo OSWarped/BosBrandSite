@@ -5,13 +5,20 @@ import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { priceBag, sanitizeBag } from "@/lib/commerce/catalog";
 import { CheckoutError, createCheckoutSession } from "@/lib/commerce/checkout";
-import { type DeliveryField, availableMethods, fulfillmentOptions, parseFulfillmentChoice } from "@/lib/commerce/fulfillment";
+import {
+  type DeliveryField,
+  availableMethods,
+  checkDeliveryDistance,
+  fulfillmentOptions,
+  parseFulfillmentChoice,
+} from "@/lib/commerce/fulfillment";
 import { SalesLimitError, assertWithinSalesLimit } from "@/lib/commerce/revenue";
 import { otherSalesThisYear } from "@/lib/commerce/sales-log";
 import { getStripe } from "@/lib/commerce/stripe";
 import { clientKey } from "@/lib/client-key";
 import { getCatalog, getFulfillment, todayInTexas } from "@/lib/content";
 import { createRateLimiter } from "@/lib/forms/spam";
+import { geocodeAddress } from "@/lib/geo/census";
 import { COTTAGE_FOOD_DISCLOSURE } from "@/lib/regulatory";
 
 /** Fields echoed back after an error, so the shopper doesn't retype them. */
@@ -41,7 +48,8 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   };
   const values = Object.fromEntries(ECHO.map((key) => [key, get(key)]));
 
-  const options = fulfillmentOptions(features, await getFulfillment());
+  const data = await getFulfillment();
+  const options = fulfillmentOptions(features, data);
   if (!features.commerce || availableMethods(options).length === 0) return { status: "error", message: UNAVAILABLE };
 
   let raw: unknown = [];
@@ -58,10 +66,22 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
 
   const result = parseFulfillmentChoice(get, options, subtotalCents);
   if (!result.ok) return { status: "error", message: result.message, fieldErrors: result.fieldErrors, values };
-  const choice = result.choice;
+  let choice = result.choice;
 
   if (!limiter.hit(await clientKey())) {
     return { status: "error", message: "Too many checkout attempts. Please wait a few minutes and try again.", values };
+  }
+
+  // The delivery range: look the address up (street, city and ZIP only) and
+  // check its distance. If the lookup fails, the ZIP check stands and the
+  // order is marked "not checked" for Bo’s to check before delivering.
+  const range = data.settings.localDelivery.range;
+  if (choice.method === "delivery" && range.status === "verified") {
+    const geocoded = await geocodeAddress(choice.address);
+    if (geocoded.status === "failed") console.warn(`[checkout] address lookup failed: ${geocoded.reason}`);
+    const distance = checkDeliveryDistance(geocoded, range.value);
+    if (!distance.ok) return { status: "error", message: distance.message, fieldErrors: { line1: "Outside our delivery range." }, values };
+    choice = { ...choice, distance: distance.distance };
   }
 
   let url: string;

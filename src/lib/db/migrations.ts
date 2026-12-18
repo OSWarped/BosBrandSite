@@ -270,6 +270,21 @@ export const migrations: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'fulfillment_revisions is append-only'); END;
     `,
   },
+  {
+    version: 9,
+    name: "delivery area outlines",
+    sql: `
+      -- ZIP code outlines (GeoJSON, from the Census Bureau's TIGERweb) for
+      -- the delivery area map, fetched when the delivery ZIP codes are saved.
+      -- A copy of public data: safe to clear, it is fetched again. geometry
+      -- is null when the Census has no area for the ZIP code.
+      CREATE TABLE delivery_zip_areas (
+        zip TEXT PRIMARY KEY CHECK (length(zip) = 5),
+        geometry TEXT CHECK (geometry IS NULL OR json_valid(geometry)),
+        fetched_at TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations.at(-1)!.version;

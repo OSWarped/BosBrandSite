@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getEnv } from "@/config/env";
 import { features } from "@/config/features";
 import { buildCatalog } from "@/lib/commerce/catalog";
-import { loadFulfillment } from "@/lib/delivery-settings";
+import { loadFulfillment, loadZipOutlines } from "@/lib/delivery-settings";
 import { loadMarkets } from "@/lib/markets";
 import { loadProducts } from "@/lib/products";
 import { loadRecipes } from "@/lib/recipes";
@@ -89,6 +89,7 @@ export const getCatalog = async () => buildCatalog(await getProducts(), { commer
 
 /** Delivery and pickup settings, places and dates (src/lib/delivery-settings.ts). */
 export const getFulfillment = () => loadFulfillment();
+export const getZipOutlines = () => loadZipOutlines();
 
 // --- Recipes ---------------------------------------------------------------
 

@@ -5,7 +5,9 @@ import { type FulfillmentSettings, type PickupDate, type PickupPlace, fulfillmen
 import {
   type FulfillmentData,
   type FulfillmentOptions,
+  DISTANCE_NOT_CHECKED,
   availableMethods,
+  checkDeliveryDistance,
   deliveryDates,
   fulfillmentOptions,
   parseFulfillmentChoice,
@@ -30,6 +32,7 @@ const settings: FulfillmentSettings = {
     minimumOrderCents: verified(2000),
     weekdays: verified(["tuesday", "friday"]),
     skipDates: [],
+    range: verified({ base: { lat: 29.6927, lng: -95.8977 }, miles: 10 }),
   },
   pickupEnabled: true,
 };
@@ -111,6 +114,9 @@ describe("fulfillmentOptions", () => {
     expect(with_({ feeCents: pending("tbc") }).delivery).toBeNull();
     expect(with_({ weekdays: pending("tbc") }).delivery).toBeNull();
     expect(with_({ enabled: false }).delivery).toBeNull();
+    // Both checks are required: no range, no delivery.
+    expect(with_({ range: pending("tbc") }).delivery).toBeNull();
+    expect(fulfillmentOptions(on, data, now).delivery?.miles).toBe(10);
     // No deadline, nothing at all.
     const noCutoff = fulfillmentOptions(on, { ...data, settings: { ...settings, orderCutoff: pending("tbc") } }, now);
     expect(availableMethods(noCutoff)).toEqual([]);
@@ -195,5 +201,26 @@ describe("parseFulfillmentChoice", () => {
     expect(parseFulfillmentChoice(form({ fulfillment: "shipping" }), options, 2400)).toMatchObject({ ok: false });
     const nothing: FulfillmentOptions = { delivery: null, pickup: [], cancelledPickups: [], cutoff: null, missedPickupNote: null, bookAheadWeeks: 2 };
     expect(parseFulfillmentChoice(form({ fulfillment: "delivery" }), nothing, 2400).ok).toBe(false);
+  });
+});
+
+describe("checkDeliveryDistance", () => {
+  const range = { base: { lat: 29.6927, lng: -95.8977 }, miles: 10 };
+
+  it("accepts an address within the range and records the distance", () => {
+    // About 3 miles north.
+    const r = checkDeliveryDistance({ status: "found", point: { lat: 29.7362, lng: -95.8977 } }, range);
+    expect(r).toEqual({ ok: true, distance: "3 miles" });
+  });
+
+  it("refuses an address beyond the range, saying how far", () => {
+    const r = checkDeliveryDistance({ status: "found", point: { lat: 29.9, lng: -95.8977 } }, range);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toBe("Sorry, that address is about 14 miles from us. Local delivery reaches 10 miles.");
+  });
+
+  it("lets the ZIP check stand when the lookup finds nothing or fails", () => {
+    expect(checkDeliveryDistance({ status: "not-found" }, range)).toEqual({ ok: true, distance: DISTANCE_NOT_CHECKED });
+    expect(checkDeliveryDistance({ status: "failed", reason: "timed out" }, range)).toEqual({ ok: true, distance: DISTANCE_NOT_CHECKED });
   });
 });

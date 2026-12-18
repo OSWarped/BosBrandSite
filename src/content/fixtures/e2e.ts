@@ -40,9 +40,21 @@ export const e2eFulfillment: z.input<typeof fulfillmentSettings> = {
     minimumOrderCents: verified(1000),
     weekdays: verified(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]),
     skipDates: [],
+    range: verified({ base: { lat: 29.6927, lng: -95.8977 }, miles: 15 }),
   },
   pickupEnabled: true,
 };
+
+/** A made-up outline for the e2e ZIP code (a small square near Fulshear), for the delivery area map. */
+export const e2eZipAreas: { zip: string; geometry: { type: "Polygon"; coordinates: number[][][] } }[] = [
+  {
+    zip: "77441",
+    geometry: {
+      type: "Polygon",
+      coordinates: [[[-95.93, 29.67], [-95.87, 29.67], [-95.87, 29.72], [-95.93, 29.72], [-95.93, 29.67]]],
+    },
+  },
+];
 
 export const e2ePickupPlaces: z.input<typeof pickupPlace>[] = [
   {

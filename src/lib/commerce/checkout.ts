@@ -147,7 +147,12 @@ export async function createCheckoutSession(
       source: "bos-website",
       fulfillment: choice.method,
       ...(choice.method === "delivery"
-        ? { delivery_day: meta(choice.day), delivery_date: choice.date, delivery_zip: choice.address.zip }
+        ? {
+            delivery_day: meta(choice.day),
+            delivery_date: choice.date,
+            delivery_zip: choice.address.zip,
+            ...(choice.distance && { delivery_distance: meta(choice.distance) }),
+          }
         : {
             pickup_location: meta(choice.location.name),
             pickup_window: meta(choice.window),

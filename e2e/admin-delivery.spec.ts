@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
 /**
- * Delivery and pickup settings end to end: fill in the settings, add a
+ * Delivery and pickup settings end to end: fill in the settings (with the
+ * delivery range on the map and suggested ZIP codes), add a
  * pickup place with a pin and a pickup date, see what customers could
  * choose, then cancel the pickup. Selling online is off in this run, so the
  * page's preview is what's checked (the purchase rehearsal covers checkout).
@@ -62,7 +63,15 @@ test("settings, a pickup place with a pin, a pickup, and cancelling it", async (
     await page.getByRole("checkbox", { name: day, exact: true }).check();
   }
   await page.getByRole("checkbox", { name: "Offer local delivery" }).check();
-  await page.locator("#settings-zipCodes").fill("77441, 77494");
+  // The range: click the map for the base, type the miles, and take the
+  // suggested ZIP codes (GEO_LOOKUP=fake suggests 77441 and 77494).
+  await page.locator(`[data-map="range"]`).click();
+  await expect(page.locator("#settings-rangeBase")).toHaveValue(/^29\.\d+, -95\.\d+$/);
+  await page.locator("#settings-rangeMiles").fill("15");
+  await page.getByRole("button", { name: "Suggest ZIP codes in range" }).click();
+  await expect(page.getByText("2 ZIP code area(s) reach into the range: 77441, 77494.")).toBeVisible();
+  await page.getByRole("button", { name: "Use these ZIP codes" }).click();
+  await expect(page.locator("#settings-zipCodes")).toHaveValue("77441, 77494");
   await page.locator("#settings-areaDescription").fill("Test Town");
   await page.locator("#settings-fee").fill("5");
   await page.locator("#settings-minimum").fill("0");
@@ -70,7 +79,11 @@ test("settings, a pickup place with a pin, a pickup, and cancelling it", async (
   await page.getByRole("checkbox", { name: "Offer pickup" }).check();
   await page.locator("#settings-missedPickupNote").fill("Test missed pickup note.");
   await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(status(page, "Saved. The site uses the new settings straight away.")).toBeVisible();
+  await expect(status(page, "Saved. The site uses the new settings straight away. Map outlines added for 77441, 77494.")).toBeVisible();
+  // Both outlines and the range circle are drawn.
+  await expect(page.locator(`[data-map="range"] path`)).toHaveCount(2);
+  await expect(page.locator(`[data-map="range"] circle`)).toHaveCount(1);
+  await expect(preview(page)).toContainText("2 ZIP codes within 15 miles");
   await expect(preview(page)).not.toContainText("Not confirmed yet");
   await expect(preview(page)).toContainText(longDate(1));
   await expect(preview(page)).not.toContainText(longDate(2));
@@ -91,7 +104,7 @@ test("settings, a pickup place with a pin, a pickup, and cancelling it", async (
   expect(await wcag(page, /^New pickup place \|/)).toEqual([]);
 
   // Drop the pin by clicking the map: it fills in the coordinates.
-  await page.locator("[data-pin-map]").click();
+  await page.locator(`[data-map="pin"]`).click();
   await expect(page.locator("#place-pin")).toHaveValue(/^29\.\d+, -95\.\d+$/);
   await page.getByRole("checkbox", { name: /This is a public place/ }).check();
   await page.getByRole("button", { name: "Add place" }).click();

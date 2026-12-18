@@ -78,6 +78,8 @@ export const settingsToValues = (s: FulfillmentSettings): Values => {
     fee: fee === undefined ? "" : plainDollars(fee),
     minimum: minimum === undefined ? "" : plainDollars(minimum),
     skipDates: d.skipDates.join("\n"),
+    rangeBase: d.range.status === "verified" ? `${d.range.value.base.lat}, ${d.range.value.base.lng}` : "",
+    rangeMiles: d.range.status === "verified" ? String(d.range.value.miles) : "",
     cutoff: value(s.orderCutoff) ?? "",
     bookAheadWeeks: String(s.bookAheadWeeks),
     pickupEnabled: s.pickupEnabled ? "yes" : "",
@@ -94,6 +96,7 @@ export function missingSettings(s: FulfillmentSettings): { delivery: string[]; b
     d.areaDescription.status === "pending" && "area description",
     d.feeCents.status === "pending" && "delivery fee",
     d.minimumOrderCents.status === "pending" && "minimum order",
+    d.range.status === "pending" && "delivery range",
   ].filter((x): x is string => Boolean(x));
   return { delivery, both: s.orderCutoff.status === "pending" ? ["order deadline"] : [] };
 }
@@ -137,6 +140,16 @@ export function settingsFromValues(values: Values, base: FulfillmentSettings, to
   skipDates.sort();
   if (skipDates.length > 100) errors.skipDates = "Keep it to 100 dates or fewer.";
 
+  // The range: both the base pin and the miles, or neither (not confirmed yet).
+  const baseText = text(values, "rangeBase");
+  const milesText = text(values, "rangeMiles");
+  const rangeBase = parsePin(baseText);
+  if (typeof rangeBase === "string") errors.rangeBase = rangeBase.replace("the pin", "the base");
+  const miles = milesText ? Number(milesText) : null;
+  if (miles !== null && (!Number.isFinite(miles) || miles < 0.5 || miles > 50)) errors.rangeMiles = "Enter miles between 0.5 and 50, e.g. 12.";
+  if (baseText && !milesText) errors.rangeMiles = "Enter how many miles you deliver, or clear the base too.";
+  if (milesText && !baseText) errors.rangeBase = "Click the map to set your base, or clear the miles too.";
+
   const cutoff = text(values, "cutoff");
   if (cutoff && !TIME.test(cutoff)) errors.cutoff = "Enter a time, e.g. 12:00.";
 
@@ -162,6 +175,10 @@ export function settingsFromValues(values: Values, base: FulfillmentSettings, to
           minimum !== undefined ? { status: "verified", value: minimum } : stillPending(d.minimumOrderCents, "Minimum order to be set"),
         weekdays: orderedDays.length > 0 ? { status: "verified", value: orderedDays } : stillPending(d.weekdays, "Delivery days to be set"),
         skipDates,
+        range:
+          rangeBase && typeof rangeBase === "object" && miles !== null
+            ? { status: "verified", value: { base: rangeBase, miles: Math.round(miles * 10) / 10 } }
+            : stillPending(d.range, "Delivery range to be set"),
       },
       pickupEnabled: text(values, "pickupEnabled") === "yes",
     }),

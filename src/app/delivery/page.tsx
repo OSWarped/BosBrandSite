@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { DeliveryAreaMap } from "@/components/commerce/DeliveryAreaMap";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Container, TextLink } from "@/components/ui/primitives";
 import { features } from "@/config/features";
 import { formatCents } from "@/lib/commerce/catalog";
 import { fulfillmentOptions } from "@/lib/commerce/fulfillment";
-import { getFulfillment } from "@/lib/content";
+import { getFulfillment, getZipOutlines } from "@/lib/content";
 import { formatTime } from "@/lib/format";
+import { formatMiles } from "@/lib/geo/distance";
 import { COTTAGE_FOOD_NOTICE } from "@/lib/regulatory";
 import { pageMetadata } from "@/lib/seo";
 
@@ -59,10 +61,9 @@ const list = (items: string[]) =>
 
 async function DeliveryAndPickup() {
   await connection();
-  const { delivery, pickup, cancelledPickups, cutoff, missedPickupNote, bookAheadWeeks } = fulfillmentOptions(
-    features,
-    await getFulfillment(),
-  );
+  const data = await getFulfillment();
+  const { delivery, pickup, cancelledPickups, cutoff, missedPickupNote, bookAheadWeeks } = fulfillmentOptions(features, data);
+  const outlines = delivery ? (await getZipOutlines()).map((o) => o.geometry) : [];
   const deadline = cutoff && `Order by ${formatTime(cutoff)} the day before.`;
   const ahead = `the next ${bookAheadWeeks === 1 ? "week" : `${bookAheadWeeks} weeks`}`;
   const link = "underline decoration-gold underline-offset-4 hover:text-gold";
@@ -80,8 +81,10 @@ async function DeliveryAndPickup() {
               choose the day; we’ll be in touch about the time. {deadline}
             </p>
             <p>
-              <span className="font-semibold text-cream">ZIP codes:</span> {delivery.zipCodes.join(", ")}
+              <span className="font-semibold text-cream">ZIP codes:</span> {delivery.zipCodes.join(", ")}, within{" "}
+              {formatMiles(delivery.miles)} of us. We check the distance to your address when you order.
             </p>
+            {outlines.length > 0 && <DeliveryAreaMap outlines={outlines} />}
             <p>
               <span className="font-semibold text-cream">Delivery fee:</span>{" "}
               {delivery.feeCents > 0 ? formatCents(delivery.feeCents) : "Free"}

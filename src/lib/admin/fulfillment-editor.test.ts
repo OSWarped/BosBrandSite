@@ -42,6 +42,8 @@ const filled = {
   fee: "5",
   minimum: "20.00",
   skipDates: "2027-01-19\n2026-12-25",
+  rangeBase: "29.6927, -95.8977",
+  rangeMiles: "12.25",
   cutoff: "12:00",
   bookAheadWeeks: "2",
   pickupEnabled: "yes",
@@ -72,7 +74,7 @@ describe("settings", () => {
   it("starts with nothing confirmed, and the import copies that in once", () => {
     const start = currentSettings(db, startingSettings);
     expect(missingSettings(start)).toEqual({
-      delivery: ["delivery days", "ZIP codes", "area description", "delivery fee", "minimum order"],
+      delivery: ["delivery days", "ZIP codes", "area description", "delivery fee", "minimum order", "delivery range"],
       both: ["order deadline"],
     });
     const change = { changedBy: "cli:test", reason: "Imported", at: "2027-01-01T00:00:00Z" };
@@ -97,6 +99,8 @@ describe("settings", () => {
         // In week order; the past skip date is dropped.
         weekdays: { status: "verified", value: ["tuesday", "friday"] },
         skipDates: ["2027-01-19"],
+        // Miles to a tenth.
+        range: { status: "verified", value: { base: { lat: 29.6927, lng: -95.8977 }, miles: 12.3 } },
       },
       pickupEnabled: true,
     });
@@ -114,6 +118,18 @@ describe("settings", () => {
     expect(s.localDelivery.weekdays.status).toBe("pending");
     expect(s.orderCutoff.status).toBe("pending");
     expect(fulfillmentOptions({ commerce: true, localDelivery: true, localPickup: true }, { settings: s, places: [], dates: [] }).delivery).toBeNull();
+  });
+
+  it("needs both the base and the miles for the range, or neither", () => {
+    ok(updateSettings(db, filled, startingSettings, who));
+    expect(errors(updateSettings(db, { ...filled, rangeMiles: "" }, startingSettings, who))).toEqual({ rangeMiles: expect.any(String) });
+    expect(errors(updateSettings(db, { ...filled, rangeBase: "" }, startingSettings, who))).toEqual({ rangeBase: expect.any(String) });
+    expect(errors(updateSettings(db, { ...filled, rangeMiles: "80" }, startingSettings, who))).toEqual({ rangeMiles: expect.any(String) });
+    expect(errors(updateSettings(db, { ...filled, rangeBase: "-95.9, 29.7" }, startingSettings, who))).toEqual({ rangeBase: expect.stringMatching(/isn’t in Texas/) });
+    ok(updateSettings(db, { ...filled, rangeBase: "", rangeMiles: "" }, startingSettings, who));
+    const s = readSettings(db)!;
+    expect(s.localDelivery.range).toEqual({ status: "pending", note: "Delivery range to be set" });
+    expect(missingSettings(s).delivery).toEqual(["delivery range"]);
   });
 
   it("explains mistakes", () => {

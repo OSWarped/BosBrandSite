@@ -84,6 +84,13 @@ const schema = z
      * /media/* is a 404. Backed up with the database.
      */
     UPLOADS_PATH: optional(z.string()),
+    /**
+     * Address lookups for the delivery range and ZIP outlines for the
+     * delivery map: "census" (the U.S. Census Bureau's free services, the
+     * default), "off" (no lookups: orders are marked "distance not checked"),
+     * or "fake" (automated tests only, never on a deployment).
+     */
+    GEO_LOOKUP: z.preprocess(blankToUndefined, z.enum(["census", "off", "fake"]).default("census")),
 
     /**
      * TEST HARNESS ONLY (npm run test:e2e:commerce). Sends Stripe API calls to
@@ -193,6 +200,9 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
     if (env[key] && (env.VERCEL_ENV || source.VERCEL || stripeMode === "live")) {
       problems.push(`${key}: for local automated tests only; never set it on a deployment or with a live key`);
     }
+  }
+  if (env.GEO_LOOKUP === "fake" && (env.VERCEL_ENV || source.VERCEL || stripeMode === "live")) {
+    problems.push("GEO_LOOKUP: fake is for local automated tests only; never set it on a deployment or with a live key");
   }
   if (env.VERCEL_ENV && env.VERCEL_ENV !== "production" && stripeMode === "live") {
     problems.push("STRIPE_SECRET_KEY: Preview deployments must use a test key, so nobody is charged by mistake");

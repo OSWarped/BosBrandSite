@@ -92,6 +92,20 @@ describe("handleStripeEvent", () => {
     expect(d.stripe.paymentIntents.update).toHaveBeenCalledWith("pi_123", { metadata: { bos_notified: "true" } });
   });
 
+  it("tells Bo’s the delivery distance, and warns loudly when it wasn't checked", async () => {
+    const checked = session({}, { delivery_distance: "3.2 miles" });
+    const one = deps(checked);
+    await handleStripeEvent(event("checkout.session.completed", checked), one.d);
+    expect(one.sent[0].text).toContain("About 3.2 miles from your base (straight line).");
+    expect(one.sent[1].text).not.toContain("3.2 miles");
+
+    const unchecked = session({}, { delivery_distance: "not checked" });
+    const two = deps(unchecked);
+    await handleStripeEvent(event("checkout.session.completed", unchecked), two.d);
+    expect(two.sent[0].text).toContain("Distance NOT CHECKED");
+    expect(two.sent[1].text).not.toContain("NOT CHECKED");
+  });
+
   it("describes pickup orders", async () => {
     const pickup = session(
       {},

@@ -26,6 +26,7 @@ Products can be read from a SQLite database instead of `src/content/products.ts`
 | `markets`, `market_events` | Farmers markets and their dates, edited in the admin area (migration 5). The database refuses to delete a market that has dates. |
 | `recipes`, `recipe_revisions` | Recipes, edited in the admin area, and every change to them (migration 6). Applying migration 6 copied `src/content/recipes.ts` in. The database refuses to change or delete history rows. |
 | `fulfillment_settings`, `pickup_places`, `pickup_dates`, `fulfillment_revisions` | Delivery and pickup, edited in the admin area, and every change to them (migration 8). Applying migration 8 copied `src/content/fulfillment.ts` in. The database refuses to change or delete history rows. |
+| `delivery_zip_areas` | ZIP code outlines for the delivery maps, fetched from the Census Bureau when the delivery ZIP codes are saved (migration 9). A copy of public data: safe to empty, it is fetched again on the next save. |
 | `sales_entries`, `sales_revisions` | The sales log: sales away from the website, as totals, entered in the admin area, and every change to them (migration 7). Checkout counts them toward the annual sales limit. The database refuses to change or delete history rows. |
 | `market_revisions` | Every change to a market or date: when, by whom and why (a deleted record is stored as an empty version). The database refuses to change or delete these rows. |
 | `admin_users`, `admin_sessions`, `admin_login_attempts` | Admin accounts, sign-ins and attempts: see [Admin area](admin.md). |

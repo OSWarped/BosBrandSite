@@ -43,13 +43,13 @@ const longDate = (days: number) => {
 const PICKUP = `E2E Market booth, ${longDate(3)}, 9 am – 11 am`;
 
 /** Fills in a delivery for the first date on offer, and returns that date as shown. */
-async function fillDelivery(page: Page, zip: string): Promise<string> {
+async function fillDelivery(page: Page, zip: string, street = "1 Test Lane"): Promise<string> {
   const summary = page.getByRole("complementary");
   const day = summary.getByLabel("Delivery date");
   const label = (await day.locator("option").nth(1).textContent()) ?? "";
   await day.selectOption({ index: 1 });
   await summary.getByLabel("Name").fill("E2E Shopper");
-  await summary.getByLabel("Street address").fill("1 Test Lane");
+  await summary.getByLabel("Street address").fill(street);
   await summary.getByLabel("City").fill("Fulshear");
   await summary.getByLabel("ZIP").fill(zip);
   await summary.getByLabel("Phone").fill("(281) 555-0100");
@@ -73,6 +73,11 @@ test("the Delivery & pickup page lists the dates on offer and each pickup's plac
   await page.goto("/delivery");
   const main = page.locator("main");
   await expect(main).toContainText("We deliver orders ourselves to E2E Town");
+  await expect(main).toContainText("ZIP codes: 77441, within 15 miles of us.");
+  // The covered ZIP code's outline is drawn; the base and range circle never are.
+  const map = main.locator(`[data-map="delivery-area"]`);
+  await expect(map.locator("path")).toHaveCount(1);
+  await expect(map.locator("circle")).toHaveCount(0);
   await expect(main).toContainText("Order by 11:59 pm the day before.");
   await expect(main).toContainText(longDate(1));
   await expect(main).toContainText(`${longDate(3)}, 9 am – 11 am`);
@@ -116,7 +121,8 @@ test("local delivery: bag → Stripe → confirmation → order emails", async (
   expect(session.params).not.toHaveProperty("shipping_address_collection");
   expect(session.params).not.toHaveProperty("shipping_options");
   expect(session.payment_intent?.shipping?.address).toMatchObject({ line1: "1 Test Lane", city: "Fulshear", state: "TX", postal_code: "77441" });
-  expect(session.params.metadata).toMatchObject({ fulfillment: "delivery", delivery_day: day, labels: "BOS-ORIGINAL-4OZ@e2e-1" });
+  // GEO_LOOKUP=fake puts this address about 0.1 miles from the fixture's base.
+  expect(session.params.metadata).toMatchObject({ fulfillment: "delivery", delivery_day: day, delivery_distance: "0.1 miles", labels: "BOS-ORIGINAL-4OZ@e2e-1" });
   expect(state.webhooks.filter((w) => w.session === session.id)).toEqual([{ session: session.id, status: 200 }]);
   // Emails sent (to the server log here), then the order marked as announced.
   expect(session.payment_intent?.metadata.bos_notified).toBe("true");
@@ -212,6 +218,27 @@ test("refuses delivery outside the area before reaching Stripe", async ({ page, 
   await expect(page.getByLabel("ZIP")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel("Street address")).toHaveValue("1 Test Lane");
   expect((await fakeState(request)).sessions.length).toBe(before);
+});
+
+test("refuses an address beyond the delivery range, even in a covered ZIP code", async ({ page, request }) => {
+  const before = (await fakeState(request)).sessions.length;
+  await addToBag(page);
+  // GEO_LOOKUP=fake places house number 999 far away.
+  await fillDelivery(page, "77441", "999 Far Road");
+  await page.getByRole("button", { name: "Checkout" }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Local delivery reaches 15 miles.");
+  await expect(page.getByLabel("Street address")).toHaveAttribute("aria-invalid", "true");
+  expect((await fakeState(request)).sessions.length).toBe(before);
+});
+
+test("an address the lookup can't find goes through by ZIP code, marked not checked", async ({ page, request }) => {
+  await addToBag(page);
+  // GEO_LOOKUP=fake finds no match for house number 404.
+  await fillDelivery(page, "77441", "404 Lost Lane");
+  await page.getByRole("button", { name: "Checkout" }).click();
+  await expect(page).toHaveURL(new RegExp(`^${FAKE_STRIPE}/pay/cs_test_`));
+  const session = (await fakeState(request)).sessions.at(-1)!;
+  expect(session.params.metadata).toMatchObject({ fulfillment: "delivery", delivery_distance: "not checked" });
 });
 
 test("cancelling on Stripe returns to the bag unchanged", async ({ page }) => {

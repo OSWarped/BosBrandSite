@@ -23,6 +23,8 @@ const env = {
   DATABASE_PATH: join(folder, "bosbrand.sqlite"),
   UPLOADS_PATH: join(folder, "uploads"),
   FEATURE_ADMIN: "true",
+  // Fixed answers instead of the Census map services (see src/lib/geo/census.ts).
+  GEO_LOOKUP: "fake",
   ADMIN_ALLOWED_NETWORKS: "127.0.0.1/32,::1/128",
   E2E_ADMIN_USERNAME: "e2e-admin",
   E2E_ADMIN_PASSWORD: randomBytes(18).toString("base64url"),

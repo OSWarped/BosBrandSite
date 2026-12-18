@@ -7,6 +7,7 @@ import {
   pickupDate as dateSchema,
   pickupPlace as placeSchema,
 } from "../../content/schema";
+import type { Outline } from "../geo/distance";
 import type { DB } from "./database";
 
 /**
@@ -46,6 +47,38 @@ export function writeSettings(db: DB, input: FulfillmentSettings, change: Change
      ON CONFLICT (id) DO UPDATE SET document = excluded.document, updated_at = excluded.updated_at`,
   ).run(document, change.at);
   revise(db, "settings", "settings", null, document, change);
+}
+
+// --- Delivery area outlines (migration 9) ------------------------------------------
+
+export type ZipArea = { zip: string; geometry: Outline | null; fetchedAt: string };
+
+const outlineSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("Polygon"), coordinates: z.array(z.array(z.array(z.number()))) }),
+  z.object({ type: z.literal("MultiPolygon"), coordinates: z.array(z.array(z.array(z.array(z.number())))) }),
+]);
+
+/** Stored outlines for these ZIP codes (all stored ones if none given). */
+export function readZipAreas(db: DB, zips?: readonly string[]): ZipArea[] {
+  const rows = db.prepare("SELECT zip, geometry, fetched_at FROM delivery_zip_areas ORDER BY zip").all() as {
+    zip: string;
+    geometry: string | null;
+    fetched_at: string;
+  }[];
+  return rows
+    .filter((r) => !zips || zips.includes(r.zip))
+    .map((r) => ({
+      zip: r.zip,
+      geometry: r.geometry === null ? null : (parse(outlineSchema, "ZIP outline", r.zip, r.geometry) as Outline),
+      fetchedAt: r.fetched_at,
+    }));
+}
+
+export function writeZipArea(db: DB, zip: string, geometry: Outline | null, at: string): void {
+  db.prepare(
+    `INSERT INTO delivery_zip_areas (zip, geometry, fetched_at) VALUES (?, ?, ?)
+     ON CONFLICT (zip) DO UPDATE SET geometry = excluded.geometry, fetched_at = excluded.fetched_at`,
+  ).run(zip, geometry === null ? null : JSON.stringify(outlineSchema.parse(geometry)), at);
 }
 
 // --- Places ------------------------------------------------------------------------

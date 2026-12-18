@@ -171,6 +171,10 @@ async function run(db: ReturnType<typeof openDatabase>): Promise<void> {
       const dates = db.prepare("SELECT COUNT(*) FROM pickup_dates").pluck().get() as number;
       console.log(`${places} pickup place${places === 1 ? "" : "s"}, ${dates} pickup date${dates === 1 ? "" : "s"}.`);
     }
+    if (version >= 9) {
+      const areas = db.prepare("SELECT COUNT(*) FROM delivery_zip_areas").pluck().get() as number;
+      console.log(`${areas} delivery ZIP outline${areas === 1 ? "" : "s"} stored for the map.`);
+    }
     if (version >= 7) {
       const sales = db.prepare("SELECT COUNT(*) FROM sales_entries").pluck().get() as number;
       console.log(`${sales} sales log entr${sales === 1 ? "y" : "ies"}.`);

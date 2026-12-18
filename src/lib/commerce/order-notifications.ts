@@ -2,6 +2,7 @@ import "server-only";
 import type Stripe from "stripe";
 import type { SiteEmail } from "@/lib/forms/delivery";
 import { formatCents } from "./catalog";
+import { DISTANCE_NOT_CHECKED } from "./fulfillment";
 import { orderReference, pickupExtras } from "./orders";
 import type { SalesStatus } from "./revenue";
 
@@ -49,7 +50,15 @@ export type PaidOrder = {
   taxCents: number;
   totalCents: number;
   fulfillment:
-    | { method: "delivery"; day: string; recipient: string | null; phone: string | null; address: string[] }
+    | {
+        method: "delivery";
+        day: string;
+        /** "3.2 miles", "not checked", or null for orders from before the range check. */
+        distance: string | null;
+        recipient: string | null;
+        phone: string | null;
+        address: string[];
+      }
     | { method: "pickup"; location: string; window: string; address?: string; details?: string; mapUrl?: string; missedNote?: string }
     | null;
   /** SKU@recipe-version for each product, for traceability. */
@@ -92,6 +101,7 @@ export async function loadPaidOrder(stripe: StripeLike, sessionId: string): Prom
         ? {
             method: "delivery",
             day: m.delivery_day ?? "",
+            distance: m.delivery_distance ?? null,
             recipient: shipping?.name ?? null,
             phone: shipping?.phone ?? null,
             address: [a?.line1, a?.line2, [a?.city, a?.state, a?.postal_code].filter(Boolean).join(" ")].filter(
@@ -164,7 +174,16 @@ export function formatBusinessEmail(order: PaidOrder, sales: SalesStatus | null)
       `Order ${order.reference}`,
       fulfillmentSummary(order),
       ...(f?.method === "delivery"
-        ? ["", "Deliver to:", ...[f.recipient, ...f.address, f.phone ? `Phone: ${f.phone}` : null].filter(Boolean).map((l) => `  ${l}`)]
+        ? [
+            "",
+            "Deliver to:",
+            ...[f.recipient, ...f.address, f.phone ? `Phone: ${f.phone}` : null].filter(Boolean).map((l) => `  ${l}`),
+            f.distance === DISTANCE_NOT_CHECKED
+              ? "  Distance NOT CHECKED: the address lookup couldn’t find it. Check it’s within your range before you go."
+              : f.distance
+                ? `  About ${f.distance} from your base (straight line).`
+                : null,
+          ].filter((line) => line !== null)
         : []),
       "",
       "Customer:",

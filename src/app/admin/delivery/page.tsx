@@ -11,9 +11,10 @@ import { getAdminDatabase, requireAdmin } from "@/lib/admin/auth";
 import { BOOK_AHEAD_CHOICES, currentSettings, missingSettings, settingsToValues } from "@/lib/admin/fulfillment-editor";
 import { formatCents } from "@/lib/commerce/catalog";
 import { fulfillmentOptions, texasClock } from "@/lib/commerce/fulfillment";
-import { fulfillmentHistory, readPickupDates, readPlaces } from "@/lib/db/fulfillment-store";
+import { fulfillmentHistory, readPickupDates, readPlaces, readZipAreas } from "@/lib/db/fulfillment-store";
 import { readMarkets } from "@/lib/db/market-store";
 import { formatTime } from "@/lib/format";
+import { formatMiles } from "@/lib/geo/distance";
 
 export const metadata: Metadata = { title: "Delivery and pickup" };
 
@@ -50,6 +51,8 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/deli
   const markets = new Map(readMarkets(db).map((m) => [m.id, m.name]));
   const history = fulfillmentHistory(db, null, 10);
   const fromFiles = getEnv().PRODUCT_SOURCE !== "database";
+  const zips = settings.localDelivery.zipCodes;
+  const outlines = zips.status === "verified" ? readZipAreas(db, zips.value).flatMap((a) => (a.geometry ? [a.geometry] : [])) : [];
 
   const off = [
     !features.commerce && "Online ordering is off, so customers don’t see any of this yet.",
@@ -97,7 +100,8 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/deli
             {preview.delivery ? (
               <div className="mt-3 space-y-2 text-sm">
                 <p className="text-cream/75">
-                  {preview.delivery.zipCodes.length} ZIP code{preview.delivery.zipCodes.length === 1 ? "" : "s"},{" "}
+                  {preview.delivery.zipCodes.length} ZIP code{preview.delivery.zipCodes.length === 1 ? "" : "s"} within{" "}
+                  {formatMiles(preview.delivery.miles)},{" "}
                   {preview.delivery.feeCents > 0 ? `${formatCents(preview.delivery.feeCents)} fee` : "free"}
                   {preview.delivery.minimumOrderCents > 0 && `, ${formatCents(preview.delivery.minimumOrderCents)} minimum`}.
                   {preview.cutoff && ` Orders close at ${formatTime(preview.cutoff)} the day before.`}
@@ -186,7 +190,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/deli
         <h2 id="settings-title" className="font-display text-headline">
           Settings
         </h2>
-        <SettingsForm initial={settingsToValues(settings)} weekChoices={BOOK_AHEAD_CHOICES} />
+        <SettingsForm initial={settingsToValues(settings)} weekChoices={BOOK_AHEAD_CHOICES} outlines={outlines} />
       </section>
 
       {history.length > 0 && (

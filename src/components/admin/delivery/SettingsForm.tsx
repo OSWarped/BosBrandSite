@@ -5,13 +5,23 @@ import { type FormState, saveSettingsAction } from "@/app/admin/delivery/actions
 import { SelectField, TextAreaField, TextField } from "@/components/forms/fields";
 import { buttonClass } from "@/components/ui/primitives";
 import { WEEKDAYS } from "@/content/schema";
+import type { Outline } from "@/lib/geo/distance";
 import { FormMessage } from "./FormMessage";
+import { RangeFields } from "./RangeFields";
 
 const initialState: FormState = { status: "idle", version: 0 };
 const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** Delivery days, area, fee and minimum, the order deadline, the book-ahead window and pickup on/off. Ids are prefixed "settings-". */
-export function SettingsForm({ initial, weekChoices }: { initial: Record<string, string>; weekChoices: number[] }) {
+/** Delivery days, range, ZIP codes, area, fee and minimum, the order deadline, the book-ahead window and pickup on/off. Ids are prefixed "settings-". */
+export function SettingsForm({
+  initial,
+  weekChoices,
+  outlines,
+}: {
+  initial: Record<string, string>;
+  weekChoices: number[];
+  outlines: Outline[];
+}) {
   const [state, action, pending] = useActionState(saveSettingsAction, initialState);
   const values = state.status === "error" && state.values ? state.values : initial;
   const e = state.status === "error" ? (state.errors ?? {}) : {};
@@ -64,7 +74,7 @@ export function SettingsForm({ initial, weekChoices }: { initial: Record<string,
             </p>
           )}
         </fieldset>
-        <TextField {...field("zipCodes")} label="ZIP codes" inputMode="numeric" hint="Separated by commas, e.g. 77441, 77494. Checkout refuses any other ZIP." />
+        <RangeFields values={values} errors={e} outlines={outlines} />
         <TextField {...field("areaDescription")} label="Area, in words" maxLength={200} hint="E.g. Fulshear and nearby Katy." />
         <div className="grid gap-6 sm:grid-cols-2">
           <TextField {...field("fee")} label="Delivery fee (dollars)" inputMode="decimal" hint="0 for free." />

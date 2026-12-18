@@ -293,6 +293,9 @@ export const pickupDate = z.object({
 });
 export type PickupDate = z.infer<typeof pickupDate>;
 
+export const deliveryRange = z.object({ base: mapPin, miles: z.number().min(0.5).max(50) });
+export type DeliveryRange = z.infer<typeof deliveryRange>;
+
 export const fulfillmentSettings = z.object({
   /** How many weeks ahead checkout offers delivery and pickup dates. */
   bookAheadWeeks: z.number().int().min(1).max(12).default(2),
@@ -313,6 +316,12 @@ export const fulfillmentSettings = z.object({
     weekdays: verifiable(z.array(weekday).min(1)),
     /** Delivery dates skipped (holidays, time away). */
     skipDates: z.array(isoDate).default([]),
+    /**
+     * How far Bo’s delivers: straight-line miles from a base point. Checkout
+     * looks up the address (U.S. Census geocoder) and refuses anything
+     * further. The base may be a home, so it is never shown to customers.
+     */
+    range: verifiable(deliveryRange).default({ status: "pending", note: "Delivery range to be set" }),
   }),
   /** Switch pickup off temporarily (FEATURE_LOCAL_PICKUP must also be on). */
   pickupEnabled: z.boolean().default(true),

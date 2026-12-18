@@ -15,12 +15,16 @@ import {
   deletePlace,
   updatePickupDate,
   updatePlace,
+  currentSettings,
+  parsePin,
   updateSettings,
 } from "@/lib/admin/fulfillment-editor";
+import { fetchMissingOutlines, outlineMessage } from "@/lib/admin/zip-areas";
 import { rebuildPages } from "@/lib/admin/rebuild-pages";
 import { todayInTexas } from "@/lib/content";
 import { readPickupDate, readPlace } from "@/lib/db/fulfillment-store";
 import { FULFILLMENT_CACHE_TAG } from "@/lib/delivery-settings";
+import { zipsWithin } from "@/lib/geo/census";
 
 /**
  * Delivery and pickup actions. Each checks the session itself. Saves go
@@ -31,7 +35,7 @@ import { FULFILLMENT_CACHE_TAG } from "@/lib/delivery-settings";
 export type FormState = { status: "idle" | "saved" | "error"; message?: string; errors?: Errors; values?: Values; version: number };
 export type DeleteState = { error?: string };
 
-const SETTINGS_FIELDS = ["deliveryEnabled", "zipCodes", "areaDescription", "fee", "minimum", "skipDates", "cutoff", "bookAheadWeeks", "pickupEnabled", "missedPickupNote"];
+const SETTINGS_FIELDS = ["deliveryEnabled", "zipCodes", "areaDescription", "fee", "minimum", "skipDates", "rangeBase", "rangeMiles", "cutoff", "bookAheadWeeks", "pickupEnabled", "missedPickupNote"];
 const PLACE_FIELDS = ["name", "details", "street", "city", "state", "postalCode", "pin", "marketId", "status", "publicAddress"];
 const DATE_FIELDS = ["date", "startTime", "endTime", "status", "note", "repeatWeeks"];
 
@@ -57,11 +61,34 @@ export async function saveSettingsAction(previous: FormState, data: FormData): P
   const admin = await requireAdmin();
   // Weekday checkboxes arrive as several values.
   const values = { ...read(data, SETTINGS_FIELDS), weekdays: data.getAll("weekdays").map(String).join(",").slice(0, 200) };
-  const result = updateSettings(getAdminDatabase(), values, startingSettings, { username: admin.username, today: todayInTexas() });
+  const db = getAdminDatabase();
+  const result = updateSettings(db, values, startingSettings, { username: admin.username, today: todayInTexas() });
   if (!result.ok) return failed(previous, result.errors, values);
-  if (!result.value.changed) return { status: "saved", message: "No changes to save.", version: previous.version + 1 };
-  await publish();
-  return { status: "saved", message: "Saved. The site uses the new settings straight away.", version: previous.version + 1 };
+  // Outlines for the delivery area map (also retries any that failed before).
+  const zips = currentSettings(db, startingSettings).localDelivery.zipCodes;
+  const outlines = zips.status === "verified" ? await fetchMissingOutlines(db, zips.value) : null;
+  const drawn = (outlines?.fetched.length ?? 0) + (outlines?.noArea.length ?? 0) > 0;
+  if (result.value.changed || drawn) await publish();
+  const note = outlines && outlineMessage(outlines);
+  const message = result.value.changed ? "Saved. The site uses the new settings straight away." : "No changes to save.";
+  return { status: "saved", message: note ? `${message} ${note}` : message, version: previous.version + 1 };
+}
+
+export type SuggestState = { zips?: string[]; error?: string };
+
+/** The ZIP codes whose areas reach into the range, to help choose the delivery ZIP codes. */
+export async function suggestZipsAction(base: string, miles: string): Promise<SuggestState> {
+  await requireAdmin();
+  const point = parsePin(String(base).slice(0, 100));
+  const radius = Number(miles);
+  if (!point || typeof point === "string") return { error: "Set your base on the map first." };
+  if (!Number.isFinite(radius) || radius < 0.5 || radius > 50) return { error: "Enter miles between 0.5 and 50 first." };
+  try {
+    return { zips: await zipsWithin(point, radius) };
+  } catch (error) {
+    console.warn(`[delivery map] ZIP suggestions failed: ${error instanceof Error ? error.message : error}`);
+    return { error: "Couldn’t reach the Census map service. Try again later, or type the ZIP codes yourself." };
+  }
 }
 
 export async function createPlaceAction(previous: FormState, data: FormData): Promise<FormState> {

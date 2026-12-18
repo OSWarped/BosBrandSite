@@ -8,7 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
  * Runs entirely locally. The site talks to e2e-commerce/fake-stripe.mjs
  * instead of Stripe and uses the clearly fake content in
  * src/content/fixtures/e2e.ts. Both switches (STRIPE_API_BASE,
- * CONTENT_FIXTURES) are refused on any deployment. The build goes into its
+ * CONTENT_FIXTURES, GEO_LOOKUP=fake) are refused on any deployment. The build goes into its
  * own folder, so it doesn't replace the normal one.
  */
 const PORT = 3101;
@@ -57,6 +57,7 @@ export default defineConfig({
         STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
         STRIPE_API_BASE: `http://localhost:${STRIPE_PORT}`,
         CONTENT_FIXTURES: "e2e",
+        GEO_LOOKUP: "fake",
         DSHS_REGISTRATION_NUMBER: "E2E-0000",
         OTHER_SALES_YTD: `${year}:0`,
         CONTACT_EMAIL_PROVIDER: "log",

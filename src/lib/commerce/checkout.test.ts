@@ -119,7 +119,15 @@ describe("createCheckoutSession", () => {
       },
     });
     expect(params.payment_intent_data?.shipping?.address).not.toHaveProperty("line2");
+    // No distance recorded when the range wasn't checked at all.
+    expect(params.metadata).not.toHaveProperty("delivery_distance");
     expect(params).not.toHaveProperty("allow_promotion_codes");
+  });
+
+  it("records the delivery distance for Bo’s", async () => {
+    const stripe = fakeStripe();
+    await createCheckoutSession(stripe, [line("BOS-ORIGINAL-4OZ", 1200, 3)], { ...options, fulfillment: { ...delivery, distance: "not checked" } });
+    expect(stripe.checkout.sessions.create.mock.calls[0][0].metadata).toMatchObject({ delivery_distance: "not checked" });
   });
 
   it("never asks Stripe to collect or ship to an address", async () => {

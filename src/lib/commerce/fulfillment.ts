@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Features } from "@/config/features";
 import { type FulfillmentSettings, type PickupDate, type PickupPlace, WEEKDAYS, type Weekday } from "@/content/schema";
 import { formatEventDate, formatTimeRange } from "@/lib/format";
+import { type Geocoded, type Point, formatMiles, milesBetween } from "@/lib/geo/distance";
 
 /**
  * Local delivery and pickup: the only ways online orders are fulfilled under
@@ -22,6 +23,8 @@ export type DeliveryOption = {
   feeCents: number;
   minimumOrderCents: number;
   weekdays: Weekday[];
+  /** How far Bo’s delivers, in miles. (The base point is never sent to the browser.) */
+  miles: number;
   /** The dates on offer now (may be empty, e.g. all skipped). */
   dates: DateChoice[];
 };
@@ -121,7 +124,7 @@ const pickupOption = (d: PickupDate, place: PickupPlace): PickupOption => ({
 /**
  * What can be offered right now: a method needs its feature flag, must be
  * switched on in the settings, and every value it depends on (and the order
- * deadline) must be verified. Pickups need a shown place, and dates still
+ * deadline) must be verified; delivery also needs its range. Pickups need a shown place, and dates still
  * before their deadline and within the book-ahead window.
  */
 export function fulfillmentOptions(
@@ -140,13 +143,15 @@ export function fulfillmentOptions(
     d.areaDescription.status === "verified" &&
     d.feeCents.status === "verified" &&
     d.minimumOrderCents.status === "verified" &&
-    d.weekdays.status === "verified"
+    d.weekdays.status === "verified" &&
+    d.range.status === "verified"
       ? {
           zipCodes: d.zipCodes.value,
           areaDescription: d.areaDescription.value,
           feeCents: d.feeCents.value,
           minimumOrderCents: d.minimumOrderCents.value,
           weekdays: d.weekdays.value,
+          miles: d.range.value.miles,
           dates: deliveryDates(d.weekdays.value, d.skipDates, cutoff, settings.bookAheadWeeks, now),
         }
       : null;
@@ -218,7 +223,15 @@ export type DeliveryAddress = z.infer<typeof deliveryAddressSchema>;
 export type DeliveryField = keyof DeliveryAddress | "day";
 
 export type FulfillmentChoice =
-  | { method: "delivery"; date: string; day: string; address: DeliveryAddress; feeCents: number }
+  | {
+      method: "delivery";
+      date: string;
+      day: string;
+      address: DeliveryAddress;
+      feeCents: number;
+      /** Set by checkDeliveryDistance: "3.2 miles", or "not checked" when the address lookup failed. */
+      distance?: string;
+    }
   | { method: "pickup"; location: PickupOption; window: string };
 
 export type ChoiceResult =
@@ -279,4 +292,30 @@ export function parseFulfillmentChoice(
   }
 
   return { ok: false, message: "Please choose delivery or pickup." };
+}
+
+// ---------------------------------------------------------------------------
+// The delivery range, checked with the address lookup
+// ---------------------------------------------------------------------------
+
+export const DISTANCE_NOT_CHECKED = "not checked";
+
+export type DistanceResult = { ok: true; distance: string } | { ok: false; message: string };
+
+/**
+ * Applies the delivery range to an address lookup. An address found further
+ * than the range is refused. If the lookup didn't find it or failed, the ZIP
+ * code (already checked) has to do: the order goes through marked "not
+ * checked", so Bo’s checks it before delivering.
+ */
+export function checkDeliveryDistance(geocoded: Geocoded, range: { base: Point; miles: number }): DistanceResult {
+  if (geocoded.status !== "found") return { ok: true, distance: DISTANCE_NOT_CHECKED };
+  const miles = milesBetween(range.base, geocoded.point);
+  if (miles > range.miles) {
+    return {
+      ok: false,
+      message: `Sorry, that address is about ${formatMiles(miles)} from us. Local delivery reaches ${formatMiles(range.miles)}.`,
+    };
+  }
+  return { ok: true, distance: formatMiles(miles) };
 }

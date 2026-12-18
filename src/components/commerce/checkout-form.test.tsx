@@ -15,6 +15,7 @@ const delivery = {
   feeCents: 500,
   minimumOrderCents: 2000,
   weekdays: ["tuesday" as const],
+  miles: 10,
   dates: [{ date: "2027-01-19", label: "Tuesday, January 19" }],
 };
 const pickup = [
@@ -35,7 +36,7 @@ describe("CheckoutForm", () => {
   it("asks for the delivery address, date and phone", () => {
     render(<CheckoutForm lines={lines} options={both} testMode={false} cottage />);
     expect(screen.getByRole("radio", { name: "Local delivery" })).toBeChecked();
-    expect(screen.getByText(/We deliver your order ourselves to Test Town\. Delivery is \$5\.00, with a \$20\.00 minimum order\./)).toBeInTheDocument();
+    expect(screen.getByText(/We deliver your order ourselves to Test Town, within 10 miles of us\. Delivery is \$5\.00, with a \$20\.00 minimum order\./)).toBeInTheDocument();
     for (const name of [/Delivery date/, /Street address/, /City/, /ZIP/, /Phone/]) {
       expect(screen.getByLabelText(name)).toBeInTheDocument();
     }

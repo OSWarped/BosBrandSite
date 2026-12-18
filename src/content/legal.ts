@@ -29,7 +29,7 @@ export const privacyPolicy: LegalDoc = {
         "Contact form: when you send us a message, we collect your name, email address, inquiry topic, optional business name and your message, so we can reply.",
         "Email list: if you subscribe, we collect your email address and the date you subscribed, so we can send the updates you asked for. Every email includes a way to unsubscribe.",
         "Feedback: if you send us feedback, we collect what you tell us, and your name and email address only if you give them. Feedback is never published.",
-        "Orders: [only once online ordering opens] when you order, we collect your name, email address, and for local delivery your address and phone number, so we can deliver or hand over your order and contact you about it. Payments are processed by Stripe, which receives your payment details directly; we never see or store your card number. [How long order records are kept.]",
+        "Orders: [only once online ordering opens] when you order, we collect your name, email address, and for local delivery your address and phone number, so we can deliver or hand over your order and contact you about it. To check that a delivery address is within our delivery range, we send the street address, city and ZIP code (not your name or contact details) to the U.S. Census Bureau's free address lookup service. Payments are processed by Stripe, which receives your payment details directly; we never see or store your card number. [How long order records are kept.]",
       ],
     },
     {
@@ -47,7 +47,7 @@ export const privacyPolicy: LegalDoc = {
     {
       heading: "Service providers",
       body: [
-        "We rely on trusted providers to run this website and deliver messages, such as our hosting provider, email delivery service and email newsletter service [list providers before launch]. [Once online ordering opens:] Payments are processed by Stripe, Inc., under its own privacy policy.",
+        "We rely on trusted providers to run this website and deliver messages, such as our hosting provider, email delivery service and email newsletter service [list providers before launch]. [Once online ordering opens:] Payments are processed by Stripe, Inc., under its own privacy policy. The delivery area map on our Delivery & Pickup page loads map images from OpenStreetMap, which receives your device's IP address, as any website you load content from does.",
       ],
     },
     {

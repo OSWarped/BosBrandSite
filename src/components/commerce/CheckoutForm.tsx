@@ -5,6 +5,7 @@ import { type CheckoutState, startCheckout } from "@/app/actions/checkout";
 import { SelectField, TextField } from "@/components/forms/fields";
 import { buttonClass } from "@/components/ui/primitives";
 import { type BagLine, formatCents } from "@/lib/commerce/catalog";
+import { formatMiles } from "@/lib/geo/distance";
 import { type Fulfillment, type FulfillmentOptions, availableMethods, fulfillmentLabels } from "@/lib/commerce/fulfillment";
 import { trackEvent } from "@/lib/analytics";
 import { formatTime } from "@/lib/format";
@@ -96,7 +97,7 @@ export function CheckoutForm({ lines, options, testMode, cottage }: Props) {
       {method === "delivery" && delivery && (
         <div className="space-y-5">
           <p className="text-sm text-cream/75">
-            We deliver your order ourselves to {delivery.areaDescription}.{" "}
+            We deliver your order ourselves to {delivery.areaDescription}, within {formatMiles(delivery.miles)} of us.{" "}
             {delivery.feeCents > 0 ? `Delivery is ${formatCents(delivery.feeCents)}` : "Delivery is free"}
             {delivery.minimumOrderCents > 0 && `, with a ${formatCents(delivery.minimumOrderCents)} minimum order`}.
           </p>

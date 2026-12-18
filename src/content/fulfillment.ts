@@ -15,7 +15,10 @@ import type { fulfillmentSettings, pickupDate, pickupPlace } from "./schema";
  * places. A method is offered at checkout only when its feature flag is on
  * (FEATURE_LOCAL_DELIVERY / FEATURE_LOCAL_PICKUP), it is enabled here, and
  * every value it needs is `verified`. Orders for a date close at
- * `orderCutoff` the day before. Checkout enforces all of this on the server.
+ * `orderCutoff` the day before. Delivery also needs its range: checkout
+ * looks the address up and refuses one further than `range.miles` from the
+ * base (if the lookup fails, the order goes through marked "distance not
+ * checked"). Checkout enforces all of this on the server.
  *
  * A pickup place's address is shown on the site: public places only, never
  * the family's home.
@@ -31,6 +34,7 @@ export const fulfillment = {
     minimumOrderCents: pending("Minimum order for delivery to be set by Bo’s"),
     weekdays: pending("Delivery days to be set by Bo’s"),
     skipDates: [],
+    range: pending("Delivery range (base point and miles) to be set by Bo’s"),
   },
   pickupEnabled: true,
 } satisfies z.input<typeof fulfillmentSettings>;
